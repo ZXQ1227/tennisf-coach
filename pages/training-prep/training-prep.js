@@ -78,8 +78,11 @@ Page({
       var plan = res.plan
       this._recommendationId = res.recommendationId
       this._profileVersion = res.profile.profileVersion
+      var cap = res.profile && res.profile.capabilities && res.profile.capabilities[plan.type]
+      var prevMetric = (cap && cap.metrics && cap.metrics[0]) || null
       app.globalData.currentTraining = Object.assign({}, app.globalData.currentTraining, {
-        type: plan.type, name: plan.title, plan: plan, ownerId: res.profile.playerId, recommendationId: res.recommendationId
+        type: plan.type, name: plan.title, plan: plan, ownerId: res.profile.playerId, recommendationId: res.recommendationId,
+        previousMetric: prevMetric
       })
       this.setData({ recommendation: plan, contextStatus: plan.status === 'ready' ? '已读取最新档案' : '请先确认身体状态', trainingType: plan.type, trainingName: plan.title,
         aiTip: plan.reason,

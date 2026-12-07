@@ -203,6 +203,31 @@ async function run() {
     assert.strictEqual(Object.keys(db.tables.players).length, 2)
     db.failure = null; owner = 'p1'
   })
+  await test('好友一键认领手输球员席位：入册、更新比赛结果、防止重复认领', async () => {
+    seed(); owner = 'p1'
+    const postId = 'post-claim-1'
+    const score = {
+      v: 1, matchNo: 1, format: 'singles', ruleMode: 'quick',
+      teamA: ['A'], teamB: ['小王'],
+      roster: [{ name: 'A', openid: 'p1', accepted: true }, { name: '小王', openid: '', accepted: false }],
+      gameA: 0, gameB: 0, sets: [{ gamesA: 4, gamesB: 2 }], winner: 'A', matchOver: true, status: 'completed',
+      points: [], pointLog: [], perfRecords: [], history: [], pointCoverage: 'legacy',
+      startedAt: Date.now() - 1800000, matchEndedAt: Date.now(), endedAt: Date.now()
+    }
+    db.tables.posts = { [postId]: { _id: postId, _openid: 'p1', joiners: ['A'], joinerOpenids: ['p1'], cancelled: false } }
+    assert.strictEqual((await scoreApi.main({ postId, liveScore: score, finalize: true })).success, true)
+    owner = 'p2'
+    const claimRes = await acceptApi.main({ action: 'claimRoster', postId, slotIndex: 1 })
+    assert.strictEqual(claimRes.ok, true)
+    assert.strictEqual(claimRes.claimedName, '小王')
+    assert.strictEqual(db.tables.posts[postId].liveScore.roster[1].openid, 'p2')
+    const p2Profile = (await call('context')).profile
+    assert.strictEqual(p2Profile.activity.singles28d, 1)
+    // 同一人再次认领或他人认领已被占席位均被拒绝
+    const dup = await acceptApi.main({ action: 'claimRoster', postId, slotIndex: 1 })
+    assert.ok(dup.error)
+    owner = 'p1'
+  })
   console.log('profile-service: ' + pass + ' passed')
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })

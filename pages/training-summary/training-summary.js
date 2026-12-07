@@ -23,6 +23,7 @@ Page({
     copied: false,
     showPrivacy: false,
     saveStatusText: '',
+    protocolComparison: null,
   },
 
   onLoad: function() {
@@ -56,6 +57,7 @@ Page({
       hasSensorData: !!session.hasSensorData,
       aiReview: session.aiReview || '训练完成！继续保持这个好的训练习惯。',
       goalResults: session.goalResults || [],
+      protocolComparison: session.protocolComparison || null,
     })
 
     var self = this

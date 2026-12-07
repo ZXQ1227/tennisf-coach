@@ -96,7 +96,13 @@
           <text>{{item.name}}</text><text>{{item.detail}}</text>
         </view>
       </view>
-      <text wx:elif="{{capabilityRows.length > 0 && !capabilitiesExpanded}}" class="evidence-empty-tip">尚无专项质量观测，完成一次专项训练即可建立基线。</text>
+      <view wx:elif="{{capabilityRows.length > 0 && !capabilitiesExpanded}}">
+        <text class="evidence-empty-tip">尚无专项质量观测，30 秒即可点亮首条真实记录：</text>
+        <view wx:if="{{dynamicProfile && dynamicProfile.activity.trainingSessions28d === 0 && dynamicProfile.activity.singles28d === 0 && dynamicProfile.activity.doubles28d === 0}}" class="cold-start-pills">
+          <view class="cold-pill" hover-class="tap-active" bindtap="openQuickRecord">⚡ 补录最近一场球</view>
+          <view class="cold-pill cold-pill-accent" hover-class="tap-active" bindtap="goEvidenceTraining">🎯 测一组基线练习</view>
+        </view>
+      </view>
       <text wx:if="{{pendingSyncText}}" class="evidence-status evidence-warn">{{pendingSyncText}}</text>
     </view>
 

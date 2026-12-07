@@ -325,6 +325,32 @@ async function run() {
     const tmWxml = fs.readFileSync(path.resolve(__dirname, '../pages/tennis-mode/tennis-mode.wxml'), 'utf8')
     assert.match(tmWxml, /tm-sync-pill/)
     assert.match(tmWxml, /bindtap="setScoringMode"/)
+    assert.match(tmWxml, /tm-claim-bar/)
+    assert.match(tmWxml, /bindtap="claimRosterSlot"/)
+  })
+  await test('训练总结内建同协议基线对比：首条点亮与复测变化均直接展示在小程序内', async () => {
+    const summaryWxml = fs.readFileSync(path.resolve(__dirname, '../pages/training-summary/training-summary.wxml'), 'utf8')
+    assert.match(summaryWxml, /专项观测进展/)
+    // 首次建立基线
+    app.globalData.currentTraining = {
+      type: 'serve', name: '二发入区校准', ownerId: 'p1', recommendationId: '',
+      plan: { protocol: { id: 'serve.in.v1', name: '二发入区校准', attempts: 20 } },
+      previousMetric: null
+    }
+    const s1 = page('training-session'); s1.onLoad({ type: 'serve', name: '二发入区校准' })
+    s1.data.elapsed = 180; s1.data.drillAttempts = '20'; s1.data.drillSuccesses = '12'; s1.addDrill()
+    await s1._saveAndNavigate()
+    const sum1 = page('training-summary'); sum1.onLoad()
+    assert.strictEqual(sum1.data.protocolComparison.isFirst, true)
+    assert.match(sum1.data.protocolComparison.badge, /首条基线/)
+    // 再次同协议训练：对比历史基线提升 +10%
+    app.globalData.currentTraining.previousMetric = { protocolId: 'serve.in.v1', numerator: 12, denominator: 20, sessions: 1 }
+    const s2 = page('training-session'); s2.onLoad({ type: 'serve', name: '二发入区校准' })
+    s2.data.elapsed = 180; s2.data.drillAttempts = '20'; s2.data.drillSuccesses = '14'; s2.addDrill()
+    await s2._saveAndNavigate()
+    const sum2 = page('training-summary'); sum2.onLoad()
+    assert.strictEqual(sum2.data.protocolComparison.isFirst, false)
+    assert.strictEqual(sum2.data.protocolComparison.badge, '本次更高 +10%')
   })
   console.log('training-pages: ' + pass + ' passed')
 }

@@ -89,6 +89,7 @@ Page({
     perfSelType: null,      // 当前选中的接发/回合类型（展开球员选择）
     perfPlayerQuestion: '', // 球员选择区提示：谁出现失误？/ 谁得分？
     perfPlayers: [],        // 球员选择项 [{ idx, name }]
+    claimableSlots: [],     // 可供分享进入的好友一键认领的手输席位 [{ idx, name }]
 
     // ── 球队配置 Sheet ──
     showTeamSetup: false,
@@ -390,7 +391,8 @@ Page({
       matchOver: ls.matchOver,
       perfStats: _computePerfStats(ls),
       perfCounts: _computePerfCounts(ls),
-      perfPlayers: _buildPerfPlayers(ls)
+      perfPlayers: _buildPerfPlayers(ls),
+      claimableSlots: this._computeClaimableSlots(ls)
     })
   },
 
@@ -925,6 +927,55 @@ Page({
     this.loadPost()
   },
 
+  /** 计算可认领的手输席位：仅当用户已登录且不在当前对阵 openid 中时返回 */
+  _computeClaimableSlots: function(ls) {
+    if (!ls || !Array.isArray(ls.roster) || !this.myOpenid) return []
+    if (ls.roster.some(function(r) { return r && r.openid === this.myOpenid }, this)) return []
+    var PLACEHOLDERS = { '甲方': 1, '乙方': 1, '球员1': 1, '球员2': 1, '对手': 1, '对手2': 1, '搭档': 1 }
+    var out = []
+    ls.roster.forEach(function(r, idx) {
+      if (!r || r.openid || !r.name || PLACEHOLDERS[r.name]) return
+      out.push({ idx: idx, name: r.name })
+    })
+    return out
+  },
+
+  /** 好友从分享卡片进入后，一键认领自己的手输席位并入档 */
+  claimRosterSlot: function(e) {
+    var app = getApp()
+    if (app && typeof app.requireAuth === 'function' && !app.requireAuth()) return
+    var slotIndex = Number(e.currentTarget.dataset.index)
+    var name = e.currentTarget.dataset.name || '该球员'
+    if (!Number.isInteger(slotIndex) || !this.postId) return
+    var self = this
+    wx.showModal({
+      title: '认领本场战绩',
+      content: '确认你是本场中的「' + name + '」？认领后本场比分将计入你的动态运动档案。',
+      confirmText: '确认认领',
+      confirmColor: '#B2FF33',
+      success: async function(res) {
+        if (!res.confirm) return
+        wx.showLoading({ title: '认领中...' })
+        try {
+          var r = await wx.cloud.callFunction({
+            name: 'respondInvite',
+            data: { action: 'claimRoster', postId: self.postId, slotIndex: slotIndex }
+          })
+          wx.hideLoading()
+          if (r && r.result && r.result.error) {
+            wx.showToast({ title: r.result.error, icon: 'none' })
+            return
+          }
+          wx.showToast({ title: '已认领，战绩将写入你的档案', icon: 'none' })
+          self.loadPost()
+        } catch (err) {
+          wx.hideLoading()
+          wx.showToast({ title: '认领失败，请重试', icon: 'none' })
+        }
+      }
+    })
+  },
+
   /** 选择判定类型：发球类立即计分，接发回合类选中后展开球员选择 */
   selectPerfType: function(e) {
     if (!this._requireEdit()) return
@@ -1156,7 +1207,8 @@ Page({
       matchOver: ls.matchOver,
       perfStats: _computePerfStats(ls),
       perfCounts: _computePerfCounts(ls),
-      perfPlayers: _buildPerfPlayers(ls)
+      perfPlayers: _buildPerfPlayers(ls),
+      claimableSlots: this._computeClaimableSlots(ls)
     })
 
     // 首分开赛：把球局预约时间更新为实际开赛时刻（广场/训练卡片状态与时间随之联动）

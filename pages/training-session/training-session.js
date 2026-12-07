@@ -225,7 +225,43 @@ Page({
       this._pendingPayload = session
       var saved = await playerData.saveTraining(session, training.ownerId)
       var review = '本次已记录训练时长。' + (count === null ? '击球数未记录。' : '人工记录击球' + count + '次。')
-      if (session.drills.length) review += '已保存' + session.drills.length + '组质量记录，将用于同协议能力观测。'
+      var protocolComparison = null
+      if (session.drills.length && this.data.protocol) {
+        var totalAtt = session.drills.reduce(function(n, d) { return n + d.attempts }, 0)
+        var totalSuc = session.drills.reduce(function(n, d) { return n + d.successes }, 0)
+        var curPct = totalAtt > 0 ? Math.round(totalSuc / totalAtt * 100) : 0
+        var prev = training.previousMetric
+        if (prev && prev.denominator > 0 && prev.protocolId === this.data.protocol.id) {
+          var prevPct = Math.round(prev.numerator / prev.denominator * 100)
+          var delta = curPct - prevPct
+          var badge = delta > 0 ? ('本次更高 +' + delta + '%') : (delta < 0 ? ('本次偏低 ' + delta + '%') : '与近期持平')
+          var nextSessions = (prev.sessions || 0) + 1
+          var nextAttempts = prev.denominator + totalAtt
+          protocolComparison = {
+            protocolName: this.data.protocol.name,
+            isFirst: false,
+            curText: totalSuc + '/' + totalAtt + '（' + curPct + '%）',
+            prevText: prev.numerator + '/' + prev.denominator + '（' + prevPct + '%）',
+            badge: badge,
+            deltaType: delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat'),
+            nextAction: nextSessions >= 3 && nextAttempts >= 60
+              ? '已达 3 次且 60 球样本，可结合近期观测调整下一阶段重点。'
+              : '已积累 ' + nextSessions + ' 次/' + nextAttempts + ' 球，继续同协议满 3 次且 60 球开放趋势观察。'
+          }
+          review += '本次 ' + this.data.protocol.name + ' ' + totalSuc + '/' + totalAtt + '（' + curPct + '%），' + badge + '。'
+        } else {
+          protocolComparison = {
+            protocolName: this.data.protocol.name,
+            isFirst: true,
+            curText: totalSuc + '/' + totalAtt + '（' + curPct + '%）',
+            prevText: '',
+            badge: '首条基线已点亮',
+            deltaType: 'up',
+            nextAction: '下次继续完成同一协议，系统将自动对比本次基线变化。'
+          }
+          review += '已点亮「' + this.data.protocol.name + '」首条观测基线（' + totalSuc + '/' + totalAtt + '）。'
+        }
+      }
       app.globalData.lastTrainingSession = {
         name: session.trainingName, type: session.trainingType,
         elapsed: elapsed, elapsedText: fmt(elapsed), swingCount: count,
@@ -233,6 +269,7 @@ Page({
         goalResults: [], aiReview: review, timestamp: Date.now(),
         sessionId: this._sessionId, saved: true, profileStatus: saved.profileStatus,
         hasSensorData: false, drills: session.drills,
+        protocolComparison: protocolComparison,
         dataSource: { elapsed: 'timer', swingCount: count === null ? 'missing' : 'manual' }
       }
       if (typeof app.refreshPlayer === 'function') app.refreshPlayer()

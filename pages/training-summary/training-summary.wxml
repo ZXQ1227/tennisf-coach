@@ -52,6 +52,28 @@
     <canvas canvas-id="hrCanvas" class="hr-canvas" id="hrCanvas"></canvas>
   </view>
 
+  <!-- 专项观测进展（小程序内高频轻复盘，免跳浏览器） -->
+  <view class="section" wx:if="{{protocolComparison}}">
+    <view class="section-hd">
+      <text class="section-title">🎯 专项观测进展</text>
+      <view class="cmp-badge cmp-badge-{{protocolComparison.deltaType}}">{{protocolComparison.badge}}</view>
+    </view>
+    <view class="cmp-card">
+      <text class="cmp-name">{{protocolComparison.protocolName}}</text>
+      <view class="cmp-metrics">
+        <view class="cmp-col">
+          <text class="cmp-lbl">本次实测</text>
+          <text class="cmp-val">{{protocolComparison.curText}}</text>
+        </view>
+        <view class="cmp-col" wx:if="{{!protocolComparison.isFirst}}">
+          <text class="cmp-lbl">近期基线</text>
+          <text class="cmp-val cmp-val-dim">{{protocolComparison.prevText}}</text>
+        </view>
+      </view>
+      <text class="cmp-next">下一步：{{protocolComparison.nextAction}}</text>
+    </view>
+  </view>
+
   <!-- 训练复盘 -->
   <view class="section">
     <view class="section-hd">

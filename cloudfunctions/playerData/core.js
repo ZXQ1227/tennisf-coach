@@ -15,7 +15,9 @@ const LABELS = { free: '基础训练', forehand: '正手', backhand: '反手', s
 const PROTOCOLS = {
   'serve.in.v1': { type: 'serve', name: '二发入区校准', condition: '同一侧发球区，以二发动作发球；入正确发球区记成功。', attempts: 20 },
   'forehand.target.v1': { type: 'forehand', name: '正手目标区校准', condition: '与球搭子用相同慢速喂球，固定目标为对方单打场后半区；落入目标记成功。', attempts: 20 },
-  'backhand.target.v1': { type: 'backhand', name: '反手目标区校准', condition: '与球搭子用相同慢速喂球，固定目标为对方单打场后半区；落入目标记成功。', attempts: 20 }
+  'backhand.target.v1': { type: 'backhand', name: '反手目标区校准', condition: '与球搭子用相同慢速喂球，固定目标为对方单打场后半区；落入目标记成功。', attempts: 20 },
+  'return.in.v1': { type: 'return', name: '接发入区校准', condition: '与球搭子固定慢速发球，将回球稳定送回对方单打场后半区记成功。', attempts: 20 },
+  'volley.target.v1': { type: 'volley', name: '网前截击目标', condition: '站于发球线前固定中速喂球，正反手截击落入对方单打深区记成功。', attempts: 20 }
 }
 
 /** Missing measurements remain null; strings and impossible counts are rejected. */
@@ -110,6 +112,7 @@ function buildProfile(player, sessions, matches, workouts, now) {
 function goalType(player) {
   const words = (player.goals || []).concat(player.weaknesses || []).join(' ')
   if (/发球|二发/.test(words)) return 'serve'
+  if (/接发/.test(words)) return 'return'
   if (/反手|单反|双反/.test(words)) return 'backhand'
   if (/正手/.test(words)) return 'forehand'
   if (/步伐|移动/.test(words)) return 'footwork'

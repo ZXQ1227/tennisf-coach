@@ -3,50 +3,54 @@
   <!-- 顶部导航 -->
   <view class="training-nav" style="padding-top:{{statusBarHeight + 12}}px">
     <view class="nav-back" bindtap="goBack"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
-    <text class="nav-title">训练与球局</text>
+    <text class="nav-title">{{hasProfile ? '全部球局' : '训练预览'}}</text>
     <view class="nav-placeholder"></view>
   </view>
 
-  <!-- 今日训练计划 Banner -->
-  <view class="today-plan-card">
-    <view class="plan-badge-row">
-      <view class="plan-ai-badge">{{planBadge}}</view>
+  <!-- 游客态：保留完整可浏览的训练计划与技能预览（审核合规：先浏览后登录） -->
+  <block wx:if="{{!hasProfile}}">
+    <view class="today-plan-card">
+      <view class="plan-badge-row">
+        <view class="plan-ai-badge">{{planBadge}}</view>
+      </view>
+      <view class="plan-title">{{planTitle}}</view>
+      <view class="plan-sub">{{planSub}}</view>
+      <view class="plan-meta-row">
+        <text class="plan-meta-item">⏱ {{planDuration}}分钟</text>
+        <text class="plan-meta-sep">·</text>
+        <text class="plan-meta-item">{{planDifficulty}}</text>
+        <text class="plan-meta-sep">·</text>
+        <text class="plan-meta-item">按实际完成记录</text>
+      </view>
+      <view class="plan-start-btn" bindtap="startFreeTraining">
+        <text class="plan-start-icon">▶</text>
+        <text class="plan-start-txt">开始训练</text>
+      </view>
     </view>
-    <view class="plan-title">{{planTitle}}</view>
-    <view class="plan-sub">{{planSub}}</view>
-    <view class="plan-meta-row">
-      <text class="plan-meta-item">⏱ {{planDuration}}分钟</text>
-      <text class="plan-meta-sep">·</text>
-      <text class="plan-meta-item">{{planDifficulty}}</text>
-      <text class="plan-meta-sep">·</text>
-      <text class="plan-meta-item">按实际完成记录</text>
+
+    <view class="no-profile-tip" bindtap="goSetup">
+      <text class="no-profile-txt">完善球员档案，获取专属训练推荐 →</text>
     </view>
-    <view class="plan-start-btn" bindtap="startFreeTraining">
-      <text class="plan-start-icon">▶</text>
-      <text class="plan-start-txt">开始训练</text>
+
+    <view class="skill-grid">
+      <view wx:for="{{skillItems}}" wx:key="key" wx:for-item="item"
+            class="skill-card {{item.isPriority ? 'skill-card-priority' : ''}} {{item.isStrength ? 'skill-card-strength' : ''}}"
+            hover-class="tap-active"
+            bindtap="startSkillTraining" data-key="{{item.key}}">
+        <view wx:if="{{item.isPriority}}" class="skill-priority-tag">自报重点</view>
+        <view wx:elif="{{item.isStrength}}" class="skill-strength-tag">自报优势</view>
+        <text class="skill-card-name">{{item.name}}</text>
+        <text class="skill-card-count">进入专项训练</text>
+      </view>
     </view>
+  </block>
+
+  <!-- 已登录态：聚焦全部球局与快速实战，不再与训练准备页重复选专项 -->
+  <view wx:if="{{hasProfile}}" class="section-hd" style="margin-top:24rpx">
+    <text class="section-title">实战球局</text>
+    <text class="section-link" bindtap="startFreeTraining">去专项训练 ›</text>
   </view>
-
-  <!-- 无档案引导 -->
-  <view wx:if="{{!hasProfile}}" class="no-profile-tip" bindtap="goSetup">
-    <text class="no-profile-txt">完善球员档案，获取专属训练推荐 →</text>
-  </view>
-
-  <view class="skill-grid">
-    <view wx:for="{{skillItems}}" wx:key="key" wx:for-item="item"
-          class="skill-card {{item.isPriority ? 'skill-card-priority' : ''}} {{item.isStrength ? 'skill-card-strength' : ''}}"
-          hover-class="skill-card-pressed" hover-stay-time="80"
-          bindtap="startSkillTraining" data-key="{{item.key}}">
-      <view wx:if="{{item.isPriority}}" class="skill-priority-tag">自报重点</view>
-      <view wx:elif="{{item.isStrength}}" class="skill-strength-tag">自报优势</view>
-      <text class="skill-card-name">{{item.name}}</text>
-      <text class="skill-card-count">进入专项训练</text>
-    </view>
-  </view>
-
-
-  <!-- 实战训练 -->
-  <view class="section-hd" style="margin-top:48rpx">
+  <view wx:else class="section-hd" style="margin-top:48rpx">
     <text class="section-title">实战训练</text>
   </view>
 

@@ -740,6 +740,15 @@
   display: block; font-size: 23rpx; color: rgba(244,248,245,0.62);
   padding: 12rpx 0 4rpx; line-height: 1.5;
 }
+.cold-start-pills { display: flex; gap: 12rpx; margin-top: 14rpx; }
+.cold-pill {
+  flex: 1; text-align: center; padding: 14rpx 12rpx; border-radius: 999rpx;
+  font-size: 22rpx; font-weight: 700; color: #F4F8F5;
+  background: rgba(255,255,255,0.07); border: 1rpx solid rgba(255,255,255,0.12);
+}
+.cold-pill-accent {
+  color: #B2FF33; background: rgba(178,255,51,0.12); border-color: rgba(178,255,51,0.35);
+}
 .evidence-warn { color: #FFB020; }
 
 /* 首页进行中/待开场球局卡片 */

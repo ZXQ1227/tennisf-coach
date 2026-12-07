@@ -41,6 +41,17 @@
   <!-- ── Scroll Body ── -->
   <scroll-view class="tm-scroll" scroll-y>
 
+    <!-- 好友一键认领战绩横幅（仅手输名单且当前用户未入册时展示） -->
+    <view class="tm-claim-bar" wx:if="{{claimableSlots.length > 0}}">
+      <text class="tm-claim-title">你是本场中的哪位球员？点击认领战绩写入你的动态档案</text>
+      <view class="tm-claim-chips">
+        <view wx:for="{{claimableSlots}}" wx:key="idx" class="tm-claim-chip" hover-class="tap-active"
+              bindtap="claimRosterSlot" data-index="{{item.idx}}" data-name="{{item.name}}">
+          认领「{{item.name}}」
+        </view>
+      </view>
+    </view>
+
     <!-- ═══════════════════════════════════════════ -->
     <!-- 新格式计分卡 -->
     <!-- ═══════════════════════════════════════════ -->

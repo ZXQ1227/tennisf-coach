@@ -103,4 +103,17 @@ test('撤销栈不复制已归档场次，撤销后历史场次不丢失', () =>
 test('同一稳定身份不能被填入两个对阵位置', () => {
   assert.throws(() => M.resultFor({ roster: [{ openid: 'p1' }, { openid: 'p1' }], points: [] }, { _id: 'x', _openid: 'p1' }, 1, true), /多个/)
 })
+test('新增接发与截击质量协议可推荐、校验并生成独立能力观测', () => {
+  const recReturn = C.recommend(build([]), { goals: ['提升接发'], injuries: [] }, { trainingType: 'return', hasPartner: true, hasCourt: true })
+  assert.strictEqual(recReturn.protocol.id, 'return.in.v1')
+  const recVolley = C.recommend(build([]), { goals: ['网前截击'], injuries: [] }, { trainingType: 'volley', hasPartner: true, hasCourt: true })
+  assert.strictEqual(recVolley.protocol.id, 'volley.target.v1')
+  const s1 = C.validateTraining({ sessionId: 'ret-001', trainingType: 'return', durationSec: 600, occurredAt: now - 1000, drills: [{ protocolId: 'return.in.v1', attempts: 20, successes: 14 }] }, now)
+  const s2 = C.validateTraining({ sessionId: 'vol-001', trainingType: 'volley', durationSec: 600, occurredAt: now - 1000, drills: [{ protocolId: 'volley.target.v1', attempts: 15, successes: 11 }] }, now)
+  const prof = build([s1, s2])
+  assert.strictEqual(prof.capabilities.return.state, 'observed')
+  assert.strictEqual(prof.capabilities.return.metrics[0].numerator, 14)
+  assert.strictEqual(prof.capabilities.volley.state, 'observed')
+  assert.strictEqual(prof.capabilities.volley.metrics[0].numerator, 11)
+})
 console.log('profile-core: ' + passed + ' passed')
