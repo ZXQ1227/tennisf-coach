@@ -1,25 +1,26 @@
 const cloud = require('wx-server-sdk')
-cloud.init({ env: 'cloud1-d0g1q4d5p6fc28083' })
-
-exports.main = async (event) => {
+const { id, optional, markDirty } = require('./profile-signals')
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+exports.main = async function(event) {
   const { OPENID } = cloud.getWXContext()
+  if (!OPENID || !event || !event.postId) return { error: '请登录并选择球局' }
   const db = cloud.database()
-  const { postId } = event
-
-  if (!postId) return { error: '缺少 postId' }
-  if (!OPENID) return { error: '无法获取用户身份' }
-
   try {
-    const { data: post } = await db.collection('posts').doc(postId).get()
-    if (!post) return { error: '球局不存在' }
-    if (post._openid !== OPENID) return { error: '无权操作' }
-
-    await db.collection('posts').doc(postId).update({
-      data: { cancelled: true }
+    await db.runTransaction(async function(tx) {
+      const ref = tx.collection('posts').doc(event.postId)
+      const post = await optional(ref)
+      if (!post || post._openid !== OPENID) throw new Error('无权取消球局')
+      if (post.cancelled) return
+      await ref.update({ data: { cancelled: true } })
+      const ls = post.liveScore || {}
+      for (const match of [ls].concat(ls.matches || [])) {
+        const resultRef = tx.collection('match_results').doc(id(event.postId + ':' + (match.no || match.matchNo || 1)))
+        const result = await optional(resultRef)
+        if (!result) continue
+        await resultRef.update({ data: { status: 'void', revision: result.revision + 1 } })
+        await markDirty(tx, result.participantIds, 'cancel:' + result.matchId + ':' + result.revision, Date.now())
+      }
     })
-
     return { success: true }
-  } catch (e) {
-    return { error: e.message || '服务异常' }
-  }
+  } catch (error) { return { error: error.message || '取消失败，请重试' } }
 }

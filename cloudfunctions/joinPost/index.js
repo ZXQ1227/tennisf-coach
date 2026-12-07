@@ -1,57 +1,78 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: 'cloud1-d0g1q4d5p6fc28083' })
 
-var COLORS = ['#2BB673', '#4ECDC4', '#F7B731', '#A29BFE', '#FF6B6B']
+const COLORS = ['#2BB673', '#4ECDC4', '#F7B731', '#A29BFE', '#FF6B6B']
+
 function avatarColor(name) {
-  if (!name) return '#2BB673'
   return COLORS[name.charCodeAt(name.length - 1) % COLORS.length]
 }
 
 exports.main = async function(event) {
   const { OPENID } = cloud.getWXContext()
+  if (!OPENID) return { error: '请先登录' }
   const db = cloud.database()
-  const { postId, nickname } = event
+  const postId = event && event.postId
+  if (!postId) return { error: '缺少 postId' }
+
+  let nickname = ''
+  try {
+    const playerRes = await db.collection('players').doc(OPENID).field({ nickname: true }).get()
+    nickname = String((playerRes.data && playerRes.data.nickname) || '').trim()
+  } catch (error) {
+    return { error: '请先完善球员档案' }
+  }
+  if (!nickname) return { error: '请先完善球员档案' }
 
   try {
-    const postRes = await db.collection('posts').doc(postId).get()
-    const post = postRes.data
-    const slots = post.slots || null
+    let result = { success: false }
+    await db.runTransaction(async function(transaction) {
+      const ref = transaction.collection('posts').doc(postId)
+      const postRes = await ref.get()
+      const post = postRes.data
+      if (!post) throw new Error('球局不存在')
+      if (post.cancelled) throw new Error('球局已取消')
+      if (post.manuallyEnded) throw new Error('球局已结束')
 
-    let updateData = {
-      joined: db.command.inc(1),
-      joiners: db.command.push([nickname]),
-      joinerOpenids: db.command.push([OPENID])
-    }
+      const openids = Array.isArray(post.joinerOpenids) ? post.joinerOpenids.slice() : []
+      const joiners = Array.isArray(post.joiners) ? post.joiners.slice() : []
+      if (openids.indexOf(OPENID) !== -1) {
+        result = { success: true, duplicate: true }
+        return
+      }
 
-    if (slots) {
-      // 新坑位系统：优先找为该用户预留的 RESERVED 坑
-      let targetIdx = -1
-      for (var i = 0; i < slots.length; i++) {
-        if (slots[i].status === 'RESERVED' && slots[i].nickname === nickname) {
-          targetIdx = i; break
+      openids.push(OPENID)
+      joiners.push(nickname)
+      const updateData = {
+        joined: openids.length,
+        joiners,
+        joinerOpenids: openids
+      }
+
+      if (Array.isArray(post.slots)) {
+        let targetIdx = post.slots.findIndex(function(slot) {
+          return slot.status === 'RESERVED' && slot.nickname === nickname
+        })
+        if (targetIdx === -1) {
+          targetIdx = post.slots.findIndex(function(slot) { return slot.status === 'OPEN' })
+        }
+        if (targetIdx !== -1) {
+          updateData.slots = post.slots.map(function(slot, index) {
+            if (index !== targetIdx) return slot
+            return {
+              slotIndex: slot.slotIndex,
+              status: 'CONFIRMED',
+              nickname,
+              avatarColor: avatarColor(nickname)
+            }
+          })
         }
       }
-      // 没有预留坑则找第一个 OPEN 坑
-      if (targetIdx === -1) {
-        for (var j = 0; j < slots.length; j++) {
-          if (slots[j].status === 'OPEN') { targetIdx = j; break }
-        }
-      }
-      if (targetIdx === -1) return { error: '人已满了' }
 
-      const color = avatarColor(nickname)
-      const updatedSlots = slots.map(function(s, idx) {
-        if (idx === targetIdx) {
-          return { slotIndex: s.slotIndex, status: 'CONFIRMED', nickname: nickname, avatarColor: color }
-        }
-        return s
-      })
-      updateData.slots = updatedSlots
-    }
-
-    await db.collection('posts').doc(postId).update({ data: updateData })
-    return { success: true }
-  } catch(e) {
-    return { error: e.message || '加入失败' }
+      await ref.update({ data: updateData })
+      result = { success: true }
+    })
+    return result
+  } catch (error) {
+    return { error: error.message || '加入失败' }
   }
 }

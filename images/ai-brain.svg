@@ -1,0 +1,68 @@
+<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" width="160" height="160">
+  <defs>
+    <radialGradient id="brainGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#B6FF33" stop-opacity="0.18"/>
+      <stop offset="70%" stop-color="#B6FF33" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#B6FF33" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="nodeGlow">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <ellipse cx="80" cy="80" rx="62" ry="62" fill="url(#brainGlow)"/>
+  <g stroke="#B6FF33" stroke-width="0.6" opacity="0.3">
+    <line x1="80" y1="22" x2="55" y2="35"/><line x1="80" y1="22" x2="105" y2="35"/>
+    <line x1="55" y1="35" x2="40" y2="55"/><line x1="55" y1="35" x2="70" y2="52"/>
+    <line x1="105" y1="35" x2="118" y2="55"/><line x1="105" y1="35" x2="92" y2="52"/>
+    <line x1="40" y1="55" x2="28" y2="75"/><line x1="40" y1="55" x2="55" y2="70"/>
+    <line x1="70" y1="52" x2="80" y2="38"/><line x1="70" y1="52" x2="92" y2="52"/>
+    <line x1="92" y1="52" x2="80" y2="38"/><line x1="92" y1="52" x2="105" y2="65"/>
+    <line x1="118" y1="55" x2="130" y2="75"/><line x1="118" y1="55" x2="105" y2="65"/>
+    <line x1="28" y1="75" x2="35" y2="95"/><line x1="28" y1="75" x2="50" y2="80"/>
+    <line x1="55" y1="70" x2="50" y2="80"/><line x1="55" y1="70" x2="70" y2="75"/>
+    <line x1="80" y1="68" x2="70" y2="75"/><line x1="80" y1="68" x2="92" y2="72"/>
+    <line x1="105" y1="65" x2="92" y2="72"/><line x1="105" y1="65" x2="118" y2="78"/>
+    <line x1="130" y1="75" x2="118" y2="78"/><line x1="130" y1="75" x2="122" y2="95"/>
+    <line x1="35" y1="95" x2="50" y2="105"/><line x1="35" y1="95" x2="50" y2="80"/>
+    <line x1="50" y1="80" x2="65" y2="88"/><line x1="70" y1="75" x2="65" y2="88"/>
+    <line x1="92" y1="72" x2="100" y2="85"/><line x1="92" y1="72" x2="80" y2="68"/>
+    <line x1="118" y1="78" x2="110" y2="95"/><line x1="118" y1="78" x2="100" y2="85"/>
+    <line x1="50" y1="105" x2="65" y2="112"/><line x1="65" y1="88" x2="80" y2="95"/>
+    <line x1="80" y1="95" x2="100" y2="85"/><line x1="80" y1="95" x2="65" y2="112"/>
+    <line x1="110" y1="95" x2="100" y2="108"/><line x1="110" y1="95" x2="122" y2="95"/>
+    <line x1="100" y1="108" x2="80" y2="112"/><line x1="65" y1="112" x2="80" y2="112"/>
+    <line x1="80" y1="112" x2="100" y2="108"/>
+  </g>
+  <g filter="url(#nodeGlow)" fill="#B6FF33">
+    <circle cx="80" cy="22" r="2.5" opacity="0.9"/>
+    <circle cx="55" cy="35" r="2.0" opacity="0.8"/>
+    <circle cx="105" cy="35" r="2.0" opacity="0.8"/>
+    <circle cx="80" cy="38" r="1.8" opacity="0.7"/>
+    <circle cx="40" cy="55" r="2.2" opacity="0.85"/>
+    <circle cx="70" cy="52" r="1.8" opacity="0.75"/>
+    <circle cx="92" cy="52" r="1.8" opacity="0.75"/>
+    <circle cx="118" cy="55" r="2.2" opacity="0.85"/>
+    <circle cx="28" cy="75" r="2.5" opacity="0.9"/>
+    <circle cx="50" cy="80" r="2.0" opacity="0.8"/>
+    <circle cx="55" cy="70" r="1.8" opacity="0.7"/>
+    <circle cx="80" cy="68" r="2.8" opacity="1.0"/>
+    <circle cx="92" cy="72" r="2.0" opacity="0.8"/>
+    <circle cx="105" cy="65" r="2.0" opacity="0.8"/>
+    <circle cx="118" cy="78" r="2.0" opacity="0.8"/>
+    <circle cx="130" cy="75" r="2.5" opacity="0.9"/>
+    <circle cx="35" cy="95" r="2.0" opacity="0.75"/>
+    <circle cx="65" cy="88" r="1.8" opacity="0.7"/>
+    <circle cx="100" cy="85" r="2.0" opacity="0.8"/>
+    <circle cx="110" cy="95" r="2.0" opacity="0.75"/>
+    <circle cx="122" cy="95" r="1.8" opacity="0.7"/>
+    <circle cx="50" cy="105" r="1.8" opacity="0.65"/>
+    <circle cx="80" cy="95" r="2.0" opacity="0.8"/>
+    <circle cx="65" cy="112" r="1.8" opacity="0.6"/>
+    <circle cx="100" cy="108" r="1.8" opacity="0.65"/>
+    <circle cx="80" cy="112" r="2.0" opacity="0.7"/>
+  </g>
+  <circle cx="108" cy="128" r="10" fill="#B6FF33" opacity="0.9"/>
+  <path d="M100 128 Q108 122 116 128" fill="none" stroke="#0A0C0B" stroke-width="1.5"/>
+  <path d="M100 128 Q108 134 116 128" fill="none" stroke="#0A0C0B" stroke-width="1.5"/>
+</svg>

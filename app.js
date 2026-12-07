@@ -54,6 +54,78 @@ App({
     // 静默拦截云函数/DB 查询超时产生的 unhandled rejection，防止出现 WAServiceMainContext 错误
   },
 
+  // ── 隐私授权 & 剪贴板 ──────────────────────────────────
+  // 背景：wx.setClipboardData 属于「隐私接口」。
+  //   1) 若《用户隐私保护指引》未声明「剪切板」信息类型，真机上直接 fail
+  //      （setClipboardData:fail api scope is not declared in the privacy agreement）；
+  //   2) 若已声明但用户尚未同意，微信会触发 wx.onNeedPrivacyAuthorization，
+  //      该次调用进入 pending 状态，必须由页面调用 resolve 才会继续执行。
+  // 一旦注册了 onNeedPrivacyAuthorization，就切换为「自定义隐私弹窗」模式，
+  // 因此**每个**会调用隐私接口的页面都必须挂载弹窗回调；漏挂的页面表现为
+  // 「点了没反应」——既没有 success 也没有 fail（本次 gear 页踩的就是这个坑）。
+  bindPrivacyPopup: function(page) {
+    var handler = function() { page.setData({ showPrivacy: true }) }
+    page._privacyHandler = handler
+    this.globalData._onPrivacyNeeded = handler
+    // 进入页面时若已有悬挂的授权请求，立即补弹窗
+    if (this.globalData._privacyResolve) page.setData({ showPrivacy: true })
+  },
+
+  unbindPrivacyPopup: function(page) {
+    if (this.globalData._onPrivacyNeeded === page._privacyHandler) {
+      this.globalData._onPrivacyNeeded = null
+    }
+  },
+
+  // 必须在用户点击的同步上下文中调用（由 open-type="agreePrivacyAuthorization" 按钮触发）
+  resolvePrivacy: function(page, buttonId) {
+    var resolve = this.globalData._privacyResolve
+    if (resolve) {
+      resolve({ event: 'agree', buttonId: buttonId })
+      this.globalData._privacyResolve = null
+    }
+    page.setData({ showPrivacy: false })
+  },
+
+  rejectPrivacy: function(page, tip) {
+    var resolve = this.globalData._privacyResolve
+    if (resolve) {
+      resolve({ event: 'disagree' })
+      this.globalData._privacyResolve = null
+    }
+    page.setData({ showPrivacy: false })
+    if (tip) wx.showToast({ title: tip, icon: 'none' })
+  },
+
+  // 统一复制实现：所有分支都必须给出可见反馈，不允许静默失败
+  copyText: function(page, text, okTitle) {
+    if (!text) return
+    var settled = false
+    function privacyOpen() { return !!(page.data && page.data.showPrivacy) }
+    wx.setClipboardData({
+      data: text,
+      success: function() {
+        settled = true
+        if (page.setData) page.setData({ copied: true })
+        wx.showToast({ title: okTitle || '已复制', icon: 'success' })
+        if (wx.vibrateShort) { try { wx.vibrateShort({ type: 'light' }) } catch (e) {} }
+        setTimeout(function() { if (page.setData) page.setData({ copied: false }) }, 2000)
+      },
+      fail: function(err) {
+        settled = true
+        console.error('[copy] setClipboardData failed:', err)
+        // 隐私弹窗正等待用户操作时不要误报失败
+        if (privacyOpen()) return
+        wx.showToast({ title: '复制失败，请长按文字手动复制', icon: 'none' })
+      }
+    })
+    // 兜底：授权悬挂导致既无 success 也无 fail 时，也必须给用户明确交代
+    setTimeout(function() {
+      if (settled || privacyOpen()) return
+      wx.showToast({ title: '未收到复制结果，请长按文字手动复制', icon: 'none' })
+    }, 2500)
+  },
+
   hasProfile: function() {
     return !!(this.globalData.player && this.globalData.player.nickname)
   },
@@ -113,19 +185,13 @@ App({
       return { code: 'recruiting', label: '招募中', color: '#2BB673', bg: '#E8F9F1', dim: false }
     }
 
-    var durationMs = (p.estimatedDuration || 120) * 60 * 1000
-    var end = start + durationMs
     var msTillStart = start - now
 
-    if (now >= end) {
-      return { code: 'finished', label: '已结束', color: '#AAAAAA', bg: '#F5F5F5', dim: true }
-    }
+    // 球局不设时间上限：到点不自动结束，仅创建者/裁判主动「结束球局」后才结束
     if (now >= start) {
       return { code: 'in-progress', label: '正在进行', color: '#2BB673', bg: '#E8F9F1', dim: false, live: true }
     }
-    if (p.joined >= p.need) {
-      return { code: 'full', label: '已满员', color: '#888888', bg: '#F2F2F2', dim: false }
-    }
+    // 席位不设上限：无满员状态
     if (msTillStart <= 30 * 60 * 1000) {
       return { code: 'starting-soon', label: '即将开打', color: '#FF6B2B', bg: '#FFF3EE', dim: false, pulse: true }
     }
@@ -190,7 +256,6 @@ App({
       joined = Math.max((p.joiners || []).length, 1)
     }
 
-    var spotsLeft = Math.max(0, need - joined)
     var timeLabel = this.computeTimeLabel(p, code, now)
 
     var result = Object.assign({}, p)
@@ -201,12 +266,11 @@ App({
     result.matchLabel = MATCH_MAP[p.matchType] || ''
     result.courtLabel = COURT_MAP[p.courtType] || ''
     result.feeLabel = FEE_MAP[p.fee] || ''
-    result.fillPercent = Math.round((joined / need) * 100)
-    result.spotsLeft = spotsLeft
     result.gameStatus = gameStatus
     result.timeLabel = timeLabel
+    // 席位不设上限：招募中/即将开打均可加入
     result.canJoin = gameStatus.code === 'recruiting' || gameStatus.code === 'starting-soon'
-    result.canWaitlist = gameStatus.code === 'full'
+    result.canWaitlist = false
 
     // 预计算 class 字符串（避免 WXML 里跨行表达式）
     result.cardClass = 'card' + (code === 'starting-soon' ? ' card-starting-soon' : '') + (code === 'in-progress' ? ' card-in-progress' : '') + (gameStatus.dim ? ' card-dim' : '')
@@ -216,22 +280,42 @@ App({
     result.bottomBtnText = code === 'starting-soon' ? '快加入 🔥' : '加入球局'
     result.statusDotClass = 'status-dot' + (gameStatus.live ? ' dot-live' : '') + (gameStatus.pulse ? ' dot-pulse' : '')
     result.timeLabelClass = 'time-label' + (code === 'starting-soon' ? ' time-label-urgent' : '') + (code === 'in-progress' ? ' time-label-live' : '')
-    result.spotsMainClass = 'spots-main' + (code === 'finished' || code === 'full' ? ' spots-dim' : '')
-    result.spotsText = code === 'in-progress' ? timeLabel : code === 'finished' ? timeLabel : spotsLeft === 0 ? '已满员' : '还差 ' + spotsLeft + ' 人'
+    result.spotsMainClass = 'spots-main' + (code === 'finished' ? ' spots-dim' : '')
+    result.spotsText = code === 'in-progress' ? timeLabel : code === 'finished' ? timeLabel : '已加入 ' + joined + ' 人'
     if (code === 'in-progress') {
-      var isFull = joined >= need
       var isOpen = p.recruitingOpen !== false
-      result.liveJoinable = !isFull && isOpen
-      result.liveSubLabel = isFull ? '已满员' : (isOpen ? '缺人中' : '已关闭')
-      result.liveSubColor = isFull ? '#FF6B6B' : (isOpen ? '#A6FF33' : '#F7B731')
+      result.liveJoinable = isOpen
+      result.liveSubLabel = isOpen ? '缺人中' : '已关闭'
+      result.liveSubColor = isOpen ? '#A6FF33' : '#F7B731'
     }
     result.avatars = (p.joiners || []).filter(function(n) { return !!n }).slice(0, 3).map(function(name, i) {
       return { initial: name.slice(-1), color: AVATAR_COLORS[i % AVATAR_COLORS.length] }
     })
     result.avatarsFull = (p.joiners || []).filter(function(n) { return !!n }).map(function(name, i) {
-      return { initial: name.slice(-1), name: name, color: AVATAR_COLORS[i % AVATAR_COLORS.length] }
+      // 发起人标记：creatorNickname 优先，兼容旧数据回退 joiners[0]
+      var creatorName = p.creatorNickname || (p.joiners || [])[0]
+      return { initial: name.slice(-1), name: name, color: AVATAR_COLORS[i % AVATAR_COLORS.length], isCreator: name === creatorName }
     })
     result.extraCount = Math.max(0, joined - 3)
+
+    // 比分摘要：兼容新旧 liveScore 格式
+    var ls = p.liveScore
+    if (ls && ls.gameA !== undefined) {
+      // 新格式：显示盘分胜负数
+      var setsWonA = (ls.sets || []).filter(function(s) { return s.gamesA > s.gamesB }).length
+      var setsWonB = (ls.sets || []).filter(function(s) { return s.gamesB > s.gamesA }).length
+      result.scoreSummary = '盘 ' + setsWonA + ':' + setsWonB
+      if (!ls.matchOver && (ls.gamesA > 0 || ls.gamesB > 0)) {
+        result.scoreSummary += ' · 局 ' + ls.gamesA + ':' + ls.gamesB
+      }
+    } else if (ls && (ls.a !== undefined || ls.b !== undefined)) {
+      // 旧格式
+      var a = ls.a || 0, b = ls.b || 0
+      result.scoreSummary = a + ':' + b + (ls.set ? ' 第' + ls.set + '盘' : '')
+    } else {
+      result.scoreSummary = ''
+    }
+
     return result
   }
 })

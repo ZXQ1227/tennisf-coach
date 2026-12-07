@@ -2,9 +2,8 @@
   "envId": "cloud1-d0g1q4d5p6fc28083",
   "functionRoot": "cloudfunctions",
   "functions": [
-    { "name": "askCoach",         "timeout": 90, "runtime": "Nodejs18.15" },
-    { "name": "generatePortrait", "timeout": 90, "runtime": "Nodejs18.15" },
     { "name": "h5AskCoach",       "timeout": 60, "runtime": "Nodejs16.13" },
+    { "name": "generateAIToken",  "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "sendInvite",       "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "getInvitations",   "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "respondInvite",    "timeout": 20, "runtime": "Nodejs18.15" },
@@ -14,11 +13,19 @@
     { "name": "getMyActivity",    "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "getPlayer",        "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "savePlayer",       "timeout": 20, "runtime": "Nodejs18.15" },
-    { "name": "getOpenId",        "timeout": 20, "runtime": "Nodejs18.15" },
+    { "name": "getOpenId",        "timeout": 20, "runtime": "Nodejs18.15", "installDependency": true },
     { "name": "getPublicProfile", "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "sendNotice",       "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "updateLiveScore",  "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "saveGear",         "timeout": 20, "runtime": "Nodejs18.15" },
-    { "name": "saveSwingStats",   "timeout": 20, "runtime": "Nodejs18.15" }
+    { "name": "saveSwingStats",   "timeout": 20, "runtime": "Nodejs18.15" },
+    { "name": "saveScoreSnapshot","timeout": 20, "runtime": "Nodejs18.15" },
+    { "name": "getTrainingTips", "timeout": 30, "runtime": "Nodejs18.15" },
+    { "name": "initCollections", "timeout": 30, "runtime": "Nodejs18.15" },
+    { "name": "ingestWorkout", "timeout": 30, "runtime": "Nodejs18.15", "type": "Event" },
+    { "name": "getWorkoutHistory", "timeout": 20, "runtime": "Nodejs18.15" },
+    { "name": "generateHealthSyncToken", "timeout": 20, "runtime": "Nodejs18.15" },
+    { "name": "playerData", "timeout": 60, "runtime": "Nodejs18.15",
+      "triggers": [{ "name": "profile-refresh", "type": "timer", "config": "0 */5 * * * * *" }] }
   ]
 }

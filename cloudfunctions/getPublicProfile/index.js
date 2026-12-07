@@ -11,7 +11,13 @@ exports.main = async function(event) {
 
   try {
     // 1. 查球员档案（players 集合 _id === openid）
-    const playerRes = await db.collection('players').where({ nickname }).limit(1).get()
+    // 字段白名单：公开主页不返回 openid/伤病/联系方式等敏感字段
+    const playerRes = await db.collection('players').where({ nickname }).field({
+      nickname: true, avatarUrl: true, level: true, ntrpLevel: true,
+      playStyle: true, strengths: true, weaknesses: true, goals: true,
+      rallyCount: true, techScores: true, bio: true,
+      aiPersonality: true, aiWeaknessSummary: true
+    }).limit(1).get()
     const player = playerRes.data[0] || null
     const playerOpenid = player ? player._id : null
 

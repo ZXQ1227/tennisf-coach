@@ -3,6 +3,7 @@ cloud.init({ env: 'cloud1-d0g1q4d5p6fc28083' })
 
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
+  if (!OPENID) return { error: '无法获取用户身份' }
   const db = cloud.database()
   const _ = db.command
 
@@ -15,26 +16,39 @@ exports.main = async (event) => {
       return { error: '球局不存在' }
     }
 
-    // 验证该 OPENID 是否在 joinerOpenids 中
-    const isInOpenidList = (post.joinerOpenids || []).indexOf(OPENID) !== -1
-    // 兜底：验证 nickname 是否在 joiners 中
-    const isInNameList = (post.joiners || []).indexOf(event.nickname) !== -1
+    // 安全：nickname 不可信（客户端可伪造），必须通过 OPENID 定位本人昵称
+    // joiners 与 joinerOpenids 在 joinPost 中同步 push，下标一致
+    const openidIdx = (post.joinerOpenids || []).indexOf(OPENID)
+    let myNickname = null
 
-    if (!isInOpenidList && !isInNameList) {
+    if (openidIdx !== -1) {
+      myNickname = (post.joiners || [])[openidIdx] || null
+    } else {
+      // 旧数据无 openid 记录：查 players 集合中本人真实昵称做交叉校验
+      try {
+        const playerRes = await db.collection('players').doc(OPENID).get()
+        const realName = playerRes.data && playerRes.data.nickname
+        if (realName && realName === event.nickname && (post.joiners || []).indexOf(realName) !== -1) {
+          myNickname = realName
+        }
+      } catch (e) {}
+    }
+
+    if (!myNickname) {
       return { error: '你未加入该球局，无法退出' }
     }
 
     // 释放该用户的坑位（CONFIRMED → OPEN）
     var updateData = {
       joined: _.inc(-1),
-      joiners: _.pull(event.nickname),
+      joiners: _.pull(myNickname),
       joinerOpenids: _.pull(OPENID)
     }
 
     var slots = post.slots
     if (slots) {
       var updatedSlots = slots.map(function(s) {
-        if (s.status === 'CONFIRMED' && s.nickname === event.nickname) {
+        if (s.status === 'CONFIRMED' && s.nickname === myNickname) {
           return { slotIndex: s.slotIndex, status: 'OPEN', nickname: null, avatarColor: null }
         }
         return s

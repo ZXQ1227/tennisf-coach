@@ -3,13 +3,23 @@ cloud.init({ env: 'cloud1-d0g1q4d5p6fc28083' })
 
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
+  if (!OPENID) return { error: '无法获取用户身份' }
   const db = cloud.database()
 
   // 确保集合存在
   try { await db.createCollection('invitations') } catch (e) {}
 
-  const { toNickname, fromNickname, postId } = event
-  if (!toNickname || !fromNickname) return { error: '参数缺失' }
+  const { toNickname, postId } = event
+
+  // 安全：fromNickname 以云端玩家档案为准，不接受客户端传入（防冒充他人发邀请）
+  let fromNickname = null
+  try {
+    const meRes = await db.collection('players').doc(OPENID).get()
+    fromNickname = meRes.data && meRes.data.nickname
+  } catch (e) {}
+  if (!fromNickname) return { error: '请先完善个人资料' }
+
+  if (!toNickname) return { error: '参数缺失' }
   if (toNickname === fromNickname) return { error: '不能邀请自己' }
 
   const playerRes = await db.collection('players')

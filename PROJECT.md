@@ -44,9 +44,16 @@
 | 0.3.4 | 2026-06-22 | 球局广场体验修复：移除自定义导航栏（改用原生 navigationBarTitleText），消除双返回按钮；Tab 栏右侧集成"发起球局"按钮；两 Tab 空状态统一（图标+文案+发起按钮）；发帖成功后改为 navigateBack 返回球局广场，不再强制跳训练页 |
 | 0.3.5 | 2026-06-22 | 训练四页全链路重设计：training-prep（AI教练卡+目标列表+四种训练模式+音乐/GO/装备底栏）；training-session（GPS/心率/卡路里状态栏+虚线计时框+动效视觉区+Swiper统计+三按钮底栏）；training-summary（新页，六边形评分+四项数据+心率Canvas图+AI复盘→coach-chat+目标完成进度条）；training-records（新页，月历网格+绿环训练标记+月统计+日详情列表）；profile 训练日历区域点击跳转 training-records；训练链路：prep→session→summary(redirectTo)→再来一练(navigateBack×2)/查看记录 |
 | 0.3.6 | 2026-06-22 | 表现层"AI"字样全清：training-prep"AI教练"→"教练"、training-session"AI教练提示"→"教练提示"、training-summary"AI复盘"→"训练复盘"、模式列表三处"AI"改为"智能/实时"；askCoach 云函数修复：超时从 30s 升至 60s、DeepSeek 请求超时降至 50s（解决函数被平台 kill 问题）、新增 HTTP 状态码检查与详细错误日志；curl 确认 API key 已失效（待换新 key） |
+| 0.4.0 | 2026-08-09 | 实况计分大版本：①球员表现记录——卡片内嵌判定面板（ACE/发球直接得分/双误/接发失误/非受迫失误/网前得分/高压得分），单打接发失误免选人直接判定，按钮记录次数角标，判定自动计分并写入本场事件（两行结构化：发球员/赢方/原因 + 球员/时间/局），开启后直接计分需二次确认；②对阵设置——赛制 1v1/2v2、本场人员 chips 点击分配左右方、槽位搜索邀请（未接受标"待接受"），比赛中 ⚙️（规则｜设置）可重开对阵保留比分只重排球员；③球员身份体系——快速比赛/下一场球员改为搜索邀请+手动输入兜底，liveScore.roster 记录 openid 与接受状态，未接受球员卡片灰色，respondInvite 云函数扩展：接受邀请即入册 joinerOpenids（球报/成长/活动数全链路补记），game-report MVP 只计已接受球员；④球局详情精简——移除上传现场/更新局分按钮、坑位模块改"本场球员"（发起人头像标记）、移除标签行与招募进度条、移除首页入口；⑤创建球局单页化——移除费用/场地/水平/时长/几人一起，对阵形式按人数自动判定；⑥修复——返回按钮文字化+无页面栈兜底、savePlayer 增量更新防成长数据被覆盖、成长进度编辑资料不重置、球搭子真实用户过滤+时间倒序+头像按 openid 精确匹配+null 昵称过滤 |
+| 0.4.1 | 2026-08-09 | 实况计分持续迭代：①角色权限——裁判员角色（⚖️裁判权卡片+移交、openid 精确匹配防冒名）、计分/设置/结束仅创建者与裁判可编辑（非编辑者隐藏控件）、多设备 10 秒轮询同步（只应用严格新版本防降级竞态）；②多场次模型——ls.matches 存档已结束场次+matchNo，下一场改为球局内重置比分开启新场（不新建球局）、上一场比分保留，球局事件按场次拆分（第N场分割线），球报多场次展开统计（历史+当前各算一场、MVP 跨场累计）；③判罚流程——最后一分前置裁判二次确认（预测结束即弹「本分将结束比赛」），场次结束不弹通用弹窗，结束球局后跳转球报页；④比赛设置弹窗重构——裁判权/比赛形式/球场（已设隐藏）/对阵上场球员（已加入球员+对阵槽位合并，含自动匹配对阵并保护待接受球员）/比赛规则（快速比赛无占先4局一盘定胜 默认 / 标准比赛有占先6局三盘两胜）/发球员指定（从对阵球员选择）；⑤计分卡片——顶部徽标球局状态（未开始/进行中/已结束）+首分计时（未开赛显示「本球局X开始」）、tab 按开赛自动切换、比赛结束卡片（对阵方+获胜方+全员球员，剔除甲乙方占位）、规则回显、判定说明并入规则弹窗；⑥球局流程——席位不设上限（joinPost 去满员、full 状态移除、已加入X人显示）、球局卡片直达实况计分页（取消球局详情页）、训练页实战卡片位置+距离、日历点击被点亮日期内嵌当日球报（今日球报大标题+成绩/MVP/球局列表/教练总结/成长值，gr-* 同款 UI）；⑦分享——原生小程序分享卡片落地实况计分页、查看位置导航 |
 | 1.1.2 | 2026-06-22 | **审核合规 + 首页重设计**。合规：`coach-chat` 从 app.json 移除，所有入口（profile/index/training-summary）改为生成 H5 链接→剪贴板；`pages/index`（老约球广场）从 app.json 移除；废弃页面目录清除（feed/coach/coach-chat/index）；训练链路三页 🤖 emoji 替换为 🎾，注释中"AI"字样清理。首页：昵称后 👋→✎ 编辑图标（scaleX 镜像）；球员档案卡移除"查看详情 ›"；开始训练卡重设计为全宽深绿沉浸卡（运动员背景图 + 绿色径向光晕 + 实心绿圆箭头）；教练卡重设计为深蓝沉浸卡（🧠 + Beta 徽章 + 暗色圆箭头）；两卡改为同行并排；训练卡绿色突出描边，教练卡蓝紫弱化描边；教练卡标题"AI 教练"→"教练" |
 | 1.1.3 | 2026-06-26 | **H5 端点迁移 + 登录页体验修复 + 鉴权拦截**。H5 COACH_API 从旧 tencentscf.com 迁移到 CloudBase HTTP 路由（`/coach`），统一走 h5AskCoach 云函数。登录页修复 5 项：① 昵称输入框焦点被立即销毁——onNickFocus 同步 setData 在 bindfocus 回调内触发 re-render 踢掉焦点，改为 onChooseAvatar 同帧设 focusNick:true、600ms 后定时复位；② `.content` 去掉 `overflow:hidden`+`height:100vh` 改为 `min-height:100vh`，修复键盘弹起后触摸区域与视觉位置错位；③ 返回按钮位置用 `getMenuButtonBoundingClientRect` 精确对齐胶囊垂直中心；④ `disableScroll:true` 禁止页面上下滑动；⑤ `wx.onKeyboardHeightChange` 实时将等量偏移加到返回键 top，抵消 webview 托起，键盘弹起时返回键视觉静止不动。底部隐私文案折行修复（`{{"\\n"}}` → `{{"\n"}}`）。训练日历入口增加未登录拦截：profile 和 training-summary 两处 `goTrainingRecords`/`goRecords` 点击时检查 `app.hasProfile()`，未登录弹 toast。 |
 | 1.1.4 | 2026-06-26 | **P0 个性化 + 首页 Today 模块**。训练推荐个性化：覆盖 14 种弱点、5 种目标的推荐计划映射，按 ntrpLevel 动态计算时长/难度/热量，技能格子按弱点→目标→默认→优势排序，弱点卡片荧光绿边框+「重点」角标，`techScores < 50` 自动标为重点，无档案时显示引导条。首页 Today 模块：已登录用户静态 CTA row 替换为智能 Today 卡（两状态：未打球展示个性化推荐训练，今日已打球展示成就/场地/连续天数），未登录保留原 CTA row。「打球记录」合并卡：训练日历与挥拍记录合并为单卡，挥拍摘要在上，细分割线，一周点亮日历在下。移除训练页「自定义训练」入口。首页昵称编辑图标放大 32→44rpx。 |
+| 1.1.5 | 2026-07-09 | **成长数据真实化 + 训练中页面重构 + 图标系统替换**。⑧项改动（详见下方）。 |
+| 1.2.0 | 2026-08-07 | **Tennis Mode 网球计分体系重设计 + 球报页重构为 Share Card**。①计分引擎：实现完整网球规则——分(0→15→30→40→Deuce→AD)→局(先4分领先2分)→盘(先6局领先2局，6:6抢七)→场(无限盘制)，含撤销功能。②计分板UI：信息层级重排——当前分100rpx最大→局分40rpx→盘分总览，Hero一句话(第X盘·第Y局·🎾发球员)，发球方按钮跟随队伍位置动态切换，双打球员上下排列。③自动化：6:6自动抢七，局间自动换发球方+双打轮换发球员，点击顶部发球区可手动换发。④训练页：实战训练区改为双按钮(立即比赛→直达Tennis Mode / 预约球局→创建页)。⑤球报页重构：从单场详情变为「今日球报」Share Card，聚合当天所有比赛→今日成绩/MVP/AI点评/成长值/比赛列表，适合微信群分享传播。⑥比赛设置简化：仅保留赛制+队伍分配+球场选址，发球方默认A队先发，无限盘数手动结束。⑦底栏精简：照片/状态/记录比分入口移除，保留下一场+结束球局。⑧比分动态：自动记录保发/破发/赢盘事件，格式：🔥第8局破发！zoi 40:15 局4:4 第1盘。 |
+| 1.2.1 | 2026-08-10 | **审核合规整改（先浏览后授权）+ 首页成长曲线漂移修复**。①训练页 `onLoad` 不再无条件调 `wx.getFuzzyLocation`（隐私 API）——改为 `wx.getPrivacySetting` 检查，仅用户已同意隐私指引时自动定位，未同意静默跳过（球局列表正常加载，仅无距离），消除"进入训练页即触发定位授权"；②登录页 onLoad 不再因历史页面悬挂的 `_privacyResolve` 自动弹隐私弹窗，`onDenyPrivacy` 清空悬挂 resolve（login/post 两页），杜绝"打开即要求授权头像昵称"路径；③训练页无档案/未登录用户计划徽标「当前重点」→「推荐」，游客可完整浏览推荐计划与技能训练，点击开始训练才按需登录；④首页成长曲线 canvas 滚动漂移修复：touchmove 仅横向主导手势（|dx|>|dy| 且 >8px 死区）才启用平移，纵向滚动手势不再触发重绘；touchstart 重新查询 canvas rect，修复滚动后里程碑轻点命中错位。 |
+
+| 1.3.0 | 2026-11-02 | **数据架构重构：以「每一分」为原子**。①计分引擎抽离为 `utils/scoring.js` 纯函数模块（tennis-mode.js 2245 → 1773 行），新增 37 项单元测试；②修复两个真实 bug：`teamOfPlayer` 硬编码「两人一队」导致单打 B 队球员归属错误、`serverGlobalIdx` 单打发球球员索引越界；③分事件升级为完整上下文（setNo/gameNo/pointNo/server/playerOpenid），新增 `pointEvents` 集合，球局结束时落库；④修复换场时 `perfRecords` 被丢弃导致上一场技术数据永久丢失；⑤删除训练页无数据源的心率/卡路里/GPS 假状态位，击球数改为点击计数；⑥球报页新增「失分归因」；⑦AI 教练改为读取真实分事件聚合，不再只依赖问卷字段 |
 
 ---
 
@@ -183,6 +190,50 @@ tennis-match/
 
 - 4 步流程：头像昵称 → 水平问卷 → 风格偏好 → 完成建档
 - 调用 `savePlayer` 云函数写入 `players` 集合（含 ntrpLevel / strengths / weaknesses / goals 等问卷字段）
+
+---
+
+## 分事件流（pointEvents）
+
+产品的核心数据资产是「每一分的成因」，不是比分结果。
+
+### 数据结构
+
+```javascript
+{
+  postId, matchNo,              // 所属球局与场次
+  setNo, gameNo, pointNo,       // 盘/局/分序号（在加分【前】的状态上取，赢局后不复原）
+  type,                         // ace|serveWinner|doubleFault|returnError|unforcedError|netWinner|smashWinner
+  team,                         // 该分得分方 'A' | 'B'
+  player,                       // 当事人全局索引（teamA.concat(teamB) 顺序）
+  won,                          // 当事人是否得分
+  isTiebreak, serverTeam, serverIdx, isServerPoint,
+  playerOpenid, serverOpenid,   // 归属到具体球员，支撑跨球局个人档案
+  ts, v
+}
+```
+
+### 写入时机（三层，任何一层都不丢）
+
+| 时机 | 落点 | 说明 |
+|------|------|------|
+| 实时 | `liveScore.perfRecords` | 随比分一起同步，有 `v` 版本乐观锁 |
+| 换场 | `liveScore.matches[].perfRecords` | 场次存档必须带事件，否则上一场数据永久丢失 |
+| 结束球局 | `pointEvents` 集合 | `updateLiveScore` 在 `finalize` 时按 `postId + matchNo` 整场替换写入 |
+
+### 为什么存事件而不是存结果
+
+快照只能回放，事件可以重算。算法升级后重跑全部历史即可得到新指标，历史数据不会作废。
+派生入口：`utils/scoring.js` → `deriveStats(events, playerIdx, myTeam)`。
+
+### 需要的索引
+
+| 集合 | 索引 | 用途 |
+|------|------|------|
+| pointEvents | `postId + matchNo` | 整场替换写入 / 按球局查询 |
+| pointEvents | `playerOpenid + ts 降序` | AI 教练读取个人近期事件 |
+
+> 未建索引时 `loadPointSummary` 会静默降级（AI 教练退回仅用档案），不影响主流程。
 
 ---
 
@@ -427,6 +478,8 @@ Tennis Mode 中的控制权 `canControl` 等价于 `isParticipant`，优先用 o
 🔒 云函数（callFunction）
    │  最强：在服务端通过 cloud.getWXContext().OPENID 获取真实身份
    │  无法被客户端伪造，所有不可逆操作必须走这层
+   │  pointEvents 集合权限：所有用户不可读写（仅管理端可读写），
+   │                       全部读写经 updateLiveScore / h5AskCoach
    └  joinPost / cancelJoin / cancelPost / rejectSlot 均在此层
 ```
 
@@ -563,6 +616,92 @@ gameTimestamp（或 date+time 推算）→
 
 **moments 权限（需控制台操作）**
 - 将 moments 集合权限改为"所有用户可读，仅创建者可写"，消除 `_openid` 自动注入导致的索引失效和 timeout
+
+### pointEvents 集合权限（需控制台操作）
+
+**权限：所有用户不可读写（仅管理端可读写）** —— 这是本集合唯一正确的设置。
+
+原因：
+
+| 理由 | 说明 |
+|------|------|
+| 客户端零直连 | `pointEvents` 的全部读写都在云函数内：`updateLiveScore` 写入、`h5AskCoach` 读取。小程序端没有任何一行 `db.collection('pointEvents')`，放开权限毫无收益 |
+| 云函数天然绕过 | 云函数走 admin 权限，不受数据库权限限制。设为"不可读写"后两个云函数依然正常工作 |
+| 避免 `_openid` 注入污染 | 客户端写入会被自动注入 `_openid`，`moments` 集合曾因此出现索引失效与 timeout。本集合按 `playerOpenid` 查询，不需要也不该有 `_openid` |
+| 数据不可篡改 | 分事件是唯一真实数据源，用于生成球报、MVP、AI 教练结论。任何人可写即等于可伪造战绩 |
+
+**建索引（控制台 → 索引管理）**
+
+| 索引名 | 字段 | 用途 |
+|--------|------|------|
+| `idx_post_match` | `postId` 升序 + `matchNo` 升序 | 结束球局时按场次整场替换（remove + add） |
+| `idx_player_ts` | `playerOpenid` 升序 + `ts` 降序 | AI 教练读取近 300 条分事件 |
+
+> 索引缺失不会报错——`h5AskCoach` 会静默退回仅用球员档案作答。但 `playerOpenid` 无索引在数据增长后查询会明显变慢，建议建上。
+
+**⚠️ 后续如果要在小程序端直接查分事件（如首页失分归因）**
+不要放宽权限，改为新增一个云函数（如 `getMyPointSummary`）按 `OPENID` 查询后返回聚合结果。权限保持"所有用户不可读写"。
+
+### pointEvents 数据归属规则（关键约束）
+
+分事件只有带上 `playerOpenid` 才能归属到具体用户，否则 AI 教练、个人成长曲线全部为空。归属来自 `liveScore.roster[i].openid`，由 `_slotToRoster()` 决定：
+
+| 槽位来源 | openid | 数据归属 |
+|---------|--------|---------|
+| `search`（球员库选中） | 有 | 计入该球员 |
+| `joined`（通过球局加入） | 有 | 计入该球员 |
+| `typing` / `manual`（手打名字） | 空 | **不计个人数据**（对手未登录时属正常） |
+| `typing` 且名字 === 本人昵称 | 补本人 openid | 计入本人（本次修复新增） |
+
+> **踩坑记录**：修复前，用户若在"比赛设置 → 对阵球员"里手打自己的名字（而不是搜索选中自己），本人这一侧的 `playerOpenid` 全为空，球报能正常显示，但 AI 教练永远回答"数据不足"。表现是"改造看起来没生效"。已通过"名字匹配本人昵称则补 openid"兜底。
+>
+> 判断逻辑在 `pages/tennis-mode/tennis-mode.js` 的 `_slotToRoster()`，改动前务必确认 `this.myOpenid` 与 `this.data.myName` 已就绪（分别在 `onLoad` 约 275 行、192 行赋值）。
+
+### 故障记录：得分到 2:2 后永久失效（2026-11-02）
+
+**现象**
+- 局分打到 2:2 / 3:2 后，再得分界面弹回，分数不前进
+- 顶部直接判罚按钮「看起来没反应」
+- 卡片下方红字 `比分数据格式错误`
+
+**根因链**
+```
+pushHistory 每分存一份完整 liveScore 快照（含全部 perfRecords）
+  → history 最多 50 条，每条又含 0..n 条事件副本
+  → 体积 O(n²) 增长，约 27 分时越过 120000 字节
+  → updateLiveScore 的 validateLiveScore 直接返回 false
+  → 前端收到 error 后 loadPost() 重载云端旧数据
+  → 表现为「分数弹回 / 按钮失效」
+  → doEndSession 走同一云函数 → 连「结束球局」也失败（死锁）
+```
+
+> 导火索是本次改造给每条事件加了 `playerOpenid` / `serverOpenid`（约 +40% 单条体积），把这个本来就危险的 O(n²) 推过了临界点。
+
+**修复（两侧都要改）**
+
+| 位置 | 改动 |
+|------|------|
+| `utils/scoring.js` `pushHistory` | 快照不再存 `perfRecords` 副本，改存 `_perfLen` 长度标记；`MAX_HISTORY` 50 → 20 |
+| `utils/scoring.js` `undoPoint` | 用当前 `perfRecords.slice(0, _perfLen)` 回退事件流 |
+| `cloudfunctions/updateLiveScore` | 新增 `compactHistory()`，在校验前压缩存量数据（旧快照去副本 → 裁深度到 20 → 仍超限则丢最老快照），并回传 `compacted + liveScore` 让前端同步 |
+| `pages/tennis-mode/tennis-mode.js` | 换场时 `ls2.history = []`（否则第 2 场能撤回到第 1 场并覆盖已存档数据） |
+
+**修复后体积（实测，单打 2 名带 openid 球员）**
+
+| 分数 | 修复前 | 修复后 |
+|------|--------|--------|
+| 10 分 | 23.9 KB | 9.4 KB |
+| 20 分 | 79.3 KB | 18.3 KB |
+| 30 分 | 82.5 KB | 21.5 KB |
+| 80 分 | 100.0 KB | 38.9 KB |
+
+**三条必须守住的设计约束**
+
+1. **`pointLog` 不能改成存长度。** 它每局结束会被清空（`gameAddPoint` 里 `ls.pointLog = []`），并非只追加，必须保留完整副本。它单份只有十几条，体积可忽略。
+2. **`perfRecords` 在单场内只追加**，这是按长度回退的前提。换场清空时必须同时清 `history`，否则前缀假设被破坏。
+3. **云函数 `MAX_HISTORY_DEPTH` 必须与前端 `MAX_HISTORY` 一致**，且不能超过 `validateLiveScore` 里的 50 上限——否则压缩后依然校验失败。
+
+回归测试：`tests/scoring.test.js`（43 项）、`tests/point-shape.test.js`（7 项，直接加载云函数源码验证压缩逻辑，含 wx-server-sdk stub）。
 
 ---
 
@@ -1041,3 +1180,16 @@ tcb db nosql execute -e cloud1-d0g1q4d5p6fc28083 \
 这条规则表示：所有人可读，已登录用户（即任何打开小程序的微信用户）可写。
 
 > 如果希望更严格（仅文件所有者可删除），可分路径配置，但上述规则已满足当前需求。
+
+
+## 动态档案闭环实施（2026-11-04，本地待联调）
+
+基于数据优化方案新增 `playerData` 服务：完整训练会话持久化、按场次保存比赛结果、版本化动态档案、准备页证据推荐与开始前校验。保存、撤销、修正、认领、取消和健康数据接入触发档案失效；支持任务补偿、幂等与离线待同步。NTRP 保持自评，投入不换算技术等级，缺少成因或尝试数时不生成成功率。
+
+首页与训练准备/过程/总结/日历已接入，球报移除没有观测依据的能力判断。旧资料保留，历史训练只读适配，未做旧比赛批量迁移。
+
+- 数据定义与实现边界：[docs/DYNAMIC_PROFILE.md](docs/DYNAMIC_PROFILE.md)
+- 上线依赖与验收：[docs/DYNAMIC_PROFILE_RELEASE.md](docs/DYNAMIC_PROFILE_RELEASE.md)
+- 本地验证记录：[docs/DYNAMIC_PROFILE_VALIDATION.md](docs/DYNAMIC_PROFILE_VALIDATION.md)
+- 自测：100 项具名测试通过，另有 `regression: ok`；13 个注册页面模板与样式原生编译通过。
+- 发布状态：尚未部署云函数或上传小程序，真实 CloudBase 与真机联调待执行。

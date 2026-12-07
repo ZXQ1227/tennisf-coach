@@ -23,7 +23,7 @@ exports.main = async () => {
         await cloud.openapi.subscribeMessage.send({
           touser: openid,
           templateId: TEMPLATE_ID,
-          page: `pages/detail/detail?id=${post._id}`,
+          page: `pages/tennis-mode/tennis-mode?id=${post._id}`,
           data: {
             thing9: { value: post.location.slice(0, 20) },
             date4: { value: `${post.date} ${post.time}` },
