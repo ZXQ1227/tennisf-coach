@@ -103,21 +103,21 @@
       <view class="primary-cta-card primary-cta-train" hover-class="action-pressed" bindtap="goEvidenceTraining">
         <view class="pct-hd">
           <text class="pct-badge">推荐训练</text>
+          <view class="pct-arrow">→</view>
         </view>
         <text class="pct-title">开始训练</text>
         <text class="pct-focus">{{dynamicPlan ? dynamicPlan.title : '按档案生成建议'}}</text>
         <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
-        <view class="pct-arrow">→</view>
       </view>
 
       <view class="primary-cta-card primary-cta-match" hover-class="action-pressed" bindtap="goQuickMatch">
         <view class="pct-hd">
           <text class="pct-badge pct-badge-match">实况计分</text>
+          <view class="pct-arrow pct-arrow-match">→</view>
         </view>
         <text class="pct-title">立即比赛</text>
         <text class="pct-focus">2 秒开启计分板</text>
         <text class="pct-sub">单双打规则 · 赛后自动出球报</text>
-        <view class="pct-arrow pct-arrow-match">→</view>
       </view>
     </view>
 
