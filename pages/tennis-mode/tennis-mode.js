@@ -57,6 +57,7 @@ Page({
     post: null,
     postId: '',
     elapsedLabel: '0 分钟',
+    syncStatus: 'synced',
 
     // ── 新计分 ──
     ls: null,               // 完整的 liveScore 对象
@@ -908,6 +909,22 @@ Page({
     this._syncScore(ls)
   },
 
+  /** 分段按钮切换：极速记分(0) / 记录表现(1) */
+  setScoringMode: function(e) {
+    if (!this.data.isNewScore || this.data.matchOver || !this._requireEdit()) return
+    var enable = e.currentTarget.dataset.perf === '1'
+    if (!!this.data.ls.performanceMode === enable) return
+    var ls = JSON.parse(JSON.stringify(this.data.ls))
+    ls.performanceMode = enable
+    this._syncScore(ls)
+  },
+
+  /** 同步异常时手动刷新同步 */
+  retrySync: function() {
+    this.setData({ syncStatus: 'syncing' })
+    this.loadPost()
+  },
+
   /** 选择判定类型：发球类立即计分，接发回合类选中后展开球员选择 */
   selectPerfType: function(e) {
     if (!this._requireEdit()) return
@@ -1152,6 +1169,8 @@ Page({
     // 保存到数据库：走云函数（管理员权限）+ 版本号乐观锁
     // 若旧状态已是 matchOver 则不再写（避免覆盖 doEndSession 的最终数据）
     if (!this._endingSession) {
+      wx.vibrateShort({ type: 'light', fail: function() {} })
+      self.setData({ syncStatus: 'syncing' })
       var syncData = { postId: this.postId, liveScore: ls, expectV: oldV }
       if (ls.startedAt && !(old && old.startedAt)) syncData.gameTimestamp = ls.startedAt
       wx.cloud.callFunction({
@@ -1159,17 +1178,22 @@ Page({
         data: syncData
       }).then(function(res) {
         if (res && res.result && res.result.conflict) {
+          self.setData({ syncStatus: 'error' })
           wx.showToast({ title: '比分已被队友更新，已刷新', icon: 'none' })
           self.loadPost()
         } else if (res && res.result && res.result.error) {
+          self.setData({ syncStatus: 'error' })
           wx.showToast({ title: res.result.error, icon: 'none' })
           self.loadPost()
-        } else if (res && res.result && res.result.compacted && res.result.liveScore) {
-          // 云端对存量撤销栈做了瘦身（旧快照里的事件副本被替换成长度标记）。
-          // 只同步 history，不动当前比分，避免覆盖并发写入的新状态。
-          self.setData({ 'ls.history': res.result.liveScore.history || [] })
+        } else {
+          var patch = { syncStatus: 'synced' }
+          if (res && res.result && res.result.compacted && res.result.liveScore) {
+            patch['ls.history'] = res.result.liveScore.history || []
+          }
+          self.setData(patch)
         }
       }).catch(function() {
+        self.setData({ syncStatus: 'error' })
         wx.showToast({ title: '比分未同步，请重试', icon: 'none' })
         self.loadPost()
       })

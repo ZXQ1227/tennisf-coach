@@ -5,8 +5,8 @@
 }
 
 @keyframes card-glow {
-  0%, 100% { box-shadow: 0 0 0 rgba(166,255,51,0); border-color: rgba(166,255,51,0.2); }
-  50% { box-shadow: 0 0 28rpx 4rpx rgba(166,255,51,0.12); border-color: rgba(166,255,51,0.45); }
+  0%, 100% { box-shadow: 0 0 0 rgba(178,255,51,0); border-color: rgba(178,255,51,0.2); }
+  50% { box-shadow: 0 0 28rpx 4rpx rgba(178,255,51,0.12); border-color: rgba(178,255,51,0.45); }
 }
 
 @keyframes slide-up {
@@ -64,8 +64,8 @@
   display: flex;
   align-items: center;
   gap: 10rpx;
-  background: rgba(166,255,51,0.10);
-  border: 1rpx solid rgba(166,255,51,0.32);
+  background: rgba(178,255,51,0.10);
+  border: 1rpx solid rgba(178,255,51,0.32);
   border-radius: 100rpx;
   padding: 12rpx 26rpx;
 }
@@ -74,14 +74,14 @@
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #A6FF33;
+  background: #B2FF33;
   animation: pulse-dot 1.5s ease-in-out infinite;
 }
 
 .tm-badge-txt {
   font-size: 22rpx;
   font-weight: 700;
-  color: #A6FF33;
+  color: #B2FF33;
   letter-spacing: 1rpx;
 }
 
@@ -150,7 +150,7 @@
 .tm-elapsed {
   font-size: 32rpx;
   font-weight: 800;
-  color: #A6FF33;
+  color: #B2FF33;
 }
 
 .tm-meta-sep { font-size: 22rpx; color: rgba(255,255,255,0.3); }
@@ -179,7 +179,7 @@
 .tm-score-card {
   margin: 12rpx 24rpx 0;
   background: rgba(10,24,18,0.78);
-  border: 1rpx solid rgba(166,255,51,0.18);
+  border: 1rpx solid rgba(178,255,51,0.18);
   border-radius: 32rpx;
   padding: 24rpx 24rpx 20rpx;
   animation: card-glow 3s ease-in-out infinite;
@@ -195,7 +195,7 @@
   letter-spacing: 1rpx;
 }
 .tm-hero-dot { color: rgba(255,255,255,0.2); margin: 0 8rpx; }
-.tm-hero-server { color: #A6FF33; }
+.tm-hero-server { color: #B2FF33; }
 
 /* 局分 + 队名 */
 .tm-game-bar {
@@ -225,13 +225,13 @@
 .tm-game-num {
   font-size: 48rpx;
   font-weight: 900;
-  color: #A6FF33;
+  color: #B2FF33;
   line-height: 1;
 }
 .tm-game-vs {
   font-size: 24rpx;
   font-weight: 800;
-  color: rgba(166,255,51,0.3);
+  color: rgba(178,255,51,0.3);
 }
 
 /* ★ POINT */
@@ -291,12 +291,12 @@
 .tm-game-num {
   font-size: 40rpx;
   font-weight: 800;
-  color: rgba(166,255,51,0.55);
+  color: rgba(178,255,51,0.55);
   line-height: 1;
 }
 .tm-game-colon {
   font-size: 28rpx;
-  color: rgba(166,255,51,0.25);
+  color: rgba(178,255,51,0.25);
   margin: 0 4rpx;
 }
 
@@ -321,10 +321,10 @@
   transition: transform 0.1s ease;
 }
 .tm-btn-serve {
-  background: rgba(166,255,51,0.22);
-  border: 2rpx solid rgba(166,255,51,0.75);
-  color: #A6FF33;
-  box-shadow: 0 0 18rpx rgba(166,255,51,0.18);
+  background: rgba(178,255,51,0.22);
+  border: 2rpx solid rgba(178,255,51,0.75);
+  color: #B2FF33;
+  box-shadow: 0 0 18rpx rgba(178,255,51,0.18);
 }
 .tm-btn-rec {
   background: rgba(255,255,255,0.05);
@@ -334,7 +334,7 @@
 .tm-btn-score:active {
   transform: scale(0.96);
 }
-.tm-btn-serve:active { background: rgba(166,255,51,0.28); }
+.tm-btn-serve:active { background: rgba(178,255,51,0.28); }
 .tm-btn-rec:active { background: rgba(255,255,255,0.12); }
 
 /* 撤销 */
@@ -354,7 +354,7 @@
 .tm-winner-badge {
   font-size: 32rpx;
   font-weight: 800;
-  color: #A6FF33;
+  color: #B2FF33;
   display: block;
 }
 
@@ -416,7 +416,7 @@
 .tm-colon-old {
   font-size: 80rpx;
   font-weight: 900;
-  color: rgba(166,255,51,0.55);
+  color: rgba(178,255,51,0.55);
   line-height: 1;
   margin: 0 4rpx;
   padding-bottom: 28rpx;
@@ -445,9 +445,9 @@
 }
 
 .tm-btn-plus {
-  background: rgba(166,255,51,0.14);
-  color: #A6FF33;
-  border: 1rpx solid rgba(166,255,51,0.35);
+  background: rgba(178,255,51,0.14);
+  color: #B2FF33;
+  border: 1rpx solid rgba(178,255,51,0.35);
 }
 
 .tm-set-actions {
@@ -469,9 +469,9 @@
 }
 
 .tm-set-btn-active {
-  border-color: rgba(166,255,51,0.45);
-  color: #A6FF33;
-  background: rgba(166,255,51,0.08);
+  border-color: rgba(178,255,51,0.45);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.08);
 }
 
 /* 盘分记录条 */
@@ -485,7 +485,7 @@
   font-size: 22rpx;
   color: rgba(255,255,255,0.35);
 }
-.tm-set-hist-a { color: #A6FF33; }
+.tm-set-hist-a { color: #B2FF33; }
 .tm-set-hist-chip-tb { color: #FF9F43; margin-left: 4rpx; }
 
 /* ── Feed ── */
@@ -533,7 +533,7 @@
   z-index: 1;
 }
 
-.dot-photo { background: #A6FF33; }
+.dot-photo { background: #B2FF33; }
 .dot-text { background: rgba(255,255,255,0.25); border: 2rpx solid rgba(255,255,255,0.2); }
 .dot-score { background: #4ECDC4; }
 
@@ -644,9 +644,9 @@
 }
 
 .tm-end-btn {
-  background: rgba(166,255,51,0.12);
-  border: 1rpx solid rgba(166,255,51,0.38);
-  color: #A6FF33;
+  background: rgba(178,255,51,0.12);
+  border: 1rpx solid rgba(178,255,51,0.38);
+  color: #B2FF33;
   font-size: 26rpx;
   font-weight: 700;
   padding: 22rpx 40rpx;
@@ -712,7 +712,7 @@
   border-radius: 100rpx;
   font-size: 26rpx;
   font-weight: 700;
-  background: #A6FF33;
+  background: #B2FF33;
   color: #0B1A10;
 }
 
@@ -734,7 +734,7 @@
 .tm-set-hist-score {
   font-size: 28rpx;
   font-weight: 800;
-  color: rgba(166,255,51,0.82);
+  color: rgba(178,255,51,0.82);
   letter-spacing: -0.5rpx;
 }
 
@@ -746,9 +746,9 @@
 
 /* ── Next-set suggestion highlight ── */
 .tm-set-btn-suggest {
-  border-color: rgba(166,255,51,0.72);
-  color: #A6FF33;
-  background: rgba(166,255,51,0.14);
+  border-color: rgba(178,255,51,0.72);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.14);
   font-weight: 700;
 }
 
@@ -825,9 +825,9 @@
 }
 
 .tm-setup-chip-on {
-  color: #A6FF33;
-  background: rgba(166,255,51,0.10);
-  border-color: rgba(166,255,51,0.4);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.10);
+  border-color: rgba(178,255,51,0.4);
 }
 
 /* 队伍分配 */
@@ -860,7 +860,7 @@
 
 .tm-setup-server-tag {
   font-size: 20rpx;
-  color: rgba(166,255,51,0.7);
+  color: rgba(178,255,51,0.7);
 }
 
 .tm-setup-team-slots {
@@ -892,12 +892,12 @@
   background: rgba(255,255,255,0.04);
 }
 .tm-setup-loc-empty { border-style: dashed; }
-.tm-setup-loc-filled { border-color: rgba(166,255,51,0.25); }
+.tm-setup-loc-filled { border-color: rgba(178,255,51,0.25); }
 .tm-setup-loc-icon { font-size: 32rpx; }
 .tm-setup-loc-placeholder { font-size: 26rpx; color: rgba(255,255,255,0.3); flex: 1; }
 .tm-setup-loc-name { font-size: 26rpx; color: #FFFFFF; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-setup-loc-arrow { font-size: 32rpx; color: rgba(255,255,255,0.2); }
-.tm-setup-loc-change { font-size: 26rpx; color: rgba(166,255,51,0.5); }
+.tm-setup-loc-change { font-size: 26rpx; color: rgba(178,255,51,0.5); }
 
 .tm-setup-vs {
   font-size: 28rpx;
@@ -932,7 +932,7 @@
   border-radius: 100rpx;
   font-size: 28rpx;
   font-weight: 700;
-  background: #A6FF33;
+  background: #B2FF33;
   color: #0B1A10;
 }
 
@@ -1068,7 +1068,7 @@
 .tm-rules-h {
   font-size: 24rpx;
   font-weight: 700;
-  color: #A6FF33;
+  color: #B2FF33;
   margin-bottom: 8rpx;
 }
 
@@ -1080,7 +1080,7 @@
 }
 
 .tm-rules-hl {
-  color: #A6FF33;
+  color: #B2FF33;
   font-weight: 600;
 }
 
@@ -1091,9 +1091,9 @@
   border-radius: 100rpx;
   font-size: 28rpx;
   font-weight: 700;
-  background: rgba(166,255,51,0.12);
-  color: #A6FF33;
-  border: 1rpx solid rgba(166,255,51,0.3);
+  background: rgba(178,255,51,0.12);
+  color: #B2FF33;
+  border: 1rpx solid rgba(178,255,51,0.3);
 }
 
 /* ═══════════════════════════════════════════════ */
@@ -1178,21 +1178,21 @@
 }
 
 .tm-perf-chip:active {
-  background: rgba(166,255,51,0.16);
-  border-color: rgba(166,255,51,0.5);
-  color: #A6FF33;
+  background: rgba(178,255,51,0.16);
+  border-color: rgba(178,255,51,0.5);
+  color: #B2FF33;
 }
 
 /* 选中态：必须在 .tm-perf-chip 之后定义，否则被基础样式覆盖 */
 .tm-perf-chip-on {
-  color: #A6FF33;
-  background: rgba(166,255,51,0.10);
-  border-color: rgba(166,255,51,0.4);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.10);
+  border-color: rgba(178,255,51,0.4);
 }
 
 /* 已记录次数角标 */
 .tm-perf-chip-count {
-  color: #A6FF33;
+  color: #B2FF33;
   font-weight: 700;
 }
 
@@ -1216,9 +1216,9 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 18rpx;
-  color: #A6FF33;
-  background: rgba(166,255,51,0.12);
-  border: 1rpx solid rgba(166,255,51,0.4);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.12);
+  border: 1rpx solid rgba(178,255,51,0.4);
   border-radius: 100rpx;
   padding: 2rpx 10rpx;
   z-index: 3;
@@ -1246,8 +1246,8 @@
 }
 
 .tm-slot-result:active {
-  background: rgba(166,255,51,0.12);
-  color: #A6FF33;
+  background: rgba(178,255,51,0.12);
+  color: #B2FF33;
 }
 
 .tm-slot-empty {
@@ -1282,13 +1282,13 @@
 }
 
 .tm-joiner-chip:active {
-  background: rgba(166,255,51,0.15);
+  background: rgba(178,255,51,0.15);
 }
 
 .tm-joiner-chip-on {
-  color: #A6FF33;
-  background: rgba(166,255,51,0.10);
-  border-color: rgba(166,255,51,0.4);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.10);
+  border-color: rgba(178,255,51,0.4);
 }
 
 .tm-joiner-check { font-size: 20rpx; }
@@ -1332,15 +1332,15 @@
 }
 
 .tm-feed-tab-on {
-  color: #A6FF33;
-  border-bottom-color: #A6FF33;
+  color: #B2FF33;
+  border-bottom-color: #B2FF33;
 }
 
 .tm-feed-tab-cnt {
   font-size: 18rpx;
   font-weight: 700;
   color: #0B1A10;
-  background: #A6FF33;
+  background: #B2FF33;
   border-radius: 100rpx;
   padding: 2rpx 10rpx;
   line-height: 1.5;
@@ -1378,7 +1378,7 @@
   font-size: 16rpx;
   font-weight: 700;
   color: #FFFFFF;
-  background: #A6FF33;
+  background: #B2FF33;
   color: #0B1A10;
   border-radius: 100rpx;
   padding: 2rpx 10rpx;
@@ -1419,9 +1419,9 @@
 .tm-join-btn {
   width: 100%;
   text-align: center;
-  background: rgba(166,255,51,0.16);
-  border: 2rpx solid rgba(166,255,51,0.5);
-  color: #A6FF33;
+  background: rgba(178,255,51,0.16);
+  border: 2rpx solid rgba(178,255,51,0.5);
+  color: #B2FF33;
   font-size: 30rpx;
   font-weight: 800;
   padding: 24rpx 0;
@@ -1430,14 +1430,14 @@
 }
 
 .tm-join-btn:active {
-  background: rgba(166,255,51,0.28);
+  background: rgba(178,255,51,0.28);
 }
 
 /* 比赛规则说明 */
 .tm-rule-desc {
   margin-top: 14rpx;
   font-size: 22rpx;
-  color: rgba(166,255,51,0.75);
+  color: rgba(178,255,51,0.75);
   line-height: 1.6;
 }
 
@@ -1487,9 +1487,9 @@
   flex-shrink: 0;
   font-size: 22rpx;
   font-weight: 600;
-  color: #A6FF33;
-  background: rgba(166,255,51,0.12);
-  border: 1rpx solid rgba(166,255,51,0.4);
+  color: #B2FF33;
+  background: rgba(178,255,51,0.12);
+  border: 1rpx solid rgba(178,255,51,0.4);
   border-radius: 100rpx;
   padding: 10rpx 22rpx;
 }
@@ -1513,16 +1513,16 @@
   content: '';
   flex: 1;
   height: 1rpx;
-  background: rgba(166,255,51,0.15);
+  background: rgba(178,255,51,0.15);
 }
 
 .tm-mc-match-tag {
   font-size: 22rpx;
   font-weight: 700;
-  color: #A6FF33;
+  color: #B2FF33;
   letter-spacing: 2rpx;
-  background: rgba(166,255,51,0.10);
-  border: 1rpx solid rgba(166,255,51,0.3);
+  background: rgba(178,255,51,0.10);
+  border: 1rpx solid rgba(178,255,51,0.3);
   border-radius: 100rpx;
   padding: 4rpx 20rpx;
 }
@@ -1549,7 +1549,7 @@
 .tm-matchup-vs {
   font-size: 24rpx;
   font-weight: 800;
-  color: rgba(166,255,51,0.4);
+  color: rgba(178,255,51,0.4);
 }
 
 /* 比赛结束：本场全员球员 */
@@ -1599,13 +1599,45 @@
   justify-content: center;
   font-size: 24rpx;
   font-weight: 600;
-  color: rgba(166,255,51,0.8);
-  background: rgba(166,255,51,0.10);
-  border: 1rpx solid rgba(166,255,51,0.3);
+  color: rgba(178,255,51,0.8);
+  background: rgba(178,255,51,0.10);
+  border: 1rpx solid rgba(178,255,51,0.3);
   border-radius: 100rpx;
   padding: 12rpx 32rpx;
 }
 
 .tm-auto-lineup:active {
-  background: rgba(166,255,51,0.20);
+  background: rgba(178,255,51,0.20);
+}
+
+/* ── Batch 4 UI 规范打磨：同步状态微标、记分模式分段切换、发球方高亮、等宽数字 ── */
+.tm-point-num, .tm-tb-num, .tm-game-num { font-variant-numeric: tabular-nums; }
+.tm-sync-pill {
+  font-size: 20rpx; font-weight: 700; padding: 4rpx 14rpx; border-radius: 999rpx;
+  margin-right: 10rpx;
+}
+.tm-sync-ok { background: rgba(43,182,115,0.16); color: #7EE8B2; border: 1rpx solid rgba(43,182,115,0.32); }
+.tm-sync-ing { background: rgba(255,255,255,0.08); color: rgba(244,248,245,0.72); }
+.tm-sync-err { background: rgba(255,176,32,0.16); color: #FFB020; border: 1rpx solid rgba(255,176,32,0.4); }
+
+.tm-game-side-serve {
+  padding: 6rpx 12rpx;
+  border-radius: 12rpx;
+  background: rgba(178,255,51,0.10);
+  border: 1rpx solid rgba(178,255,51,0.32);
+}
+
+.tm-mode-seg {
+  display: inline-flex; align-items: center;
+  background: rgba(255,255,255,0.06);
+  border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+.tm-mode-opt {
+  padding: 8rpx 20rpx; border-radius: 999rpx;
+  font-size: 22rpx; font-weight: 600; color: rgba(244,248,245,0.62);
+}
+.tm-mode-opt-on {
+  background: #B2FF33; color: #07140D; font-weight: 800;
 }

@@ -15,11 +15,11 @@
     "pages/training-records/training-records"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#121C17",
+    "navigationBarBackgroundColor": "#0B1510",
     "navigationBarTitleText": "",
     "navigationBarTextStyle": "white",
     "backgroundTextStyle": "dark",
-    "backgroundColor": "#121C17"
+    "backgroundColor": "#0B1510"
   },
   "permission": {
     "scope.userLocation": {

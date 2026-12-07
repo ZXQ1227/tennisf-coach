@@ -28,6 +28,7 @@ Page({
     hasCourt: true,
     discomfort: false,
     hasPartner: true,
+    conditionsExpanded: false,
     goPressed: false,
     statusBarHeight: 0,
     navTopPx: 44,
@@ -102,6 +103,14 @@ Page({
     return this.loadRecommendation()
   },
   retryRecommendation: function() { if (!this.data.recommendationLoading) this.loadRecommendation() },
+  toggleConditions: function() { this.setData({ conditionsExpanded: !this.data.conditionsExpanded }) },
+  selectMinutes: function(e) {
+    if (this._starting) return
+    var min = String(e.currentTarget.dataset.min || '')
+    if (!min || min === this.data.availableMinutes) return
+    this.setData({ availableMinutes: min, recommendation: null })
+    return this.loadRecommendation()
+  },
   onMinutesInput: function(e) { this._contextRequest = (this._contextRequest || 0) + 1; this.setData({ availableMinutes: e.detail.value, recommendation: null, recommendationLoading: false, contextStatus: '条件已更改，请刷新建议', contextError: '', aiTip: '训练条件已更改，请重新读取建议' }) },
   toggleDiscomfort: function(e) { this.setData({ discomfort: e.detail.value, recommendation: null }); this.loadRecommendation() },
   toggleCourt: function(e) { this.setData({ hasCourt: e.detail.value, recommendation: null }); this.loadRecommendation() },

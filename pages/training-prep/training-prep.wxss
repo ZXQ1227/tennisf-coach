@@ -1,8 +1,8 @@
 .prep-page {
-  background: #0A1A10;
+  background: #0B1510;
   height: 100vh;
 }
-.prep-page .page-nav { background: #0A1A10; }
+.prep-page .page-nav { background: #0B1510; }
 
 .training-choice-card { margin:24rpx 24rpx 0; padding:24rpx; background:#0D2015; border:1rpx solid rgba(255,255,255,.08); border-radius:24rpx; }
 .training-type-list { display:flex; flex-wrap:wrap; gap:12rpx; margin-top:20rpx; }
@@ -125,7 +125,7 @@
   position: fixed; bottom: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: center;
   padding: 20rpx 40rpx calc(32rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, #0A1A10 70%, transparent);
+  background: linear-gradient(to top, #0B1510 70%, transparent);
 }
 .bottom-side-btn {
   display: flex; flex-direction: column; align-items: center; gap: 8rpx;
@@ -155,3 +155,15 @@ input { color:#E6F0E7; min-height:80rpx; border-bottom:1rpx solid rgba(255,255,2
 .go-unavailable { opacity:.4; box-shadow:none; }
 .conditions-section .goal-row { color:#E6F0E7; justify-content:space-between; font-size:26rpx; }
 .conditions-section input { width:130rpx; text-align:right; flex-shrink:0; }
+.cond-summary-row { display:flex; align-items:center; justify-content:space-between; gap:12rpx; }
+.cond-summary-left { display:flex; align-items:center; flex-wrap:wrap; gap:10rpx; flex:1; min-width:0; }
+.cond-summary-title { font-size:26rpx; font-weight:700; color:#F4F8F5; }
+.cond-summary-meta { font-size:23rpx; color:rgba(244,248,245,0.62); }
+.cond-warn-tag { font-size:20rpx; font-weight:700; color:#FFB020; background:rgba(255,176,32,0.14); padding:4rpx 12rpx; border-radius:999rpx; }
+.cond-toggle-txt { font-size:24rpx; color:#B2FF33; font-weight:700; flex-shrink:0; }
+.cond-body { margin-top:20rpx; padding-top:20rpx; border-top:1rpx solid rgba(255,255,255,0.08); }
+.cond-chips-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:14rpx; }
+.cond-lbl { font-size:24rpx; color:rgba(244,248,245,0.72); }
+.cond-chips { display:flex; gap:10rpx; }
+.cond-chip { padding:8rpx 20rpx; border-radius:999rpx; font-size:22rpx; font-weight:600; color:rgba(244,248,245,0.72); background:rgba(255,255,255,0.06); border:1rpx solid rgba(255,255,255,0.1); }
+.cond-chip-on { background:#B2FF33; color:#07140D; border-color:#B2FF33; font-weight:800; }

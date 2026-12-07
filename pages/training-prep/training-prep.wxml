@@ -33,12 +33,32 @@
     </view>
   </view>
 
+  <!-- 本次训练条件（默认折叠成单行摘要，点击展开快捷调节） -->
   <view class="section conditions-section">
-    <text class="section-title">本次训练条件</text>
-    <view class="goal-row"><text>可用分钟</text><input type="number" disabled="{{goPressed}}" value="{{availableMinutes}}" bindinput="onMinutesInput" /></view>
-    <view class="goal-row"><text>本次有疼痛或不适</text><switch disabled="{{goPressed}}" checked="{{discomfort}}" bindchange="toggleDiscomfort" color="#B2FF33" /></view>
-    <view class="goal-row"><text>有可用球场</text><switch disabled="{{goPressed}}" checked="{{hasCourt}}" bindchange="toggleCourt" color="#B2FF33" /></view>
-    <view class="goal-row"><text>有球搭子喂球</text><switch disabled="{{goPressed}}" checked="{{hasPartner}}" bindchange="togglePartner" color="#B2FF33" /></view>
+    <view class="cond-summary-row" bindtap="toggleConditions">
+      <view class="cond-summary-left">
+        <text class="cond-summary-title">训练条件</text>
+        <text class="cond-summary-meta">{{availableMinutes || 20}}分钟 · {{hasCourt ? '有球场' : '无球场'}} · {{hasPartner ? '有搭子' : '单人练'}}</text>
+        <text wx:if="{{discomfort}}" class="cond-warn-tag">身体不适</text>
+      </view>
+      <text class="cond-toggle-txt">{{conditionsExpanded ? '收起' : '调整 ›'}}</text>
+    </view>
+
+    <view wx:if="{{conditionsExpanded}}" class="cond-body">
+      <view class="cond-chips-row">
+        <text class="cond-lbl">可用时长</text>
+        <view class="cond-chips">
+          <view class="cond-chip {{availableMinutes === '15' ? 'cond-chip-on' : ''}}" bindtap="selectMinutes" data-min="15">15分</view>
+          <view class="cond-chip {{availableMinutes === '20' ? 'cond-chip-on' : ''}}" bindtap="selectMinutes" data-min="20">20分</view>
+          <view class="cond-chip {{availableMinutes === '30' ? 'cond-chip-on' : ''}}" bindtap="selectMinutes" data-min="30">30分</view>
+          <view class="cond-chip {{availableMinutes === '45' ? 'cond-chip-on' : ''}}" bindtap="selectMinutes" data-min="45">45分</view>
+        </view>
+      </view>
+      <view class="goal-row"><text>自定义分钟</text><input type="number" disabled="{{goPressed}}" value="{{availableMinutes}}" bindinput="onMinutesInput" /></view>
+      <view class="goal-row"><text>本次有疼痛或不适</text><switch disabled="{{goPressed}}" checked="{{discomfort}}" bindchange="toggleDiscomfort" color="#B2FF33" /></view>
+      <view class="goal-row"><text>有可用球场</text><switch disabled="{{goPressed}}" checked="{{hasCourt}}" bindchange="toggleCourt" color="#B2FF33" /></view>
+      <view class="goal-row"><text>有球搭子喂球</text><switch disabled="{{goPressed}}" checked="{{hasPartner}}" bindchange="togglePartner" color="#B2FF33" /></view>
+    </view>
   </view>
   <!-- 今日训练目标 -->
   <view class="section">

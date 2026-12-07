@@ -1,8 +1,32 @@
+/* TennisF Design System v1 — Night Court Tokens */
 page {
-  background: #F7F8FA;
+  --bg-canvas: #0B1510;
+  --bg-surface: #132119;
+  --bg-elevated: #1A2C22;
+  --bg-accent-soft: rgba(178, 255, 51, 0.10);
+  --brand-lime: #B2FF33;
+  --brand-court: #2BB673;
+  --brand-coach: #6C8CFF;
+  --text-primary: #F4F8F5;
+  --text-secondary: rgba(244, 248, 245, 0.64);
+  --text-muted: rgba(244, 248, 245, 0.38);
+  --text-on-lime: #07140D;
+  --semantic-warn: #FFB020;
+  --semantic-danger: #FF6B6B;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(178, 255, 51, 0.35);
+
+  background: #0B1510;
   font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
-  color: #1A1A1A;
+  color: #F4F8F5;
 }
+
+.tap-active {
+  transform: scale(0.98);
+  opacity: 0.85;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
 /* 全局 SVG 图标尺寸 */
 .icon-arrow-l { width: 40rpx; height: 40rpx; }
 .icon-arrow-r { width: 32rpx; height: 32rpx; }
@@ -13,7 +37,7 @@ page {
 .icon-clock-s { width: 28rpx; height: 28rpx; }
 .icon-plus-s { width: 36rpx; height: 36rpx; }
 
-/* ── 自定义导航栏（3级以上页面共用） ── */
+/* ── 自定义导航栏（沉浸式页面共用） ── */
 .page-nav {
   position: fixed; left: 0; right: 0; z-index: 200;
   display: flex; align-items: center;
@@ -22,14 +46,42 @@ page {
 .page-nav-back {
   width: 80rpx; height: 80rpx;
   display: flex; align-items: center; justify-content: center;
-  font-size: 48rpx; color: rgba(255,255,255,0.9);
+  font-size: 48rpx; color: rgba(244, 248, 245, 0.9);
 }
 .page-nav-title {
   flex: 1; text-align: center;
-  font-size: 30rpx; font-weight: 600; color: #fff;
+  font-size: 30rpx; font-weight: 700; color: #F4F8F5;
 }
 .page-nav-home {
   width: 80rpx; height: 80rpx;
   display: flex; align-items: center; justify-content: flex-end;
-  font-size: 32rpx; color: rgba(255,255,255,0.55);
+  font-size: 32rpx; color: rgba(244, 248, 245, 0.64);
 }
+
+/* ── 全局统一暗色隐私授权弹窗 ── */
+.privacy-mask {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.68);
+  display: flex; align-items: flex-end;
+  z-index: 999;
+}
+.privacy-box {
+  width: 100%; background: #1A2C22;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 44rpx 36rpx calc(44rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.privacy-title { display: block; font-size: 34rpx; font-weight: 800; color: #F4F8F5; margin-bottom: 18rpx; }
+.privacy-desc { display: block; font-size: 26rpx; color: rgba(244, 248, 245, 0.68); line-height: 1.65; margin-bottom: 36rpx; }
+.privacy-agree {
+  width: 100%; background: #B2FF33; color: #07140D;
+  font-size: 30rpx; font-weight: 800; border-radius: 999rpx;
+  padding: 28rpx 0; border: none; margin-bottom: 16rpx;
+}
+.privacy-agree::after { display: none; }
+.privacy-deny {
+  width: 100%; background: transparent; color: rgba(244, 248, 245, 0.5);
+  font-size: 26rpx; border: none; padding: 18rpx 0;
+}
+.privacy-deny::after { display: none; }

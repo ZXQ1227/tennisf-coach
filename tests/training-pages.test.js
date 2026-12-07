@@ -294,6 +294,38 @@ async function run() {
     assert.deepStrictEqual(row.participantIds, ['p1'])
     delete app.globalData.player
   })
+  await test('UI 规范 v1 与四批次交互优化：全站暗色收口、直达约球、快捷时长与计分模式切换', async () => {
+    const appWxss = fs.readFileSync(path.resolve(__dirname, '../app.wxss'), 'utf8')
+    assert.match(appWxss, /--bg-canvas:\s*#0B1510/)
+    assert.match(appWxss, /--brand-lime:\s*#B2FF33/)
+    assert.doesNotMatch(appWxss, /background:\s*#F7F8FA/)
+    const postWxss = fs.readFileSync(path.resolve(__dirname, '../pages/post/post.wxss'), 'utf8')
+    assert.match(postWxss, /background:\s*#0B1510/)
+    const pubWxss = fs.readFileSync(path.resolve(__dirname, '../pages/pub-profile/pub-profile.wxss'), 'utf8')
+    assert.match(pubWxss, /background:\s*#0B1510/)
+
+    const homeWxml = fs.readFileSync(path.resolve(__dirname, '../pages/profile/profile.wxml'), 'utf8')
+    assert.match(homeWxml, /bindtap="goCreateSession"/)
+    assert.match(homeWxml, /activeSessions/)
+    assert.match(homeWxml, /bindtap="openArchiveInfo"/)
+
+    const reportWxml = fs.readFileSync(path.resolve(__dirname, '../pages/game-report/game-report.wxml'), 'utf8')
+    assert.match(reportWxml, /class="page-nav/)
+    assert.match(reportWxml, /open-type="share"/)
+
+    const p = page('training-prep')
+    p.onLoad({ type: 'serve' }); await new Promise(resolve => setImmediate(resolve))
+    assert.strictEqual(p.data.conditionsExpanded, false)
+    p.toggleConditions()
+    assert.strictEqual(p.data.conditionsExpanded, true)
+    await p.selectMinutes({ currentTarget: { dataset: { min: '30' } } })
+    assert.strictEqual(p.data.availableMinutes, '30')
+    assert.strictEqual(p.data.recommendation.status, 'ready')
+
+    const tmWxml = fs.readFileSync(path.resolve(__dirname, '../pages/tennis-mode/tennis-mode.wxml'), 'utf8')
+    assert.match(tmWxml, /tm-sync-pill/)
+    assert.match(tmWxml, /bindtap="setScoringMode"/)
+  })
   console.log('training-pages: ' + pass + ' passed')
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })

@@ -1,10 +1,10 @@
 /* ════════════════════════════════════════════
    设计 Token
-   背景基底: #121C17   卡片: #1A2820
+   背景基底: #0B1510   卡片: #1A2820
    荧光绿:  #B2FF33   品牌绿: #2BB673
    ════════════════════════════════════════════ */
 
-.page-dark { background: #121C17; min-height: 100vh; }
+.page-dark { background: #0B1510; min-height: 100vh; }
 
 /* ── 通用间距 ── */
 .section-gap { padding: 20rpx 24rpx 0; }
@@ -24,7 +24,7 @@
 .prompt-title  { font-size: 44rpx; font-weight: 800; color: #FFFFFF; margin-bottom: 14rpx; }
 .prompt-sub    { font-size: 26rpx; color: rgba(255,255,255,0.5); line-height: 1.6; }
 
-.prompt-body { padding: 36rpx 32rpx; background: #121C17; }
+.prompt-body { padding: 36rpx 32rpx; background: #0B1510; }
 .prompt-features { display: flex; flex-direction: column; gap: 20rpx; margin-bottom: 40rpx; }
 .prompt-feature {
   display: flex; align-items: center; gap: 24rpx;
@@ -391,57 +391,31 @@
    ════════════════════════════════════════════ */
 .sheet-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,0.6); z-index: 300;
+  background: rgba(0,0,0,0.68); z-index: 300;
   display: flex; align-items: flex-end;
 }
 .bottom-sheet {
-  width: 100%; background: #FFFFFF;
-  border-radius: 40rpx 40rpx 0 0;
+  width: 100%; background: #1A2C22;
+  border-top: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 32rpx 32rpx 0 0;
   padding: 20rpx 32rpx;
   padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
-  max-height: 72vh; overflow-y: auto;
+  max-height: 76vh; overflow-y: auto;
+  box-sizing: border-box;
+  color: #F4F8F5;
 }
-.sheet-handle { width: 80rpx; height: 8rpx; background: #E5E5E5; border-radius: 4rpx; margin: 0 auto 28rpx; }
-.sheet-title  { font-size: 32rpx; font-weight: 700; color: #1A1A1A; margin-bottom: 20rpx; }
-.sheet-empty  { font-size: 26rpx; color: #AAAAAA; padding: 40rpx 0; text-align: center; }
-
-.sheet-game-item { display: flex; align-items: center; gap: 20rpx; padding: 20rpx 0; border-top: 1rpx solid #F5F5F5; }
-.sgi-left    { width: 20rpx; flex-shrink: 0; }
-.sgi-dot     { width: 16rpx; height: 16rpx; border-radius: 50%; }
-.sgi-content { flex: 1; }
-.sgi-location{ font-size: 28rpx; font-weight: 600; color: #1A1A1A; margin-bottom: 4rpx; }
-.sgi-meta    { font-size: 22rpx; color: #AAAAAA; }
-.sgi-arrow   { font-size: 32rpx; color: #DDDDDD; }
-
-/* 留言 Sheet */
-.note-textarea   { width: 100%; min-height: 120rpx; background: #F7F8FA; border-radius: 20rpx; padding: 24rpx; font-size: 28rpx; color: #1A1A1A; box-sizing: border-box; border: none; }
-.note-char-count { font-size: 22rpx; color: #BBBBBB; display: block; text-align: right; margin: 10rpx 0 24rpx; }
-.note-actions    { display: flex; gap: 16rpx; }
-.note-clear      { flex: 1; text-align: center; padding: 20rpx; border-radius: 20rpx; font-size: 26rpx; color: #AAAAAA; background: #F7F8FA; border: 1rpx solid #E5E5E5; }
-.note-submit     { flex: 2; text-align: center; padding: 20rpx; border-radius: 20rpx; font-size: 28rpx; font-weight: 700; color: #0E231A; background: #A6FF33; }
+.sheet-handle { width: 64rpx; height: 8rpx; background: rgba(255,255,255,0.2); border-radius: 4rpx; margin: 0 auto 24rpx; }
+.sheet-title  { font-size: 32rpx; font-weight: 800; color: #F4F8F5; margin-bottom: 20rpx; }
+.sheet-empty  { font-size: 26rpx; color: rgba(244,248,245,0.45); padding: 40rpx 0; text-align: center; }
 
 /* 约球邀请 Sheet */
-.invite-item      { padding: 24rpx 0; border-top: 1rpx solid #F0F0F0; }
+.invite-item      { padding: 24rpx 0; border-top: 1rpx solid rgba(255,255,255,0.08); }
 .invite-from-row  { display: flex; align-items: center; margin-bottom: 20rpx; }
-.invite-from-name { font-size: 30rpx; font-weight: 700; color: #1A1A1A; }
-.invite-from-label{ font-size: 28rpx; color: #555; }
+.invite-from-name { font-size: 30rpx; font-weight: 700; color: #F4F8F5; }
+.invite-from-label{ font-size: 28rpx; color: rgba(244,248,245,0.68); }
 .invite-actions   { display: flex; gap: 16rpx; }
-.invite-ignore    { flex: 1; text-align: center; padding: 20rpx; border-radius: 20rpx; font-size: 26rpx; color: #AAAAAA; background: #F7F8FA; border: 1rpx solid #E5E5E5; }
-.invite-accept    { flex: 2; text-align: center; padding: 20rpx; border-radius: 20rpx; font-size: 28rpx; font-weight: 700; color: #0E231A; background: #A6FF33; }
-
-/* 成就 Sheet */
-.achiev-detail      { display: flex; flex-direction: column; align-items: center; padding: 20rpx 0 24rpx; }
-.achiev-big-icon    { font-size: 88rpx; margin-bottom: 20rpx; }
-.achiev-detail-name { font-size: 38rpx; font-weight: 800; color: #1A1A1A; margin-bottom: 12rpx; }
-.achiev-detail-desc { font-size: 26rpx; color: #888; margin-bottom: 36rpx; }
-.achiev-actions     { width: 100%; }
-.achiev-pin-btn {
-  width: 100%; text-align: center; padding: 24rpx; border-radius: 24rpx;
-  font-size: 28rpx; font-weight: 600; background: #F7F8FA; color: #555;
-  border: 1rpx solid #E5E5E5; box-sizing: border-box;
-}
-.achiev-pin-active  { background: #E8F9F1; color: #2BB673; border-color: rgba(43,182,115,0.35); }
-.achiev-locked-hint { font-size: 24rpx; color: #AAAAAA; text-align: center; }
+.invite-ignore    { flex: 1; text-align: center; padding: 20rpx; border-radius: 999rpx; font-size: 26rpx; color: rgba(244,248,245,0.68); background: rgba(255,255,255,0.08); }
+.invite-accept    { flex: 2; text-align: center; padding: 20rpx; border-radius: 999rpx; font-size: 28rpx; font-weight: 800; color: #07140D; background: #B2FF33; }
 
 /* ── 挥拍记录 ── */
 .swing-src-tag { font-size: 22rpx; color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); padding: 6rpx 18rpx; border-radius: 20rpx; }
@@ -451,8 +425,8 @@
 .swing-label { font-size: 24rpx; color: rgba(255,255,255,0.45); }
 .swing-divider-v { width: 1rpx; height: 80rpx; background: rgba(255,255,255,0.1); }
 .swing-ratio-wrap { display: flex; height: 8rpx; border-radius: 4rpx; overflow: hidden; margin-bottom: 12rpx; }
-.swing-ratio-fh { background: #A6FF33; }
-.swing-ratio-bh { background: rgba(166,255,51,0.3); }
+.swing-ratio-fh { background: #B2FF33; }
+.swing-ratio-bh { background: rgba(178,255,51,0.3); }
 .swing-ratio-labels { display: flex; justify-content: space-between; margin-bottom: 20rpx; }
 .swing-ratio-txt { font-size: 22rpx; color: rgba(255,255,255,0.4); }
 .swing-last { padding-top: 16rpx; border-top: 1rpx solid rgba(255,255,255,0.08); }
@@ -473,7 +447,7 @@
 /* ════════════════════════════════════════════
    新首页布局
    ════════════════════════════════════════════ */
-.home-page { background: #121C17; min-height: 100vh; }
+.home-page { background: #0B1510; min-height: 100vh; }
 
 /* 顶部导航 */
 /* ── Hero Section ── */
@@ -525,7 +499,7 @@
 .home-av-dot {
   position: absolute; bottom: 2rpx; right: 2rpx;
   width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: #B2FF33; border: 2rpx solid #121C17;
+  background: #B2FF33; border: 2rpx solid #0B1510;
 }
 
 /* ── 运动轨迹（旋转容器，右上→左下） ── */
@@ -599,7 +573,7 @@
 .guest-card-inner {
   display: flex; flex-direction: column; align-items: center;
   padding: 52rpx 40rpx;
-  background: linear-gradient(135deg, rgba(43,182,115,0.12), rgba(166,255,51,0.06));
+  background: linear-gradient(135deg, rgba(43,182,115,0.12), rgba(178,255,51,0.06));
 }
 .guest-card-icon { font-size: 64rpx; margin-bottom: 20rpx; }
 .guest-card-title { font-size: 32rpx; font-weight: 700; color: #FFFFFF; margin-bottom: 12rpx; }
@@ -751,14 +725,52 @@
   margin-bottom: 6rpx;
 }
 .evidence-title { margin-bottom: 0; }
+.evidence-hd-actions { display: flex; align-items: center; gap: 10rpx; }
+.evidence-info-btn {
+  font-size: 20rpx; color: rgba(244,248,245,0.58); font-weight: 600;
+  padding: 6rpx 14rpx; border-radius: 999rpx;
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.1);
+}
 .evidence-toggle {
   font-size: 22rpx; color: #B2FF33; font-weight: 600;
   padding: 6rpx 14rpx; border-radius: 999rpx;
   background: rgba(178,255,51,0.1);
 }
 .evidence-empty-tip {
-  display: block; font-size: 23rpx; color: rgba(255,255,255,0.62);
-  padding: 14rpx 0; line-height: 1.5;
+  display: block; font-size: 23rpx; color: rgba(244,248,245,0.62);
+  padding: 12rpx 0 4rpx; line-height: 1.5;
+}
+.evidence-warn { color: #FFB020; }
+
+/* 首页进行中/待开场球局卡片 */
+.active-match-card { padding: 24rpx; }
+.active-match-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+.active-match-more { font-size: 22rpx; color: rgba(244,248,245,0.5); }
+.active-match-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 16rpx;
+  padding: 20rpx 20rpx; border-radius: 18rpx;
+  background: rgba(255,255,255,0.04); border: 1rpx solid rgba(255,255,255,0.08);
+  margin-bottom: 12rpx;
+}
+.active-match-item:last-child { margin-bottom: 0; }
+.active-match-live {
+  background: rgba(178,255,51,0.08);
+  border-color: rgba(178,255,51,0.35);
+}
+.ami-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.ami-top { display: flex; align-items: center; gap: 10rpx; }
+.ami-pill {
+  font-size: 20rpx; font-weight: 700; padding: 3rpx 12rpx; border-radius: 999rpx;
+  background: rgba(43,182,115,0.2); color: #7EE8B2;
+}
+.ami-pill-live { background: #B2FF33; color: #07140D; }
+.ami-time { font-size: 22rpx; color: rgba(244,248,245,0.55); }
+.ami-loc { font-size: 28rpx; font-weight: 700; color: #F4F8F5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ami-meta { font-size: 22rpx; color: rgba(244,248,245,0.48); }
+.ami-cta {
+  flex-shrink: 0; font-size: 22rpx; font-weight: 800; color: #B2FF33;
+  padding: 12rpx 18rpx; border-radius: 999rpx;
+  background: rgba(178,255,51,0.12); border: 1rpx solid rgba(178,255,51,0.3);
 }
 
 /* 主行动区：双主入口（开始训练 + 立即比赛） */
@@ -1136,34 +1148,7 @@
    ════════════════════════════════════════════ */
 .partner-add-plus { font-size: 44rpx; color: rgba(255,255,255,0.3); line-height: 1; }
 
-/* ════════════════════════════════════════════
-   隐私授权弹窗（与 login/setup/post 同一套视觉）
-   ════════════════════════════════════════════ */
-.privacy-mask {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.6);
-  display: flex; align-items: flex-end;
-  z-index: 999;
-}
-.privacy-box {
-  width: 100%; background: #FFFFFF;
-  border-radius: 32rpx 32rpx 0 0;
-  padding: 48rpx 40rpx 64rpx;
-  box-sizing: border-box;
-}
-.privacy-title { display: block; font-size: 36rpx; font-weight: 700; color: #1A1A1A; margin-bottom: 20rpx; }
-.privacy-desc { display: block; font-size: 28rpx; color: #666666; line-height: 1.6; margin-bottom: 40rpx; }
-.privacy-agree {
-  width: 100%; background: #2BB673; color: #FFFFFF;
-  font-size: 32rpx; font-weight: 600; border-radius: 56rpx;
-  padding: 32rpx 0; border: none; margin-bottom: 20rpx;
-}
-.privacy-agree::after { display: none; }
-.privacy-deny {
-  width: 100%; background: transparent; color: #AAAAAA;
-  font-size: 28rpx; border: none; padding: 20rpx 0;
-}
-.privacy-deny::after { display: none; }
+/* 隐私授权弹窗复用 app.wxss 统一暗色样式 */
 
 /* Evidence is shown as observations rather than an uncalibrated ability score. */
 .evidence-card { padding: 32rpx; }

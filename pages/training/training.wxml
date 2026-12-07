@@ -2,8 +2,8 @@
 
   <!-- 顶部导航 -->
   <view class="training-nav" style="padding-top:{{statusBarHeight + 12}}px">
-    <view class="nav-back" bindtap="goBack">←</view>
-    <text class="nav-title">训练</text>
+    <view class="nav-back" bindtap="goBack"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
+    <text class="nav-title">训练与球局</text>
     <view class="nav-placeholder"></view>
   </view>
 

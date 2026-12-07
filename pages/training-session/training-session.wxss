@@ -1,9 +1,9 @@
 .session-page {
-  background: #0A1A10; height: 100vh;
+  background: #0B1510; height: 100vh;
   display: flex; flex-direction: column;
   padding-bottom: 200rpx;
 }
-.session-page .page-nav { background: #0A1A10; }
+.session-page .page-nav { background: #0B1510; }
 
 /* 击球计数 */
 .counter-section {
@@ -122,7 +122,7 @@
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
   display: flex; justify-content: space-around; align-items: flex-end;
   padding: 20rpx 40rpx;
-  background: linear-gradient(to top, #0A1A10 60%, transparent);
+  background: linear-gradient(to top, #0B1510 60%, transparent);
 }
 .bottom-action { display: flex; flex-direction: column; align-items: center; gap: 10rpx; }
 .action-circle {
@@ -245,3 +245,32 @@ input { color:#E6F0E7; min-height:80rpx; border-bottom:1rpx solid rgba(255,255,2
 .drill-list { margin-top: 16rpx; border-top: 1rpx solid rgba(255,255,255,0.08); padding-top: 12rpx; }
 .drill-item { display: flex; justify-content: space-between; align-items: center; padding: 6rpx 0; }
 .drill-remove { font-size: 22rpx; color: rgba(255,107,107,0.85); padding: 4rpx 12rpx; }
+
+/* 锁屏防误触提示条 & 协议态紧凑计时/计数 */
+.lock-banner {
+  margin: 12rpx 24rpx 0;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: rgba(255,176,32,0.14);
+  border: 1rpx solid rgba(255,176,32,0.35);
+  text-align: center;
+}
+.lock-banner-txt { font-size: 22rpx; font-weight: 700; color: #FFB020; }
+.timer-compact { padding-top: 12rpx; padding-bottom: 12rpx; }
+.counter-compact {
+  margin: 12rpx 24rpx 0;
+  padding: 18rpx 22rpx;
+  border-radius: 18rpx;
+  background: #132119;
+  border: 1rpx solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.counter-compact-left { display: flex; align-items: baseline; gap: 12rpx; }
+.counter-compact-lbl { font-size: 24rpx; color: rgba(244,248,245,0.6); }
+.counter-compact-val { font-size: 32rpx; font-weight: 800; color: #B2FF33; font-variant-numeric: tabular-nums; }
+.counter-compact-actions { display: flex; align-items: center; gap: 20rpx; }
+.counter-compact-btn {
+  padding: 10rpx 22rpx; border-radius: 999rpx;
+  background: rgba(178,255,51,0.14); border: 1rpx solid rgba(178,255,51,0.35);
+  color: #B2FF33; font-size: 24rpx; font-weight: 700;
+}

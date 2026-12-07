@@ -124,6 +124,7 @@ Page({
     activeNotePartner: '',
     noteInput: '',
     recentGames: [],
+    activeSessions: [],
     weeklyDays: [],
     heatmapWeeks: [],
     showDaySheet: false,
@@ -264,6 +265,15 @@ Page({
       visibleCapabilityRows: this._visibleCapabilities(this.data.capabilityRows, next)
     })
   },
+  openArchiveInfo: function() {
+    var scope = (this.data.dynamicProfile && this.data.dynamicProfile.historyScope) || '新模型运动记录及有稳定会话标识的历史训练摘要；旧比赛未批量迁移。'
+    wx.showModal({
+      title: '档案统计口径',
+      content: '训练投入、专项质量观测与 NTRP 自评分开展示，不以训练量自动升级技术等级。' + scope,
+      showCancel: false,
+      confirmText: '知道了'
+    })
+  },
   /** Use a fresh profile identity to skip empty queues; refresh again after syncing actual drafts. */
   refreshDynamicProfile: function() {
     if (this._profileRefresh) return this._profileRefresh
@@ -297,6 +307,10 @@ Page({
     wx.navigateTo({ url: '/pages/training/training' })
   },
   goMatches: function() { wx.navigateTo({ url: '/pages/training/training' }) },
+  goCreateSession: function() {
+    if (!app.requireAuth()) return
+    wx.navigateTo({ url: '/pages/post/post' })
+  },
   goGear: function() {
     if (!this.data.hasProfile) { wx.navigateTo({ url: '/pages/login/login' }); return }
     wx.navigateTo({ url: '/pages/gear/gear' })
@@ -1153,7 +1167,32 @@ Page({
 
       var swingTotal = swingStats.fhTotal + swingStats.bhTotal + swingStats.svTotal + swingStats.vlTotal
 
+      // 提取进行中 / 即将开场 / 待开场球局直接上浮首页
+      var activeSessions = allRaw.filter(function(p) {
+        return !p.cancelled && !p.manuallyEnded
+      }).map(function(p) {
+        var processed = app.processPost(p)
+        var code = processed && processed.gameStatus ? processed.gameStatus.code : ''
+        if (code !== 'in-progress' && code !== 'starting-soon' && code !== 'recruiting') return null
+        var isLive = code === 'in-progress'
+        var statusLabel = isLive ? '进行中' : (code === 'starting-soon' ? '即将开场' : '待开场')
+        return {
+          _id: p._id,
+          location: p.location || '球场',
+          timeLabel: (p.date ? p.date.slice(5) : '') + ' ' + (p.time || ''),
+          joined: p.joined || (p.joiners ? p.joiners.length : 1),
+          isLive: isLive,
+          statusLabel: statusLabel,
+          sortRank: isLive ? 0 : (code === 'starting-soon' ? 1 : 2),
+          ts: p.gameTimestamp || 0
+        }
+      }).filter(Boolean).sort(function(a, b) {
+        if (a.sortRank !== b.sortRank) return a.sortRank - b.sortRank
+        return a.ts - b.ts
+      }).slice(0, 3)
+
       this.setData({
+        activeSessions: activeSessions,
         totalGames: totalGames, monthlyGames: monthlyGames, streak: streak,
         totalHoursNum: totalHoursNum, totalHoursUnit: totalHoursUnit,
         totalHoursDisplay: totalHoursDisplay,

@@ -8,8 +8,13 @@
   </view>
   <view style="height:{{navBarHeight}}px"></view>
 
+  <!-- 锁屏防误触提示条 -->
+  <view class="lock-banner" wx:if="{{isLocked}}">
+    <text class="lock-banner-txt">🔒 已开启防误触锁定 · 点击底部锁屏键解锁</text>
+  </view>
+
   <!-- 计时器 -->
-  <view class="timer-section">
+  <view class="timer-section {{protocol ? 'timer-compact' : ''}}">
     <text class="timer-label">训练时长</text>
     <view class="timer-box">
       <text class="timer-text">{{elapsedText}}</text>
@@ -17,9 +22,20 @@
     <text class="timer-target">目标 {{targetText}}</text>
   </view>
 
-  <!-- 击球计数：练的时候顺手点，不靠事后回忆。
-       心率/卡路里等指标此前只有占位没有采集，已移除，避免展示无数据源的假指标。 -->
-  <view class="counter-section">
+  <!-- 专项训练时：击球计数收为紧凑次行，把主焦点留给组间质量录入 -->
+  <view class="counter-compact" wx:if="{{protocol}}">
+    <view class="counter-compact-left">
+      <text class="counter-compact-lbl">总击球</text>
+      <text class="counter-compact-val">{{swingCountText}} 次</text>
+    </view>
+    <view class="counter-compact-actions">
+      <view class="counter-compact-btn" hover-class="tap-active" bindtap="bumpCount">+1 记次</view>
+      <text class="counter-fix" bindtap="editStat" data-field="swingCount">修正</text>
+    </view>
+  </view>
+
+  <!-- 自由训练时：大号盲按计球圆盘 -->
+  <view class="counter-section" wx:else>
     <view class="counter-btn" bindtap="bumpCount" hover-class="counter-btn-active">
       <text class="counter-num">{{swingCountText}}</text>
       <text class="counter-unit">次击球</text>
@@ -69,8 +85,8 @@
     </view>
   </view>
   <view class="keypoints-section" wx:if="{{saveError || saving}}"><text class="keypoint-text">{{saving ? '正在保存训练…' : saveError}}</text></view>
-  <!-- 网球选手视觉区 -->
-  <view class="player-zone">
+  <!-- 网球选手视觉区（仅无专项协议的自由训练展示，避免挤压质量录入与关键点） -->
+  <view class="player-zone" wx:if="{{!protocol}}">
     <view class="player-glow-outer"></view>
     <view class="player-glow-inner"></view>
     <view class="beam b1"></view>

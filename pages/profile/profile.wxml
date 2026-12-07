@@ -61,8 +61,8 @@
       </view>
       <view class="stat-sep"></view>
       <view class="home-stat">
-        <view class="home-stat-val">{{dynamicProfile ? dynamicProfile.activity.activeDays28d : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">天</text></view>
-        <view class="home-stat-lbl">近28天活跃日</view>
+        <view class="home-stat-val">{{dynamicProfile ? (dynamicProfile.activity.singles28d + dynamicProfile.activity.doubles28d) : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">场</text></view>
+        <view class="home-stat-lbl">近28天完赛</view>
       </view>
     </view>
 
@@ -79,14 +79,17 @@
     <view wx:if="{{hasProfile}}" class="home-card evidence-card">
       <view class="evidence-hd">
         <view class="growth-title evidence-title">动态运动档案</view>
-        <view wx:if="{{capabilityRows.length > 0}}" class="evidence-toggle" bindtap="toggleCapabilities">
-          <text>{{capabilitiesExpanded ? '收起' : '全部6项 ›'}}</text>
+        <view class="evidence-hd-actions">
+          <view class="evidence-info-btn" bindtap="openArchiveInfo"><text>口径</text></view>
+          <view wx:if="{{capabilityRows.length > 0}}" class="evidence-toggle" bindtap="toggleCapabilities">
+            <text>{{capabilitiesExpanded ? '收起' : '全部6项 ›'}}</text>
+          </view>
         </view>
       </view>
-      <text class="evidence-status">{{profileStatusText}}</text>
+      <text wx:if="{{!dynamicProfile}}" class="evidence-status">{{profileStatusText}}</text>
       <view wx:if="{{dynamicProfile}}" class="evidence-summary">
-        <text>近28天 · {{dynamicProfile.activity.trainingSessions28d}}次训练 · {{dynamicProfile.activity.trainingMinutes28d}}分钟</text>
-        <text>完成单打 {{dynamicProfile.activity.singles28d}}场 · 双打 {{dynamicProfile.activity.doubles28d}}场 · 提前结束 {{dynamicProfile.activity.interruptedMatches28d}}场</text>
+        <text>近28天 · {{dynamicProfile.activity.trainingSessions28d}}次训练 · {{dynamicProfile.activity.trainingMinutes28d}}分钟 · 活跃{{dynamicProfile.activity.activeDays28d}}天</text>
+        <text>单打 {{dynamicProfile.activity.singles28d}}场 · 双打 {{dynamicProfile.activity.doubles28d}}场 · 提前结束 {{dynamicProfile.activity.interruptedMatches28d}}场</text>
       </view>
       <view wx:if="{{visibleCapabilityRows.length > 0}}">
         <view wx:for="{{visibleCapabilityRows}}" wx:key="key" class="evidence-row">
@@ -94,13 +97,12 @@
         </view>
       </view>
       <text wx:elif="{{capabilityRows.length > 0 && !capabilitiesExpanded}}" class="evidence-empty-tip">尚无专项质量观测，完成一次专项训练即可建立基线。</text>
-      <text class="evidence-status">训练投入、专项观测和NTRP自评分开展示。{{dynamicProfile.historyScope}}</text>
-      <text wx:if="{{pendingSyncText}}" class="evidence-status">{{pendingSyncText}}</text>
+      <text wx:if="{{pendingSyncText}}" class="evidence-status evidence-warn">{{pendingSyncText}}</text>
     </view>
 
     <!-- 主行动区：双主入口（开始训练 + 实战比赛） -->
     <view wx:if="{{hasProfile}}" class="primary-cta-row">
-      <view class="primary-cta-card primary-cta-train" hover-class="action-pressed" bindtap="goEvidenceTraining">
+      <view class="primary-cta-card primary-cta-train" hover-class="tap-active" bindtap="goEvidenceTraining">
         <view class="pct-hd">
           <text class="pct-badge">推荐训练</text>
           <view class="pct-arrow">→</view>
@@ -110,7 +112,7 @@
         <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
       </view>
 
-      <view class="primary-cta-card primary-cta-match" hover-class="action-pressed" bindtap="goQuickMatch">
+      <view class="primary-cta-card primary-cta-match" hover-class="tap-active" bindtap="goQuickMatch">
         <view class="pct-hd">
           <text class="pct-badge pct-badge-match">实况计分</text>
           <view class="pct-arrow pct-arrow-match">→</view>
@@ -123,17 +125,39 @@
 
     <!-- 快捷辅助入口条：补录比分 + 预约球局 + 教练助手 -->
     <view wx:if="{{hasProfile}}" class="quick-tools-row">
-      <view class="quick-tool-btn" hover-class="action-pressed" bindtap="openQuickRecord">
+      <view class="quick-tool-btn" hover-class="tap-active" bindtap="openQuickRecord">
         <text class="quick-tool-icon">📝</text>
         <text class="quick-tool-txt">补录比分</text>
       </view>
-      <view class="quick-tool-btn" hover-class="action-pressed" bindtap="goMatches">
+      <view class="quick-tool-btn" hover-class="tap-active" bindtap="goCreateSession">
         <text class="quick-tool-icon">📅</text>
         <text class="quick-tool-txt">预约球局</text>
       </view>
-      <view class="quick-tool-btn quick-tool-coach" hover-class="action-pressed" bindtap="openAICoach">
+      <view class="quick-tool-btn quick-tool-coach" hover-class="tap-active" bindtap="openAICoach">
         <text class="quick-tool-icon">🧠</text>
         <text class="quick-tool-txt">教练助手</text>
+      </view>
+    </view>
+
+    <!-- 进行中 / 待开场球局（直接上浮首页） -->
+    <view wx:if="{{hasProfile && activeSessions.length > 0}}" class="home-card active-match-card">
+      <view class="active-match-hd">
+        <text class="home-card-title">进行中 / 待开场球局</text>
+        <text class="active-match-more" bindtap="goMatches">全部 ›</text>
+      </view>
+      <view wx:for="{{activeSessions}}" wx:key="_id" wx:for-item="s"
+            class="active-match-item {{s.isLive ? 'active-match-live' : ''}}"
+            hover-class="tap-active"
+            bindtap="goDetailFromTimeline" data-id="{{s._id}}">
+        <view class="ami-left">
+          <view class="ami-top">
+            <view class="ami-pill {{s.isLive ? 'ami-pill-live' : ''}}">{{s.statusLabel}}</view>
+            <text class="ami-time">{{s.timeLabel}}</text>
+          </view>
+          <text class="ami-loc">{{s.location}}</text>
+          <text class="ami-meta">已加入 {{s.joined}} 人</text>
+        </view>
+        <view class="ami-cta">{{s.isLive ? '进入计分 →' : '查看 ›'}}</view>
       </view>
     </view>
 
@@ -194,11 +218,11 @@
       </view>
     </view>
 
-    <!-- 打球记录（挥拍数据 + 一周日历合并卡） -->
+    <!-- 打球记录（一周活动日历） -->
     <view class="home-card">
       <view class="home-card-hd" bindtap="goTrainingRecords">
         <text class="home-card-title">打球记录</text>
-        <text class="home-card-more">本周 {{weeklyCount}} 次 ›</text>
+        <text class="home-card-more">本周活动 {{weeklyCount}} 次（含球局）›</text>
       </view>
 
       <!-- 一周日历 -->

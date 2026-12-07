@@ -235,6 +235,8 @@ function _aiInsight(matches, mvp, totalDuration) {
 
 Page({
   data: {
+    navTopPx: 44,
+    navBarHeight: 88,
     loading: true,
     today: '',
     venue: '球场',
@@ -270,10 +272,15 @@ Page({
     // 支持 ?date=YYYY-MM-DD：日历选择某天时展示该日球报；缺省为今日
     var reportDate = (options && options.date) || today
     var player = getApp().globalData.player || wx.getStorageSync('playerProfile') || {}
+    var menu = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : { top: 44, height: 32 }
+    var navTopPx = menu.top
+    var navBarHeight = menu.top + menu.height + 8
     this.setData({
+      navTopPx: navTopPx,
+      navBarHeight: navBarHeight,
       today: reportDate,
       dateLabel: reportDate,
-      postId: options.id || '',
+      postId: (options && options.id) || '',
       myName: player.nickname || wx.getStorageSync('nickname') || ''
     })
     this.loadReport()
@@ -359,6 +366,23 @@ Page({
     }
   },
 
+  onShareAppMessage: function() {
+    var venue = this.data.venue || '球场'
+    var wins = this.data.totalWins || 0
+    var losses = this.data.totalLosses || 0
+    var path = this.data.postId
+      ? '/pages/tennis-mode/tennis-mode?id=' + this.data.postId
+      : '/pages/game-report/game-report?date=' + (this.data.today || '')
+    return {
+      title: '🎾 ' + venue + ' 今日球报：' + wins + '胜' + losses + '负',
+      path: path
+    }
+  },
+  goBack: function() {
+    var pages = getCurrentPages()
+    if (pages && pages.length > 1) wx.navigateBack()
+    else wx.reLaunch({ url: '/pages/profile/profile' })
+  },
   goTraining: function() { wx.navigateTo({ url: '/pages/training-prep/training-prep?type=free&name=' + encodeURIComponent('档案推荐训练') }) },
   goHome: function() { wx.reLaunch({ url: '/pages/profile/profile' }) },
   noop: function() {}

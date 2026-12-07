@@ -1,4 +1,4 @@
-.page { background: #F2F4F7; min-height: 100vh; }
+.page { background: #0B1510; color: #F4F8F5; min-height: 100vh; }
 
 /* ── Loading / Error 状态 ── */
 .loading-wrap {
@@ -6,35 +6,34 @@
   padding: 160rpx 0; gap: 24rpx;
 }
 .loading-ring {
-  width: 72rpx; height: 72rpx; border-radius: 50%;
-  border: 6rpx solid #E5E5E5;
-  border-top-color: #2BB673;
+  width: 64rpx; height: 64rpx; border-radius: 50%;
+  border: 5rpx solid rgba(255,255,255,0.12);
+  border-top-color: #B2FF33;
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.loading-txt { font-size: 26rpx; color: #AAAAAA; }
+.loading-txt { font-size: 26rpx; color: rgba(244,248,245,0.5); }
 
 .state-wrap { display: flex; flex-direction: column; align-items: center; padding: 120rpx 0; gap: 20rpx; }
 .state-icon { font-size: 72rpx; }
-.state-txt { font-size: 26rpx; color: #AAAAAA; }
+.state-txt { font-size: 26rpx; color: rgba(244,248,245,0.5); }
 
 /* ── 1. HeaderCard ── */
 .header-card {
-  background: linear-gradient(155deg, #071410 0%, #0E231A 45%, #16392A 100%);
-  padding: 72rpx 40rpx 60rpx;
+  background: linear-gradient(155deg, #07120C 0%, #0F2318 55%, #163324 100%);
+  padding: 64rpx 36rpx 52rpx;
   position: relative;
   overflow: hidden;
 }
 
-/* 双向光晕 */
 .header-glow-tl {
-  position: absolute; width: 500rpx; height: 500rpx; border-radius: 50%;
+  position: absolute; width: 480rpx; height: 480rpx; border-radius: 50%;
   background: radial-gradient(circle, rgba(43,182,115,0.18) 0%, transparent 68%);
   top: -180rpx; left: -100rpx;
 }
 .header-glow-br {
-  position: absolute; width: 360rpx; height: 360rpx; border-radius: 50%;
-  background: radial-gradient(circle, rgba(166,255,51,0.10) 0%, transparent 68%);
+  position: absolute; width: 340rpx; height: 340rpx; border-radius: 50%;
+  background: radial-gradient(circle, rgba(178,255,51,0.10) 0%, transparent 68%);
   bottom: -80rpx; right: -80rpx;
 }
 
@@ -45,121 +44,115 @@
 
 .header-avatar-img {
   width: 128rpx; height: 128rpx; border-radius: 50%;
-  border: 3rpx solid rgba(255,255,255,0.25);
-  box-shadow: 0 0 32rpx rgba(43,182,115,0.3);
+  border: 3rpx solid rgba(178,255,51,0.35);
+  box-shadow: 0 0 32rpx rgba(43,182,115,0.28);
   margin-bottom: 22rpx;
 }
 
 .header-avatar {
-  width: 144rpx; height: 144rpx; border-radius: 50%;
+  width: 140rpx; height: 140rpx; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 60rpx; font-weight: 900; color: #FFFFFF;
-  border: 4rpx solid rgba(255,255,255,0.2);
-  box-shadow: 0 0 48rpx rgba(43,182,115,0.28);
-  margin-bottom: 24rpx;
+  font-size: 56rpx; font-weight: 900; color: #FFFFFF;
+  border: 3rpx solid rgba(178,255,51,0.3);
+  margin-bottom: 22rpx;
 }
 
 .header-name {
-  font-size: 52rpx; font-weight: 900; color: #FFFFFF;
-  letter-spacing: -1rpx; margin-bottom: 18rpx;
+  font-size: 48rpx; font-weight: 900; color: #F4F8F5;
+  letter-spacing: -1rpx; margin-bottom: 16rpx;
 }
 
-.header-tags { display: flex; gap: 12rpx; justify-content: center; flex-wrap: wrap; margin-bottom: 20rpx; }
+.header-tags { display: flex; gap: 12rpx; justify-content: center; flex-wrap: wrap; margin-bottom: 18rpx; }
 
 .header-tag {
   font-size: 22rpx; font-weight: 700;
-  background: rgba(255,255,255,0.12);
-  border: 1rpx solid rgba(255,255,255,0.18);
-  padding: 8rpx 22rpx; border-radius: 100rpx;
-  color: rgba(255,255,255,0.88);
+  background: rgba(255,255,255,0.08);
+  border: 1rpx solid rgba(255,255,255,0.14);
+  padding: 8rpx 20rpx; border-radius: 999rpx;
+  color: rgba(244,248,245,0.88);
 }
 
 .header-bio {
-  font-size: 26rpx; color: rgba(255,255,255,0.55);
-  line-height: 1.7; font-style: italic;
+  font-size: 25rpx; color: rgba(244,248,245,0.6);
+  line-height: 1.65; font-style: italic;
   max-width: 520rpx; margin: 0 auto;
 }
 
-.header-noprofile { font-size: 24rpx; color: rgba(255,255,255,0.3); margin-top: 8rpx; }
+.header-noprofile { font-size: 24rpx; color: rgba(244,248,245,0.38); margin-top: 8rpx; }
 
-/* ── 通用卡片 ── */
+/* ── 通用暗色卡片 ── */
 .card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
+  background: #132119;
+  border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 24rpx;
   margin: 20rpx 24rpx 0;
-  padding: 36rpx;
-  box-shadow: 0 4rpx 28rpx rgba(0,0,0,0.06);
+  padding: 28rpx;
 }
 
 /* ── 2. StatsCard ── */
 .together-row {
   display: flex; align-items: center; gap: 12rpx;
-  background: #E8F9F1;
-  border-radius: 18rpx;
-  padding: 18rpx 22rpx;
-  margin-bottom: 28rpx;
+  background: rgba(178,255,51,0.10);
+  border: 1rpx solid rgba(178,255,51,0.22);
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 24rpx;
 }
-.together-icon { font-size: 32rpx; }
-.together-txt { font-size: 26rpx; color: #1A8A50; font-weight: 600; }
-.together-num { font-size: 30rpx; font-weight: 900; color: #2BB673; }
+.together-icon { font-size: 30rpx; }
+.together-txt { font-size: 25rpx; color: #F4F8F5; font-weight: 600; }
+.together-num { font-size: 28rpx; font-weight: 900; color: #B2FF33; }
 
-.stats-divider { height: 1rpx; background: #F2F2F2; margin-bottom: 28rpx; }
-
-.stats-grid { display: flex; align-items: center; margin-bottom: 28rpx; }
-
+.stats-divider { height: 1rpx; background: rgba(255,255,255,0.08); margin-bottom: 24rpx; }
+.stats-grid { display: flex; align-items: center; margin-bottom: 24rpx; }
 .stat-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6rpx; }
 
 .stat-main { flex-direction: row; align-items: baseline; gap: 6rpx; flex-wrap: wrap; justify-content: center; }
-.stat-big { font-size: 72rpx; font-weight: 900; color: #0E231A; letter-spacing: -2rpx; line-height: 1; }
-.stat-unit { font-size: 24rpx; color: #888; font-weight: 600; align-self: flex-end; padding-bottom: 8rpx; }
-.stat-label { font-size: 20rpx; color: #AAAAAA; width: 100%; text-align: center; }
-
-.stat-num { font-size: 48rpx; font-weight: 900; color: #1A1A1A; letter-spacing: -1rpx; }
-
-.stats-vline { width: 1rpx; height: 60rpx; background: #F0F0F0; flex-shrink: 0; }
+.stat-big { font-size: 64rpx; font-weight: 900; color: #B2FF33; letter-spacing: -2rpx; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-unit { font-size: 24rpx; color: rgba(244,248,245,0.6); font-weight: 600; align-self: flex-end; padding-bottom: 6rpx; }
+.stat-label { font-size: 20rpx; color: rgba(244,248,245,0.45); width: 100%; text-align: center; }
+.stat-num { font-size: 44rpx; font-weight: 900; color: #F4F8F5; letter-spacing: -1rpx; font-variant-numeric: tabular-nums; }
+.stats-vline { width: 1rpx; height: 56rpx; background: rgba(255,255,255,0.08); flex-shrink: 0; }
 
 .courts-row { display: flex; align-items: flex-start; gap: 12rpx; }
 .courts-icon { font-size: 28rpx; padding-top: 4rpx; flex-shrink: 0; }
 .courts-tags { display: flex; flex-wrap: wrap; gap: 10rpx; }
 .court-tag {
-  font-size: 22rpx; font-weight: 600; color: #444;
-  background: #F5F6F8; border-radius: 100rpx;
-  padding: 8rpx 20rpx;
+  font-size: 22rpx; font-weight: 600; color: rgba(244,248,245,0.78);
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 999rpx; padding: 8rpx 20rpx;
 }
 
-.card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
-.card-ttl { font-size: 28rpx; font-weight: 700; color: #1A1A1A; }
-.card-sub { font-size: 22rpx; color: #BBBBBB; }
+.card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
+.card-ttl { font-size: 28rpx; font-weight: 700; color: #F4F8F5; }
+.card-sub { font-size: 22rpx; color: rgba(244,248,245,0.45); }
 
 /* ── 适合一起打 ── */
-.compat-chips { display: flex; flex-wrap: wrap; gap: 14rpx; }
+.compat-chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
 .compat-chip {
-  font-size: 24rpx; color: #444; font-weight: 500;
-  background: #F5F6F8; border: 1rpx solid #EBEBEB;
-  border-radius: 100rpx; padding: 12rpx 24rpx;
+  font-size: 24rpx; color: rgba(244,248,245,0.78); font-weight: 600;
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 999rpx; padding: 10rpx 22rpx;
 }
 .compat-chip-together {
-  background: #E8F9F1; border-color: rgba(43,182,115,0.3);
-  color: #1A8A50; font-weight: 700;
+  background: rgba(178,255,51,0.12); border-color: rgba(178,255,51,0.35);
+  color: #B2FF33; font-weight: 700;
 }
 
-/* header-tag for level */
-.header-tag-lvl { border: 1rpx solid rgba(255,255,255,0.2); }
+.header-tag-lvl { border: 1rpx solid rgba(178,255,51,0.3); color: #B2FF33; background: rgba(178,255,51,0.1); }
 
 /* ── 球员档案卡（雷达图）── */
 .pp-profile-card {
-  background: #1A2820 !important;
-  border: 1rpx solid rgba(255,255,255,0.06);
-  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.35) !important;
+  background: #132119 !important;
+  border: 1rpx solid rgba(255,255,255,0.08);
 }
-.pp-profile-card-hd { display: flex; align-items: center; margin-bottom: 28rpx; }
-.pp-profile-card-title { font-size: 28rpx; font-weight: 700; color: #FFFFFF; }
-.pp-profile-card-body { display: flex; align-items: stretch; gap: 56rpx; }
+.pp-profile-card-hd { display: flex; align-items: center; margin-bottom: 24rpx; }
+.pp-profile-card-title { font-size: 28rpx; font-weight: 700; color: #F4F8F5; }
+.pp-profile-card-body { display: flex; align-items: stretch; gap: 40rpx; }
 .pp-radar-canvas { width: 180px; height: 180px; display: block; flex-shrink: 0; }
 .pp-radar-offscreen { position: absolute; left: -9999px; top: -9999px; }
 .pp-profile-insight { flex: 1; display: flex; flex-direction: column; gap: 8rpx; padding-top: 16rpx; }
-.pp-insight-line { font-size: 24rpx; color: rgba(255,255,255,0.75); line-height: 1.6; display: block; }
-.pp-insight-dim { color: rgba(255,255,255,0.4); }
+.pp-insight-line { font-size: 24rpx; color: rgba(244,248,245,0.75); line-height: 1.6; display: block; }
+.pp-insight-dim { color: rgba(244,248,245,0.42); }
 
 /* ── 4. FixedBottomCTA ── */
 .cta-spacer { height: 160rpx; }
@@ -167,23 +160,20 @@
 .cta-bar {
   position: fixed;
   bottom: 0; left: 0; right: 0;
-  background: #FFFFFF;
-  padding: 16rpx 32rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid rgba(0,0,0,0.05);
-  box-shadow: 0 -8rpx 32rpx rgba(0,0,0,0.06);
+  background: rgba(11, 21, 16, 0.94);
+  padding: 18rpx 24rpx calc(20rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid rgba(255,255,255,0.08);
 }
 
 .cta-btn {
   width: 100%;
-  background: #2BB673;
-  color: #FFFFFF;
-  border-radius: 100rpx;
-  font-size: 32rpx;
+  background: #B2FF33;
+  color: #07140D;
+  border-radius: 999rpx;
+  font-size: 30rpx;
   font-weight: 800;
-  height: 96rpx;
-  line-height: 96rpx;
+  height: 92rpx;
+  line-height: 92rpx;
   border: none;
-  letter-spacing: 0.5rpx;
-  box-shadow: 0 8rpx 32rpx rgba(43,182,115,0.45), 0 0 0 0rpx rgba(43,182,115,0);
+  box-shadow: 0 8rpx 28rpx rgba(178,255,51,0.25);
 }

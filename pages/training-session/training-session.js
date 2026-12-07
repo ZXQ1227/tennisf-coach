@@ -142,13 +142,19 @@ Page({
   endSession: function() {
     if (this.data.saving) return
     var self = this
+    var hasDraft = this.data.drillAttempts !== '' || this.data.drillSuccesses !== ''
     wx.showModal({
       title: '结束训练',
-      content: '确定结束本次训练吗？将保存训练记录。',
-      confirmText: '结束',
+      content: hasDraft ? '本组质量记录尚未保存，是否先保存本组并结束训练？' : '确定结束本次训练吗？将保存训练记录。',
+      confirmText: hasDraft ? '保存结束' : '结束',
       confirmColor: '#B2FF33',
       success: function(res) {
         if (!res.confirm) return
+        if (hasDraft) {
+          var before = self.data.drills.length
+          self.addDrill()
+          if (self.data.drills.length === before) return
+        }
         self._saveAndNavigate()
       },
     })
@@ -198,6 +204,7 @@ Page({
     }
     var rows = this.data.drills.concat([{ protocolId: this.data.protocol.id, attempts: attempts, successes: successes }])
     this.setData({ drills: rows, drillAttempts: '', drillSuccesses: '' })
+    wx.vibrateShort({ type: 'light', fail: function() {} })
   },
   _saveAndNavigate: async function() {
     if (this.data.saving) return

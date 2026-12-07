@@ -4,7 +4,7 @@
   <view class="tm-header" style="padding-top:{{statusBarHeight}}px">
     <view class="tm-nav">
       <view class="tm-back" bindtap="goBack">
-        <text class="tm-back-ch">←</text>
+        <image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/>
       </view>
       <view class="tm-live-badge">
         <view class="tm-pulse-dot {{matchStarted ? '' : 'tm-pulse-dot-idle'}}"></view>
@@ -29,6 +29,9 @@
         <text class="tm-elapsed">{{matchStarted ? '已打 ' + elapsedLabel : '本球局 ' + post.time + ' 开始'}}</text>
       </view>
       <view class="tm-meta-right">
+        <view wx:if="{{matchStarted && syncStatus === 'syncing'}}" class="tm-sync-pill tm-sync-ing">同步中…</view>
+        <view wx:elif="{{syncStatus === 'error'}}" class="tm-sync-pill tm-sync-err" bindtap="retrySync">未同步 · 重试</view>
+        <view wx:elif="{{matchStarted && syncStatus === 'synced'}}" class="tm-sync-pill tm-sync-ok">已同步</view>
         <!-- 编辑者比赛中规则已移入计分卡片，此处仅非编辑者/比赛结束显示 -->
         <view class="tm-meta-link" wx:if="{{!canEdit || matchOver}}" bindtap="showRules">规则</view>
       </view>
@@ -51,16 +54,16 @@
         <text class="tm-hero-server" bindtap="switchServe">🎾 {{serverLabel}} 发球</text>
       </view>
 
-      <!-- 局分 + 队名（未接受邀请/手动输入的球员灰色；比赛结束隐藏，由对阵展示替代）-->
+      <!-- 局分 + 队名（发球方高亮描边；未接受邀请/手动输入的球员灰色）-->
       <view class="tm-game-bar" wx:if="{{!matchOver}}">
-        <view class="tm-game-side">
+        <view class="tm-game-side {{ls.server === 'A' ? 'tm-game-side-serve' : ''}}">
           <text wx:for="{{teamAPlayersArr}}" wx:key="index" wx:for-item="p"
                 class="tm-game-p {{p.ok ? '' : 'tm-game-p-pending'}}">{{p.n}}</text>
         </view>
         <text class="tm-game-num">{{gamesDisplayA}}</text>
         <text class="tm-game-vs">VS</text>
         <text class="tm-game-num">{{gamesDisplayB}}</text>
-        <view class="tm-game-side">
+        <view class="tm-game-side {{ls.server === 'B' ? 'tm-game-side-serve' : ''}}">
           <text wx:for="{{teamBPlayersArr}}" wx:key="index" wx:for-item="p"
                 class="tm-game-p {{p.ok ? '' : 'tm-game-p-pending'}}">{{p.n}}</text>
         </view>
@@ -120,12 +123,14 @@
         </view>
       </view>
 
-      <!-- 球员表现记录 -->
+      <!-- 记分模式切换（极速记分 / 记录表现） -->
       <view class="tm-perf-toggle" wx:if="{{canEdit && !matchOver}}">
-        <text class="tm-perf-toggle-label">球员表现</text>
-        <switch checked="{{ls.performanceMode}}" bindchange="togglePerformance" color="#A6FF33"/>
+        <view class="tm-mode-seg">
+          <view class="tm-mode-opt {{!ls.performanceMode ? 'tm-mode-opt-on' : ''}}" bindtap="setScoringMode" data-perf="0">极速记分</view>
+          <view class="tm-mode-opt {{ls.performanceMode ? 'tm-mode-opt-on' : ''}}" bindtap="setScoringMode" data-perf="1">记录表现</view>
+        </view>
         <view class="tm-perf-toggle-meta">
-          <view class="tm-meta-link" bindtap="openMatchSetup">比赛设置</view>
+          <view class="tm-meta-link" bindtap="openMatchSetup">设置</view>
           <text class="tm-meta-divider">｜</text>
           <view class="tm-meta-link" bindtap="showRules">规则</view>
         </view>

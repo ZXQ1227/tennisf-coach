@@ -1,4 +1,12 @@
 <view class="gr-page">
+  <!-- 顶部统一导航栏 -->
+  <view class="page-nav gr-nav" style="top:{{navTopPx}}px">
+    <view class="page-nav-back" bindtap="goBack"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
+    <text class="page-nav-title">今日球报</text>
+    <view class="page-nav-home" bindtap="goHome"><image src="/images/icons/home.svg" class="icon-home-s"/></view>
+  </view>
+  <view style="height:{{navBarHeight}}px"></view>
+
   <view class="gr-loading" wx:if="{{loading}}"><view class="gr-spin"></view></view>
   <view wx:else class="gr-body">
 
@@ -68,7 +76,7 @@
         <text class="gr-point-won-lbl">得分主要来自</text>
         <text class="gr-point-won-val">{{pointBreakdown.wonTop[0].label}} · {{pointBreakdown.wonTop[0].count}} 次</text>
       </view>
-      <text class="gr-point-foot">共记录 {{pointBreakdown.total}} 分 · {{pointBreakdown.lostTotal}} 失 / {{pointBreakdown.wonTotal}} 得</text>
+      <text class="gr-point-foot">基于本场已标注的 {{pointBreakdown.total}} 分统计 · {{pointBreakdown.lostTotal}} 失 / {{pointBreakdown.wonTotal}} 得</text>
     </view>
 
     <!-- ④ 赛后摘要（规则生成） -->
@@ -101,9 +109,10 @@
       </view>
     </view>
 
-    <!-- CTA -->
+    <!-- CTA 双按钮：分享给球友 + 去练推荐重点 -->
     <view class="gr-btns">
-      <view class="gr-btn-pri" bindtap="goTraining">去练推荐重点</view>
+      <button class="gr-btn-pri gr-share-btn" open-type="share">📤 分享球报给球友</button>
+      <view class="gr-btn-sec" hover-class="tap-active" bindtap="goTraining">去练推荐重点</view>
     </view>
     <view class="gr-brand">🎾 TennisF · 网球成长记录</view>
     <view class="gr-safe-bottom" style="height:env(safe-area-inset-bottom)"></view>
