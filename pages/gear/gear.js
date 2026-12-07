@@ -15,6 +15,12 @@ Page({
     rackets: [],
     shoes: [],
     devices: [],
+    healthConnection: null,
+    syncPreparing: false,
+    syncToken: '',
+    syncTokenExpiresText: '',
+    copied: false,
+    showPrivacy: false,
     // sheet state
     sheetVisible: false,
     sheetType: 'racket',  // 'racket' | 'shoe' | 'device'
@@ -34,6 +40,9 @@ Page({
   },
 
   onLoad: async function() {
+    // 「复制授权码」会调用剪贴板隐私接口，本页必须挂载隐私弹窗回调，
+    // 否则未授权时调用会一直 pending（无 success 也无 fail）→ 点了没反应
+    getApp().bindPrivacyPopup(this)
     try {
       var res = await wx.cloud.callFunction({ name: 'getPlayer' })
       var player = (res && res.result && res.result.player) || {}
@@ -42,6 +51,7 @@ Page({
         rackets: gear.rackets || [],
         shoes: gear.shoes || [],
         devices: (gear.devices || []).map(this._enrichDevice),
+        healthConnection: player.healthSync || null,
         loading: false,
       })
     } catch(e) {
@@ -76,6 +86,75 @@ Page({
   onAddShoe:   function() { this._openSheet('shoe', -1) },
   onAddDevice: function() { this._openSheet('device', -1) },
 
+  onPrepareHealthSync: async function() {
+    if (this.data.syncPreparing) return
+    this.setData({ syncPreparing: true })
+    try {
+      var res = await wx.cloud.callFunction({ name: 'generateHealthSyncToken' })
+      var result = (res && res.result) || {}
+      if (!result.token) throw new Error(result.error || 'token failed')
+      wx.setStorageSync('healthSyncToken', result.token)
+      var expires = this._formatExpires(result.expiresAt)
+      this.setData({ syncPreparing: false, syncToken: result.token, syncTokenExpiresText: expires })
+      var self = this
+      wx.showModal({
+        title: '同步授权已准备',
+        content: '授权码：\n' + result.token + '\n\n有效至 ' + expires + '。请复制到 TennisF 同步 App。',
+        // 微信限制：确认/取消按钮文案最多 4 个字符，超出会导致弹窗不显示
+        confirmText: '复制',
+        success: function(modal) {
+          if (!modal.confirm) return
+          self._copySyncToken()
+        },
+        // 弹窗异常时不阻断流程：页面内授权码仍可长按复制
+        fail: function() {
+          wx.showToast({ title: '长按上方授权码复制', icon: 'none' })
+        }
+      })
+    } catch (error) {
+      this.setData({ syncPreparing: false })
+      console.error('[healthSync] prepare failed:', error)
+      var detail = (error && (error.message || error.errMsg)) || '未知错误'
+      wx.showModal({
+        title: '授权准备失败',
+        content: '原因：' + detail,
+        showCancel: false,
+        confirmText: '知道了'
+      })
+    }
+  },
+
+  _formatExpires: function(ts) {
+    var d = new Date(ts || Date.now())
+    if (isNaN(d.getTime())) d = new Date()
+    var pad = function(n) { return n < 10 ? '0' + n : String(n) }
+    return pad(d.getHours()) + ':' + pad(d.getMinutes())
+  },
+
+  _copySyncToken: function() {
+    var token = this.data.syncToken
+    if (!token) {
+      wx.showToast({ title: '请先生成授权码', icon: 'none' })
+      return
+    }
+    getApp().copyText(this, token, '授权码已复制')
+  },
+
+  onCopySyncToken: function() { this._copySyncToken() },
+
+  // ── 隐私授权弹窗 ──
+  onAgreePrivacy: function() {
+    getApp().resolvePrivacy(this, 'gear-privacy-agree-btn')
+  },
+
+  onDenyPrivacy: function() {
+    getApp().rejectPrivacy(this, '未授权剪贴板，可长按授权码手动复制')
+  },
+
+  onUnload: function() {
+    getApp().unbindPrivacyPopup(this)
+  },
+
   // ── Edit handlers ──
   onEditRacket: function(e) { this._openSheet('racket', e.currentTarget.dataset.index) },
   onEditShoe:   function(e) { this._openSheet('shoe',   e.currentTarget.dataset.index) },
@@ -95,14 +174,19 @@ Page({
       success: async function(res) {
         if (!res.confirm) return
         var list = self.data[listKey].slice()
-        list.splice(index, 1)
+        var removed = list.splice(index, 1)[0]
         var update = {}; update[listKey] = list
         self.setData(update)
         try {
           await self._saveGear()
           wx.showToast({ title: '已删除', icon: 'success' })
         } catch(e) {
-          wx.showToast({ title: '删除失败', icon: 'none' })
+          // 云端失败时回滚本地状态，避免本地/云端不一致
+          var rollbackList = self.data[listKey].slice()
+          rollbackList.splice(index, 0, removed)
+          var rollback = {}; rollback[listKey] = rollbackList
+          self.setData(rollback)
+          wx.showToast({ title: '删除失败，请重试', icon: 'none' })
         }
       }
     })
@@ -136,6 +220,13 @@ Page({
     var type = this.data.sheetType
     var idx  = this.data.editIndex
 
+    // 保存前快照，云端失败时回滚
+    var snapshot = {
+      rackets: this.data.rackets.slice(),
+      shoes: this.data.shoes.slice(),
+      devices: this.data.devices.slice()
+    }
+
     if (type === 'racket') {
       if (!this.data.formBrand.trim()) { wx.showToast({ title: '请填写品牌', icon: 'none' }); return }
       if (!this.data.formModel.trim()) { wx.showToast({ title: '请填写型号', icon: 'none' }); return }
@@ -168,7 +259,13 @@ Page({
       this.setData({ saving: false, sheetVisible: false })
       wx.showToast({ title: '已保存', icon: 'success' })
     } catch(e) {
-      this.setData({ saving: false })
+      // 回滚到保存前状态
+      this.setData({
+        saving: false,
+        rackets: snapshot.rackets,
+        shoes: snapshot.shoes,
+        devices: snapshot.devices
+      })
       wx.showToast({ title: '保存失败，请重试', icon: 'none' })
     }
   },

@@ -1,327 +1,83 @@
 /* ── Base ── */
-.gr-page {
-  min-height: 100vh;
-  background: #0E231A;
-  position: relative;
-  box-sizing: border-box;
-}
-
-.gr-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 60vh;
-}
-
-.gr-spin {
-  width: 48rpx;
-  height: 48rpx;
-  border: 4rpx solid rgba(166, 255, 51, 0.2);
-  border-top-color: #A6FF33;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
+.gr-page { min-height: 100vh; background: linear-gradient(180deg, #0A1A0F 0%, #0E231A 40%); box-sizing: border-box; }
+.gr-loading { display: flex; align-items: center; justify-content: center; height: 60vh; }
+.gr-spin { width: 48rpx; height: 48rpx; border: 4rpx solid rgba(166,255,51,0.2); border-top-color: #A6FF33; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg) } }
+.gr-body { padding: 40rpx 24rpx 0; }
 
-.gr-body {
-  padding: 32rpx 32rpx 0;
-}
-
-/* ── Header ── */
-.gr-header {
-  text-align: center;
-  padding: 24rpx 0 40rpx;
-}
-
-.gr-report-badge {
-  display: inline-block;
-  font-size: 24rpx;
-  color: #A6FF33;
-  border: 1.5rpx solid #A6FF33;
+.gr-card {
+  background: rgba(255,255,255,0.04);
+  border: 1rpx solid rgba(255,255,255,0.06);
   border-radius: 20rpx;
-  padding: 6rpx 20rpx;
-  letter-spacing: 2rpx;
-  margin-bottom: 28rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 16rpx;
 }
+.gr-card-title { font-size: 24rpx; font-weight: 700; color: rgba(255,255,255,0.35); margin-bottom: 16rpx; letter-spacing: 1rpx; }
+.gr-card-main { text-align: center; padding: 32rpx 24rpx; border-color: rgba(166,255,51,0.12); }
+.gr-card-mvp { border-color: rgba(255,159,67,0.15); background: rgba(255,159,67,0.03); }
+.gr-card-ai { border-color: rgba(166,255,51,0.1); }
 
-.gr-venue {
-  font-size: 52rpx;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-  margin-bottom: 12rpx;
-}
+/* ── 失分归因 ── */
+.gr-point-headline { font-size: 28rpx; font-weight: 700; color: #FF8A73; display: block; margin-bottom: 20rpx; line-height: 1.5; }
+.gr-point-list { display: flex; flex-direction: column; gap: 14rpx; }
+.gr-point-row { display: flex; align-items: center; gap: 14rpx; }
+.gr-point-label { font-size: 24rpx; color: rgba(255,255,255,0.75); width: 200rpx; flex-shrink: 0; }
+.gr-point-bar { flex: 1; height: 12rpx; border-radius: 999rpx; background: rgba(255,255,255,0.08); overflow: hidden; }
+.gr-point-bar-fill { height: 100%; border-radius: 999rpx; background: #FF8A73; }
+.gr-point-val { font-size: 22rpx; color: rgba(255,255,255,0.45); width: 90rpx; text-align: right; flex-shrink: 0; }
+.gr-point-won { display: flex; align-items: center; gap: 12rpx; margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx solid rgba(255,255,255,0.06); }
+.gr-point-won-lbl { font-size: 22rpx; color: rgba(255,255,255,0.35); }
+.gr-point-won-val { font-size: 24rpx; color: #A6FF33; font-weight: 700; }
+.gr-point-foot { font-size: 20rpx; color: rgba(255,255,255,0.25); display: block; margin-top: 16rpx; }
 
-.gr-date {
-  font-size: 26rpx;
-  color: rgba(255,255,255,0.45);
-  margin-bottom: 20rpx;
-  letter-spacing: 1rpx;
-}
+/* ── Hero ── */
+.gr-hero { text-align: center; padding: 20rpx 0 32rpx; }
+.gr-hero-icon { font-size: 64rpx; display: block; margin-bottom: 8rpx; }
+.gr-hero-title { font-size: 40rpx; font-weight: 900; color: #FFFFFF; display: block; margin-bottom: 6rpx; letter-spacing: 2rpx; }
+.gr-hero-sub { font-size: 26rpx; color: rgba(255,255,255,0.35); }
 
-.gr-tags {
-  display: flex;
-  gap: 12rpx;
-  justify-content: center;
-}
+/* ── 成绩 ── */
+.gr-result-row { display: flex; justify-content: center; align-items: center; gap: 40rpx; margin-bottom: 20rpx; }
+.gr-result-item { text-align: center; }
+.gr-result-big { font-size: 72rpx; font-weight: 900; color: #A6FF33; line-height: 1; }
+.gr-result-unit { font-size: 32rpx; color: rgba(166,255,51,0.4); font-weight: 400; margin-left: 4rpx; }
+.gr-result-divider { width: 2rpx; height: 60rpx; background: rgba(255,255,255,0.08); }
 
-.gr-tag {
-  font-size: 22rpx;
-  color: rgba(166, 255, 51, 0.8);
-  border: 1rpx solid rgba(166, 255, 51, 0.4);
-  border-radius: 20rpx;
-  padding: 4rpx 16rpx;
-}
+/* ── Stats ── */
+.gr-stats-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; }
+.gr-stat { font-size: 26rpx; color: rgba(255,255,255,0.45); }
+.gr-stat-sep { font-size: 22rpx; color: rgba(255,255,255,0.15); margin: 0 16rpx; }
 
-/* ── Score Card ── */
-.gr-score-card {
-  background: rgba(255,255,255,0.06);
-  border: 1rpx solid rgba(255,255,255,0.1);
-  border-radius: 24rpx;
-  padding: 36rpx 32rpx 28rpx;
-  margin-bottom: 24rpx;
-}
+/* ── MVP ── */
+.gr-mvp-name { font-size: 44rpx; font-weight: 900; color: #FF9F43; display: block; text-align: center; margin-bottom: 20rpx; }
+.gr-mvp-stats { display: flex; justify-content: space-around; }
+.gr-mvp-stat { text-align: center; }
+.gr-mvp-val { font-size: 36rpx; font-weight: 800; color: #FFFFFF; display: block; }
+.gr-mvp-lbl { font-size: 22rpx; color: rgba(255,255,255,0.3); }
 
-.gr-score-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 28rpx;
-}
+/* ── AI ── */
+.gr-ai-headline { font-size: 28rpx; font-weight: 700; color: #A6FF33; display: block; margin-bottom: 16rpx; line-height: 1.5; }
+.gr-ai-grid { display: flex; gap: 24rpx; }
+.gr-ai-col { flex: 1; }
+.gr-ai-label { font-size: 22rpx; color: rgba(255,255,255,0.3); display: block; margin-bottom: 8rpx; }
+.gr-ai-item { font-size: 26rpx; color: rgba(255,255,255,0.6); display: block; padding: 6rpx 0; }
 
-.gr-score-hd-txt {
-  font-size: 24rpx;
-  color: rgba(255,255,255,0.4);
-  letter-spacing: 1rpx;
-}
+/* ── 比赛列表 ── */
+.gr-match-row { padding: 16rpx 0; border-bottom: 1rpx solid rgba(255,255,255,0.04); display: flex; align-items: center; gap: 12rpx; }
+.gr-match-row:last-child { border-bottom: none; }
+.gr-match-teams { flex: 1; display: flex; align-items: center; gap: 8rpx; }
+.gr-match-team { font-size: 26rpx; color: rgba(255,255,255,0.7); font-weight: 600; max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-match-vs { font-size: 20rpx; color: rgba(255,255,255,0.2); }
+.gr-match-result { font-size: 24rpx; font-weight: 700; color: rgba(255,255,255,0.4); }
+.gr-match-win { color: #A6FF33; }
+.gr-match-venue { font-size: 22rpx; color: rgba(255,255,255,0.25); max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; flex-shrink: 0; }
 
-.gr-sets-win {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  font-size: 26rpx;
-}
+/* ── 成长 ── */
+.gr-growth-row { text-align: center; }
+.gr-growth-big { font-size: 56rpx; font-weight: 900; color: #A6FF33; display: block; }
+.gr-growth-sub { font-size: 26rpx; color: rgba(255,255,255,0.3); }
 
-.gr-win-a, .gr-win-b {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: rgba(255,255,255,0.5);
-}
-
-.gr-win-hi {
-  color: #A6FF33;
-}
-
-.gr-win-sep {
-  font-size: 20rpx;
-  color: rgba(255,255,255,0.3);
-}
-
-.gr-win-colon {
-  font-size: 24rpx;
-  color: rgba(255,255,255,0.3);
-  margin: 0 2rpx;
-}
-
-.gr-score-main {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  margin-bottom: 28rpx;
-}
-
-.gr-score-side {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.gr-player-name {
-  font-size: 26rpx;
-  color: rgba(255,255,255,0.6);
-  max-width: 160rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gr-score-num {
-  font-size: 88rpx;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.gr-score-winner {
-  color: #A6FF33;
-}
-
-.gr-score-loser {
-  color: rgba(255,255,255,0.35);
-}
-
-.gr-colon {
-  font-size: 56rpx;
-  color: rgba(255,255,255,0.25);
-  padding: 0 24rpx;
-  margin-top: 24rpx;
-}
-
-/* Set breakdown */
-.gr-sets-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  padding-top: 20rpx;
-  border-top: 1rpx solid rgba(255,255,255,0.08);
-}
-
-.gr-set-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4rpx;
-  min-width: 80rpx;
-}
-
-.gr-set-score {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: rgba(255,255,255,0.75);
-}
-
-.gr-set-lbl {
-  font-size: 20rpx;
-  color: rgba(255,255,255,0.35);
-}
-
-/* ── Stats Row ── */
-.gr-stats-row {
-  display: flex;
-  align-items: center;
-  background: rgba(255,255,255,0.06);
-  border: 1rpx solid rgba(255,255,255,0.1);
-  border-radius: 20rpx;
-  padding: 28rpx 0;
-  margin-bottom: 24rpx;
-}
-
-.gr-stat {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6rpx;
-}
-
-.gr-stat-num {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #fff;
-}
-
-.gr-stat-lbl {
-  font-size: 22rpx;
-  color: rgba(255,255,255,0.4);
-}
-
-.gr-stat-div {
-  width: 1rpx;
-  height: 48rpx;
-  background: rgba(255,255,255,0.1);
-}
-
-/* ── Players ── */
-.gr-players-card,
-.gr-moments-card {
-  background: rgba(255,255,255,0.06);
-  border: 1rpx solid rgba(255,255,255,0.1);
-  border-radius: 20rpx;
-  padding: 28rpx;
-  margin-bottom: 24rpx;
-}
-
-.gr-sec-lbl {
-  font-size: 24rpx;
-  color: rgba(255,255,255,0.4);
-  letter-spacing: 1rpx;
-  margin-bottom: 20rpx;
-}
-
-.gr-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-}
-
-.gr-chip {
-  font-size: 26rpx;
-  color: rgba(255,255,255,0.85);
-  background: rgba(166, 255, 51, 0.12);
-  border: 1rpx solid rgba(166, 255, 51, 0.25);
-  border-radius: 20rpx;
-  padding: 8rpx 24rpx;
-}
-
-/* ── Moments ── */
-.gr-moment-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
-}
-
-.gr-ms-item {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.gr-ms-icon {
-  font-size: 28rpx;
-}
-
-.gr-ms-txt {
-  font-size: 26rpx;
-  color: rgba(255,255,255,0.7);
-}
-
-/* ── Brand ── */
-.gr-brand {
-  text-align: center;
-  font-size: 22rpx;
-  color: rgba(255,255,255,0.15);
-  letter-spacing: 4rpx;
-  font-weight: 600;
-  padding: 32rpx 0 40rpx;
-}
-
-/* ── Buttons ── */
-.gr-btns {
-  display: flex;
-  gap: 20rpx;
-  padding-bottom: 32rpx;
-}
-
-.gr-btn-sec {
-  flex: 1;
-  text-align: center;
-  font-size: 30rpx;
-  color: rgba(255,255,255,0.7);
-  border: 1rpx solid rgba(255,255,255,0.2);
-  border-radius: 48rpx;
-  padding: 28rpx 0;
-}
-
-.gr-btn-pri {
-  flex: 1.4;
-  text-align: center;
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #0E231A;
-  background: #A6FF33;
-  border-radius: 48rpx;
-  padding: 28rpx 0;
-}
+/* ── CTA ── */
+.gr-btns { padding: 16rpx 0 24rpx; }
+.gr-btn-pri { text-align: center; font-size: 30rpx; font-weight: 700; color: #0E231A; background: #A6FF33; border-radius: 48rpx; padding: 28rpx 0; }
+.gr-brand { text-align: center; font-size: 22rpx; color: rgba(255,255,255,0.1); padding: 12rpx 0 28rpx; letter-spacing: 1rpx; }

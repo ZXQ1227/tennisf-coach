@@ -14,6 +14,12 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes score-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
 /* ── Page Shell ── */
 .tm-page {
   height: 100vh;
@@ -47,10 +53,12 @@
 
 .tm-back-ch {
   font-size: 52rpx;
-  color: rgba(255,255,255,0.65);
+  color: rgba(255,255,255,0.92);
   line-height: 1;
-  font-weight: 300;
+  font-weight: 400;
 }
+.icon-arrow-l { width: 36rpx; height: 36rpx; }
+.icon-home-s { width: 36rpx; height: 36rpx; }
 
 .tm-live-badge {
   display: flex;
@@ -77,22 +85,66 @@
   letter-spacing: 1rpx;
 }
 
-.tm-nav-placeholder { width: 64rpx; }
+.tm-nav-placeholder {
+  width: 64rpx;
+}
+
+.tm-rules-btn {
+  padding: 8rpx 20rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22rpx; font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  border: 1rpx solid rgba(255,255,255,0.18);
+  border-radius: 100rpx;
+  flex-shrink: 0;
+}
+
+/* 场地标题 + 分享按钮（样式沿用球局详情页 share-btn） */
+.tm-venue-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 14rpx;
+}
 
 .tm-venue {
+  flex: 1;
+  min-width: 0;
   font-size: 52rpx;
   font-weight: 900;
   color: #FFFFFF;
   letter-spacing: -1rpx;
   line-height: 1.2;
-  margin-bottom: 14rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.tm-share-btn {
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.2);
+  color: #FFFFFF;
+  border-radius: 100rpx;
+  font-size: 24rpx;
+  height: 60rpx;
+  line-height: 60rpx;
+  padding: 0 24rpx;
+  border: none;
+  margin: 0;
+}
+.tm-share-btn::after { border: none; }
 
 .tm-meta-row {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  justify-content: space-between;
   margin-bottom: 16rpx;
+}
+
+.tm-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
 .tm-elapsed {
@@ -121,15 +173,204 @@
   height: 0;
 }
 
-/* ── Score Card ── */
+/* ═══════════════════════════════════════════════ */
+/* 新格式计分卡 */
+/* ═══════════════════════════════════════════════ */
 .tm-score-card {
-  margin: 20rpx 24rpx 0;
+  margin: 12rpx 24rpx 0;
   background: rgba(10,24,18,0.78);
-  border: 1rpx solid rgba(166,255,51,0.22);
-  border-radius: 36rpx;
-  padding: 36rpx 32rpx 28rpx;
+  border: 1rpx solid rgba(166,255,51,0.18);
+  border-radius: 32rpx;
+  padding: 24rpx 24rpx 20rpx;
   animation: card-glow 3s ease-in-out infinite;
 }
+
+/* Hero 一句话 */
+.tm-hero-line {
+  text-align: center;
+  margin-bottom: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.55);
+  letter-spacing: 1rpx;
+}
+.tm-hero-dot { color: rgba(255,255,255,0.2); margin: 0 8rpx; }
+.tm-hero-server { color: #A6FF33; }
+
+/* 局分 + 队名 */
+.tm-game-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  margin-bottom: 12rpx;
+}
+.tm-game-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rpx;
+  min-width: 80rpx;
+}
+.tm-game-p {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: rgba(255,255,255,0.75);
+  max-width: 120rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.tm-game-num {
+  font-size: 48rpx;
+  font-weight: 900;
+  color: #A6FF33;
+  line-height: 1;
+}
+.tm-game-vs {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: rgba(166,255,51,0.3);
+}
+
+/* ★ POINT */
+.tm-point-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 8rpx;
+}
+.tm-point-side {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.tm-point-num {
+  font-size: 100rpx;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1;
+  letter-spacing: -3rpx;
+}
+.tm-ad { color: #FF9F43; }
+.tm-point-mid {
+  width: 56rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.tm-colon {
+  font-size: 64rpx;
+  font-weight: 900;
+  color: rgba(255,255,255,0.2);
+  line-height: 1;
+}
+.tm-tb-num {
+  font-size: 88rpx;
+  font-weight: 900;
+  color: #FF9F43;
+  line-height: 1;
+  letter-spacing: -2rpx;
+}
+.tm-tb-colon {
+  font-size: 56rpx;
+  font-weight: 900;
+  color: rgba(255,159,67,0.35);
+  line-height: 1;
+}
+
+/* 局分（次要）*/
+.tm-game-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6rpx;
+  margin-bottom: 18rpx;
+}
+.tm-game-num {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: rgba(166,255,51,0.55);
+  line-height: 1;
+}
+.tm-game-colon {
+  font-size: 28rpx;
+  color: rgba(166,255,51,0.25);
+  margin: 0 4rpx;
+}
+
+/* 得分按钮 */
+.tm-ctrl-area {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.06);
+}
+.tm-ctrl-side { flex: 1; }
+.tm-btn-score {
+  width: 100%;
+  height: 80rpx;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease;
+}
+.tm-btn-serve {
+  background: rgba(166,255,51,0.22);
+  border: 2rpx solid rgba(166,255,51,0.75);
+  color: #A6FF33;
+  box-shadow: 0 0 18rpx rgba(166,255,51,0.18);
+}
+.tm-btn-rec {
+  background: rgba(255,255,255,0.05);
+  border: 1.5rpx solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.42);
+}
+.tm-btn-score:active {
+  transform: scale(0.96);
+}
+.tm-btn-serve:active { background: rgba(166,255,51,0.28); }
+.tm-btn-rec:active { background: rgba(255,255,255,0.12); }
+
+/* 撤销 */
+.tm-btn-undo {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.3);
+  padding: 8rpx 20rpx;
+}
+.tm-hero-server { cursor: pointer; }
+
+/* 比赛结束 */
+.tm-match-over {
+  text-align: center;
+  padding: 16rpx 0 0;
+}
+.tm-winner-badge {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #A6FF33;
+  display: block;
+}
+
+/* ── 旧版提示 ── */
+.tm-legacy-hint {
+  text-align: center;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.2);
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+}
+
+/* ═══════════════════════════════════════════════ */
+/* 旧格式计分卡（兼容保留）*/
+/* ═══════════════════════════════════════════════ */
 
 .tm-set-label {
   text-align: center;
@@ -172,7 +413,7 @@
 .tm-score-a { color: #FFFFFF; }
 .tm-score-b { color: rgba(255,255,255,0.42); }
 
-.tm-colon {
+.tm-colon-old {
   font-size: 80rpx;
   font-weight: 900;
   color: rgba(166,255,51,0.55);
@@ -233,29 +474,23 @@
   background: rgba(166,255,51,0.08);
 }
 
+/* 盘分记录条 */
+.tm-set-history-bar {
+  display: flex;
+  justify-content: center;
+  gap: 12rpx;
+  margin: 12rpx 24rpx 0;
+}
+.tm-set-hist-chip {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.35);
+}
+.tm-set-hist-a { color: #A6FF33; }
+.tm-set-hist-chip-tb { color: #FF9F43; margin-left: 4rpx; }
+
 /* ── Feed ── */
 .tm-feed {
   margin: 40rpx 24rpx 0;
-}
-
-.tm-feed-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 28rpx;
-}
-
-.tm-feed-ttl {
-  font-size: 22rpx;
-  font-weight: 700;
-  color: rgba(255,255,255,0.4);
-  letter-spacing: 2rpx;
-  text-transform: uppercase;
-}
-
-.tm-feed-cnt {
-  font-size: 20rpx;
-  color: rgba(255,255,255,0.25);
 }
 
 .tm-feed-empty {
@@ -346,6 +581,24 @@
   line-height: 1.55;
 }
 
+.tm-mc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.tm-mc-line {
+  display: block;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.82);
+  line-height: 1.5;
+}
+
+.tm-mc-line-sub {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.45);
+}
+
 .tm-mc-imgs {
   display: flex;
   flex-wrap: wrap;
@@ -375,36 +628,28 @@
   padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 24rpx;
+  justify-content: center;
+  gap: 20rpx;
 }
 
-.tm-action-group {
-  display: flex;
-  gap: 36rpx;
-  flex: 1;
-}
-
-.tm-action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6rpx;
-}
-
-.tm-act-icon { font-size: 40rpx; }
-
-.tm-act-txt {
-  font-size: 18rpx;
-  color: rgba(255,255,255,0.38);
+.tm-next-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1rpx solid rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.65);
+  font-size: 26rpx;
+  font-weight: 600;
+  padding: 22rpx 40rpx;
+  border-radius: 100rpx;
+  white-space: nowrap;
 }
 
 .tm-end-btn {
   background: rgba(166,255,51,0.12);
   border: 1rpx solid rgba(166,255,51,0.38);
   color: #A6FF33;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
-  padding: 20rpx 28rpx;
+  padding: 22rpx 40rpx;
   border-radius: 100rpx;
   white-space: nowrap;
 }
@@ -475,19 +720,19 @@
 .tm-set-history {
   display: flex;
   justify-content: center;
-  gap: 32rpx;
-  margin-bottom: 24rpx;
+  gap: 24rpx;
+  margin-bottom: 16rpx;
 }
 
 .tm-set-hist-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4rpx;
+  gap: 2rpx;
 }
 
 .tm-set-hist-score {
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 800;
   color: rgba(166,255,51,0.82);
   letter-spacing: -0.5rpx;
@@ -512,10 +757,855 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* ── Spectator badge (read-only mode) ── */
+/* ── Spectator badge ── */
 .tm-spectator-hint {
   text-align: center;
   font-size: 22rpx;
   color: rgba(255,255,255,0.28);
   padding: 28rpx 0 env(safe-area-inset-bottom);
+}
+
+/* ═══════════════════════════════════════════════ */
+/* 球队配置 Sheet */
+/* ═══════════════════════════════════════════════ */
+.tm-setup-sheet {
+  width: 100%;
+  max-height: 85vh;
+  background: #142B1C;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 32rpx 32rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.tm-setup-handle {
+  width: 56rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+  background: rgba(255,255,255,0.15);
+  margin: 0 auto 24rpx;
+}
+
+.tm-setup-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.tm-setup-section {
+  margin-bottom: 28rpx;
+}
+
+.tm-setup-label {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 2rpx;
+  margin-bottom: 14rpx;
+}
+
+.tm-setup-chips {
+  display: flex;
+  gap: 16rpx;
+}
+
+.tm-setup-chip {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: 16rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.45);
+  background: rgba(255,255,255,0.05);
+  border: 1rpx solid rgba(255,255,255,0.08);
+  transition: all 0.15s ease;
+}
+
+.tm-setup-chip-on {
+  color: #A6FF33;
+  background: rgba(166,255,51,0.10);
+  border-color: rgba(166,255,51,0.4);
+}
+
+/* 队伍分配 */
+.tm-setup-teams {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.tm-setup-team {
+  flex: 1;
+  background: rgba(255,255,255,0.03);
+  border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 16rpx;
+  padding: 20rpx;
+}
+
+.tm-setup-team-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.tm-setup-team-name {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: rgba(255,255,255,0.6);
+}
+
+.tm-setup-server-tag {
+  font-size: 20rpx;
+  color: rgba(166,255,51,0.7);
+}
+
+.tm-setup-team-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.tm-setup-input {
+  width: 100%;
+  height: 72rpx;
+  background: rgba(255,255,255,0.06);
+  border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 12rpx;
+  padding: 0 20rpx;
+  font-size: 26rpx;
+  color: #FFFFFF;
+  box-sizing: border-box;
+  text-align: center;
+}
+/* 球场选址 */
+.tm-setup-loc {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  border: 1rpx solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+}
+.tm-setup-loc-empty { border-style: dashed; }
+.tm-setup-loc-filled { border-color: rgba(166,255,51,0.25); }
+.tm-setup-loc-icon { font-size: 32rpx; }
+.tm-setup-loc-placeholder { font-size: 26rpx; color: rgba(255,255,255,0.3); flex: 1; }
+.tm-setup-loc-name { font-size: 26rpx; color: #FFFFFF; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-setup-loc-arrow { font-size: 32rpx; color: rgba(255,255,255,0.2); }
+.tm-setup-loc-change { font-size: 26rpx; color: rgba(166,255,51,0.5); }
+
+.tm-setup-vs {
+  font-size: 28rpx;
+  font-weight: 800;
+  color: rgba(255,255,255,0.2);
+  padding-top: 52rpx;
+  flex-shrink: 0;
+}
+
+/* 按钮 */
+.tm-setup-btns {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 36rpx;
+}
+
+.tm-setup-cancel {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  border-radius: 100rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  border: 1rpx solid rgba(255,255,255,0.12);
+}
+
+.tm-setup-confirm {
+  flex: 2;
+  text-align: center;
+  padding: 22rpx 0;
+  border-radius: 100rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  background: #A6FF33;
+  color: #0B1A10;
+}
+
+/* 双打先发球员选择 */
+.tm-setup-server-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.tm-setup-server-pick {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.tm-setup-server-pick-label {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.35);
+  width: 72rpx;
+  flex-shrink: 0;
+}
+
+.tm-setup-server-pick .tm-setup-chips {
+  flex: 1;
+}
+
+.tm-setup-server-pick .tm-setup-chip {
+  font-size: 24rpx;
+  padding: 14rpx 0;
+}
+
+/* 下一场球员槽位 */
+.tm-next-slot {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.tm-next-slot .tm-setup-input {
+  flex: 1;
+}
+
+.tm-next-remove {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  color: rgba(255,255,255,0.3);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+
+.tm-next-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  margin-top: 12rpx;
+  padding: 14rpx;
+  border: 1rpx dashed rgba(255,255,255,0.12);
+  border-radius: 12rpx;
+}
+
+.tm-next-add-icon {
+  font-size: 28rpx;
+  color: rgba(255,255,255,0.35);
+}
+
+.tm-next-add-txt {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.3);
+}
+
+/* 自动匹配按钮 */
+.tm-auto-match-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx;
+  border-radius: 16rpx;
+  background: rgba(255,255,255,0.05);
+  border: 1rpx solid rgba(255,255,255,0.1);
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.55);
+}
+
+/* ═══════════════════════════════════════════════ */
+/* 规则说明 Sheet */
+/* ═══════════════════════════════════════════════ */
+.tm-rules-sheet {
+  width: 100%;
+  max-height: 80vh;
+  background: #142B1C;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 28rpx 32rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.tm-rules-handle {
+  width: 56rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+  background: rgba(255,255,255,0.15);
+  margin: 0 auto 20rpx;
+}
+
+.tm-rules-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-align: center;
+  margin-bottom: 28rpx;
+}
+
+.tm-rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.tm-rules-section {
+  background: rgba(255,255,255,0.04);
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+}
+
+.tm-rules-h {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #A6FF33;
+  margin-bottom: 8rpx;
+}
+
+.tm-rules-p {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.65);
+  line-height: 1.65;
+  margin-bottom: 6rpx;
+}
+
+.tm-rules-hl {
+  color: #A6FF33;
+  font-weight: 600;
+}
+
+.tm-rules-close {
+  text-align: center;
+  margin-top: 28rpx;
+  padding: 22rpx 0;
+  border-radius: 100rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  background: rgba(166,255,51,0.12);
+  color: #A6FF33;
+  border: 1rpx solid rgba(166,255,51,0.3);
+}
+
+/* ═══════════════════════════════════════════════ */
+/* 球员表现记录 */
+/* ═══════════════════════════════════════════════ */
+.tm-perf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.06);
+}
+
+/* 设置｜规则 组（卡片右下角右对齐） */
+.tm-perf-toggle-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.tm-perf-toggle-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.55);
+}
+
+.tm-perf-toggle switch {
+  transform: scale(0.6);
+  transform-origin: right center;
+}
+
+.tm-perf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.tm-perf-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.tm-perf-group-gap {
+  margin-top: 16rpx;
+}
+
+.tm-perf-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10rpx 24rpx;
+}
+
+.tm-perf-stat {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.45);
+}
+
+/* 球员表现记录 Sheet */
+.tm-perf-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.tm-perf-chip {
+  flex: 1 1 calc(50% - 8rpx);
+  box-sizing: border-box;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: 16rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.06);
+  border: 1rpx solid rgba(255,255,255,0.1);
+  transition: all 0.15s ease;
+}
+
+.tm-perf-chip:active {
+  background: rgba(166,255,51,0.16);
+  border-color: rgba(166,255,51,0.5);
+  color: #A6FF33;
+}
+
+/* 选中态：必须在 .tm-perf-chip 之后定义，否则被基础样式覆盖 */
+.tm-perf-chip-on {
+  color: #A6FF33;
+  background: rgba(166,255,51,0.10);
+  border-color: rgba(166,255,51,0.4);
+}
+
+/* 已记录次数角标 */
+.tm-perf-chip-count {
+  color: #A6FF33;
+  font-weight: 700;
+}
+
+/* ═══════════════════════════════════════════════ */
+/* 球员槽位（搜索邀请 + 手动输入兜底） */
+/* ═══════════════════════════════════════════════ */
+.tm-setup-hint {
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.35);
+  margin: -4rpx 0 14rpx;
+}
+
+.tm-slot {
+  position: relative;
+  width: 100%;
+}
+
+.tm-slot-badge {
+  position: absolute;
+  right: 12rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18rpx;
+  color: #A6FF33;
+  background: rgba(166,255,51,0.12);
+  border: 1rpx solid rgba(166,255,51,0.4);
+  border-radius: 100rpx;
+  padding: 2rpx 10rpx;
+  z-index: 3;
+}
+
+.tm-slot-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 78rpx;
+  z-index: 10;
+  background: #1B3323;
+  border: 1rpx solid rgba(255,255,255,0.12);
+  border-radius: 12rpx;
+  overflow: hidden;
+  max-height: 320rpx;
+  overflow-y: auto;
+}
+
+.tm-slot-result {
+  padding: 18rpx 20rpx;
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.8);
+  border-bottom: 1rpx solid rgba(255,255,255,0.05);
+}
+
+.tm-slot-result:active {
+  background: rgba(166,255,51,0.12);
+  color: #A6FF33;
+}
+
+.tm-slot-empty {
+  padding: 18rpx 20rpx;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.35);
+  text-align: center;
+}
+
+/* 未接受邀请 / 手动输入球员（灰色） */
+.tm-game-p-pending {
+  color: rgba(255,255,255,0.28);
+}
+
+/* 本场人员 chips（球局人员分配） */
+.tm-joiner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
+.tm-joiner-chip {
+  padding: 12rpx 24rpx;
+  border-radius: 100rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.06);
+  border: 1rpx solid rgba(255,255,255,0.12);
+  transition: all 0.15s ease;
+}
+
+.tm-joiner-chip:active {
+  background: rgba(166,255,51,0.15);
+}
+
+.tm-joiner-chip-on {
+  color: #A6FF33;
+  background: rgba(166,255,51,0.10);
+  border-color: rgba(166,255,51,0.4);
+}
+
+.tm-joiner-check { font-size: 20rpx; }
+
+/* 实况计分头部：规则｜设置 按钮组 */
+.tm-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.tm-meta-link {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.45);
+  padding: 8rpx 6rpx;
+}
+
+.tm-meta-divider {
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.2);
+}
+
+/* 本场事件 / 本场球员 tabs */
+.tm-feed-tabs {
+  display: flex;
+  align-items: center;
+  gap: 32rpx;
+  margin-bottom: 20rpx;
+}
+
+.tm-feed-tab {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: rgba(255,255,255,0.35);
+  padding: 6rpx 4rpx;
+  border-bottom: 4rpx solid transparent;
+}
+
+.tm-feed-tab-on {
+  color: #A6FF33;
+  border-bottom-color: #A6FF33;
+}
+
+.tm-feed-tab-cnt {
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #0B1A10;
+  background: #A6FF33;
+  border-radius: 100rpx;
+  padding: 2rpx 10rpx;
+  line-height: 1.5;
+}
+
+/* 本场球员列表 */
+.tm-player-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid rgba(255,255,255,0.05);
+}
+
+.tm-player-av-wrap {
+  position: relative;
+}
+
+.tm-player-av {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.tm-player-owner-tag {
+  position: absolute;
+  right: -6rpx;
+  bottom: -6rpx;
+  font-size: 16rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: #A6FF33;
+  color: #0B1A10;
+  border-radius: 100rpx;
+  padding: 2rpx 10rpx;
+  line-height: 1.4;
+}
+
+.tm-player-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: rgba(255,255,255,0.85);
+}
+
+/* 球场位置导航（样式沿用球局详情页 hero-nav-chip） */
+.tm-nav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  background: rgba(255,255,255,0.10);
+  border: 1rpx solid rgba(255,255,255,0.14);
+  border-radius: 100rpx;
+  padding: 6rpx 16rpx 6rpx 10rpx;
+}
+.tm-nav-icon { font-size: 22rpx; }
+.tm-nav-txt { font-size: 20rpx; color: rgba(255,255,255,0.8); font-weight: 500; }
+.tm-nav-arr { font-size: 24rpx; color: rgba(255,255,255,0.5); }
+
+/* 未加入球局：加入栏 */
+.tm-bottom-join {
+  flex-direction: column;
+  gap: 16rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.tm-bottom-join .tm-spectator-hint {
+  padding: 0;
+}
+
+.tm-join-btn {
+  width: 100%;
+  text-align: center;
+  background: rgba(166,255,51,0.16);
+  border: 2rpx solid rgba(166,255,51,0.5);
+  color: #A6FF33;
+  font-size: 30rpx;
+  font-weight: 800;
+  padding: 24rpx 0;
+  border-radius: 100rpx;
+  box-sizing: border-box;
+}
+
+.tm-join-btn:active {
+  background: rgba(166,255,51,0.28);
+}
+
+/* 比赛规则说明 */
+.tm-rule-desc {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: rgba(166,255,51,0.75);
+  line-height: 1.6;
+}
+
+/* ⚖️ 裁判权卡片 */
+.tm-referee-card {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  background: rgba(255,255,255,0.05);
+  border: 1rpx solid rgba(255,255,255,0.10);
+  border-radius: 20rpx;
+  padding: 18rpx 20rpx;
+}
+
+.tm-referee-av {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.tm-referee-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.tm-referee-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.tm-referee-sub {
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.4);
+}
+
+.tm-referee-transfer {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #A6FF33;
+  background: rgba(166,255,51,0.12);
+  border: 1rpx solid rgba(166,255,51,0.4);
+  border-radius: 100rpx;
+  padding: 10rpx 22rpx;
+}
+
+/* 未开赛徽标点（灰、无脉冲） */
+.tm-pulse-dot-idle {
+  background: rgba(255,255,255,0.3);
+  animation: none;
+}
+
+/* 本场事件：场次拆分 */
+.tm-mc-match-divider {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin: 18rpx 0 6rpx;
+}
+
+.tm-mc-match-divider::before,
+.tm-mc-match-divider::after {
+  content: '';
+  flex: 1;
+  height: 1rpx;
+  background: rgba(166,255,51,0.15);
+}
+
+.tm-mc-match-tag {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #A6FF33;
+  letter-spacing: 2rpx;
+  background: rgba(166,255,51,0.10);
+  border: 1rpx solid rgba(166,255,51,0.3);
+  border-radius: 100rpx;
+  padding: 4rpx 20rpx;
+}
+
+/* 比赛结束：对阵展示 */
+.tm-matchup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24rpx;
+  margin-bottom: 14rpx;
+}
+
+.tm-matchup-team {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: rgba(255,255,255,0.85);
+  max-width: 180rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-matchup-vs {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: rgba(166,255,51,0.4);
+}
+
+/* 比赛结束：本场全员球员 */
+.tm-matchup-roster {
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.tm-matchup-roster-label {
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 2rpx;
+}
+
+.tm-matchup-roster-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8rpx 16rpx;
+}
+
+.tm-matchup-roster-name {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.7);
+}
+
+/* 比赛规则回显（计分卡片底部） */
+.tm-rule-echo {
+  margin-top: 14rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+  text-align: center;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.3);
+  line-height: 1.5;
+}
+
+/* 自动匹配对阵 */
+.tm-auto-lineup {
+  margin-top: 18rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: rgba(166,255,51,0.8);
+  background: rgba(166,255,51,0.10);
+  border: 1rpx solid rgba(166,255,51,0.3);
+  border-radius: 100rpx;
+  padding: 12rpx 32rpx;
+}
+
+.tm-auto-lineup:active {
+  background: rgba(166,255,51,0.20);
 }

@@ -1,7 +1,15 @@
 .prep-page {
   background: #0A1A10;
-  min-height: 100vh;
+  height: 100vh;
 }
+.prep-page .page-nav { background: #0A1A10; }
+
+.training-choice-card { margin:24rpx 24rpx 0; padding:24rpx; background:#0D2015; border:1rpx solid rgba(255,255,255,.08); border-radius:24rpx; }
+.training-type-list { display:flex; flex-wrap:wrap; gap:12rpx; margin-top:20rpx; }
+.training-type { width:calc((100% - 36rpx) / 4); margin:0; padding:0 4rpx; min-height:72rpx; line-height:72rpx; font-size:25rpx; font-weight:600; color:rgba(255,255,255,.8); background:rgba(255,255,255,.06); border:1rpx solid rgba(255,255,255,.1); border-radius:16rpx; }
+.training-type::after { border:0; }
+.training-type-selected { color:#061410; background:#B2FF33; border-color:#B2FF33; }
+.training-type[disabled] { opacity:.5; }
 
 /* ── AI 教练卡片 ── */
 .coach-card {
@@ -115,7 +123,7 @@
 /* ── 底部操作栏 ── */
 .prep-bottom {
   position: fixed; bottom: 0; left: 0; right: 0;
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: center;
   padding: 20rpx 40rpx calc(32rpx + env(safe-area-inset-bottom));
   background: linear-gradient(to top, #0A1A10 70%, transparent);
 }
@@ -139,3 +147,11 @@
 .go-pressed { transform: scale(0.93); box-shadow: 0 0 20rpx rgba(178,255,51,0.4); }
 .go-text { font-size: 52rpx; font-weight: 900; color: #061410; letter-spacing: 2rpx; }
 .go-sub { font-size: 22rpx; color: rgba(255,255,255,0.5); letter-spacing: 2rpx; }
+
+input { color:#E6F0E7; min-height:80rpx; border-bottom:1rpx solid rgba(255,255,255,.2); padding:12rpx 0; font-size:28rpx; }
+
+.service-error-text { display:block; color:rgba(255,255,255,.72); font-size:26rpx; line-height:1.6; margin:16rpx 0; word-break:break-word; }
+.retry-action { min-height:72rpx; color:#B2FF33; font-size:26rpx; font-weight:600; }
+.go-unavailable { opacity:.4; box-shadow:none; }
+.conditions-section .goal-row { color:#E6F0E7; justify-content:space-between; font-size:26rpx; }
+.conditions-section input { width:130rpx; text-align:right; flex-shrink:0; }

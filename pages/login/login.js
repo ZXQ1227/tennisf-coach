@@ -18,7 +18,7 @@ Page({
     this._returnUrl = options.return ? decodeURIComponent(options.return) : ''
     var pages = getCurrentPages()
     this.setData({ canGoBack: pages.length > 1 })
-    var sysInfo = wx.getSystemInfoSync()
+    var sysInfo = wx.getWindowInfo()
     var statusBarHeight = sysInfo.statusBarHeight || 44
     var menu = wx.getMenuButtonBoundingClientRect()
     var navHPx = 72 / 750 * sysInfo.windowWidth
@@ -28,16 +28,17 @@ Page({
     app.globalData._onPrivacyNeeded = function() {
       self.setData({ showPrivacy: true })
     }
-    if (app.globalData._privacyResolve) {
-      this.setData({ showPrivacy: true })
-    }
-    wx.onKeyboardHeightChange(function(res) {
+    // 注意：不在 onLoad 因历史页面悬挂的 privacyResolve 自动弹窗——
+    // 审核合规要求进入页面时不先弹授权，隐私弹窗只在本页触发隐私 API 时才出现
+    this._kbHandler = function(res) {
       self.setData({ kbOffset: res.height })
-    })
+    }
+    wx.onKeyboardHeightChange(this._kbHandler)
   },
 
   onUnload: function() {
-    wx.offKeyboardHeightChange()
+    // 只解绑本页面的监听，避免误清其他页面的键盘监听
+    if (this._kbHandler) wx.offKeyboardHeightChange(this._kbHandler)
   },
 
   onAgreePrivacy: function() {
@@ -50,6 +51,8 @@ Page({
   },
 
   onDenyPrivacy: function() {
+    var app = getApp()
+    if (app.globalData._privacyResolve) app.globalData._privacyResolve = null
     this.setData({ showPrivacy: false })
     wx.showToast({ title: '需要授权才能继续', icon: 'none' })
   },
@@ -102,24 +105,52 @@ Page({
         })
         avatarUrl = res.fileID
         wx.setStorageSync('avatarUrl', avatarUrl)
-      } catch(e) {}
+      } catch(e) { console.error('[login] avatar upload failed:', e) }
     }
 
     var isNew = true
+    var saveFailed = false
     try {
       var saveRes = await wx.cloud.callFunction({
         name: 'savePlayer',
         data: { nickname: nickname, avatarUrl: avatarUrl || '' }
       })
       isNew = !!(saveRes.result && saveRes.result.isNew)
-    } catch(e) {}
+    } catch(e) {
+      // savePlayer 失败时不能按"新用户"处理——否则会用残缺档案覆盖老用户的本地缓存
+      console.error('[login] savePlayer failed:', e)
+      saveFailed = true
+    }
 
-    var player = Object.assign({}, app.globalData.player || {}, {
-      nickname: nickname,
-      avatarUrl: avatarUrl || ''
-    })
-    app.globalData.player = player
-    wx.setStorageSync('playerProfile', player)
+    if (saveFailed) {
+      // 云端保存失败：仅更新昵称/头像两个字段，保留本地已有的完整档案
+      var partial = Object.assign({}, app.globalData.player || {}, { nickname: nickname, avatarUrl: avatarUrl || (app.globalData.player || {}).avatarUrl || '' })
+      app.globalData.player = partial
+      wx.setStorageSync('playerProfile', partial)
+      wx.hideLoading()
+      wx.showToast({ title: '网络不佳，档案将稍后同步', icon: 'none' })
+      setTimeout(function() { wx.navigateBack() }, 800)
+      return
+    }
+
+    if (!isNew) {
+      // 老用户：从云端拉全量档案，防止退出重登后字段丢失
+      try {
+        var playerRes = await wx.cloud.callFunction({ name: 'getPlayer' })
+        var full = (playerRes.result && playerRes.result.player) || {}
+        var merged = Object.assign({}, full, { nickname: nickname, avatarUrl: avatarUrl || full.avatarUrl || '' })
+        app.globalData.player = merged
+        wx.setStorageSync('playerProfile', merged)
+      } catch(e) {
+        var fallback = Object.assign({}, app.globalData.player || {}, { nickname: nickname, avatarUrl: avatarUrl || '' })
+        app.globalData.player = fallback
+        wx.setStorageSync('playerProfile', fallback)
+      }
+    } else {
+      var player = Object.assign({}, app.globalData.player || {}, { nickname: nickname, avatarUrl: avatarUrl || '' })
+      app.globalData.player = player
+      wx.setStorageSync('playerProfile', player)
+    }
     wx.setStorageSync('nickname', nickname)
 
     wx.hideLoading()
@@ -127,7 +158,6 @@ Page({
     if (isNew) {
       wx.redirectTo({ url: '/pages/setup/setup' })
     } else {
-      app._initBackground()
       if (this._returnUrl) {
         wx.redirectTo({ url: this._returnUrl })
       } else {

@@ -2,9 +2,9 @@
 
   <!-- 月份导航 -->
   <view class="month-nav">
-    <view class="month-arrow" bindtap="prevMonth">‹</view>
+    <view class="month-arrow" bindtap="prevMonth"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
     <text class="month-title">{{monthTitle}}</text>
-    <view class="month-arrow {{isCurrentMonth ? 'month-arrow-dim' : ''}}" bindtap="nextMonth">›</view>
+    <view class="month-arrow {{isCurrentMonth ? 'month-arrow-dim' : ''}}" bindtap="nextMonth"><image src="/images/icons/arrow-right.svg" class="icon-arrow-r"/></view>
   </view>
 
   <!-- 加载中 -->
@@ -14,6 +14,7 @@
 
   <block wx:else>
 
+  <view class="records-loading" wx:if="{{recordsError}}"><text>{{recordsError}}</text></view>
   <!-- 月历网格 -->
   <view class="calendar-wrap">
     <view class="cal-weekdays">
@@ -31,34 +32,108 @@
     </view>
   </view>
 
-  <!-- 月统计摘要 -->
-  <view class="month-summary">
-    <view class="msm-item">
-      <text class="msm-val">{{monthTrainDays}}</text>
-      <text class="msm-lbl">打球天数</text>
+  <!-- 选中日 → 日历下方内嵌当日球报（UI 与独立球报页一致） -->
+  <view class="section" wx:if="{{dayReport}}">
+    <!-- 大标题：今日球报 + 日期 -->
+    <view class="day-report-hero">
+      <text class="day-report-title">今日球报</text>
+      <text class="day-report-sub">{{dayReport.dateTitle}}</text>
     </view>
-  </view>
 
-  <!-- 选中日的球局列表 -->
-  <view class="section" wx:if="{{selectedSessions.length > 0}}">
-    <view class="section-hd">
-      <text class="section-title">{{selectedDateTitle}}</text>
+    <view class="gr-card" wx:if="{{dayReport.trainings.length > 0}}">
+      <text class="gr-card-title">训练记录</text>
+      <view wx:for="{{dayReport.trainings}}" wx:key="index" class="gr-workout-row">
+        <text>{{item.trainingName}} · {{item.elapsedText}}</text>
+        <text>击球数 {{item.swingCount}}</text>
+        <button wx:if="{{item.sessionId}}" size="mini" bindtap="voidSession" data-session-id="{{item.sessionId}}" data-revision="{{item.revision}}">作废记录</button>
+      </view>
     </view>
-    <view wx:for="{{selectedSessions}}" wx:key="index" class="session-card">
-      <view class="session-card-lft">
-        <view class="session-type-dot"></view>
-        <view class="session-info">
-          <text class="session-location">{{item.location}}</text>
-          <text class="session-meta">{{item.time ? item.time + ' · ' : ''}}{{item.partners}} · {{item.durationText}}</text>
+    <!-- 当日成绩（同独立球报页） -->
+    <view class="gr-card gr-card-main">
+      <view class="gr-result-row">
+        <view class="gr-result-item">
+          <text class="gr-result-big">{{dayReport.totalWins}}<text class="gr-result-unit">胜</text></text>
+        </view>
+        <view class="gr-result-divider"></view>
+        <view class="gr-result-item">
+          <text class="gr-result-big">{{dayReport.totalLosses}}<text class="gr-result-unit">负</text></text>
         </view>
       </view>
-      <view wx:if="{{item.cancelled}}" class="session-cancelled">已取消</view>
+      <view class="gr-stats-row">
+        <text class="gr-stat">🎾 {{dayReport.totalGames}}局</text>
+        <text class="gr-stat-sep">·</text>
+        <text class="gr-stat">⏱ {{dayReport.totalDuration}}</text>
+      </view>
     </view>
-  </view>
 
-  <!-- 空状态 -->
-  <view class="empty-day" wx:elif="{{selectedDay > 0}}">
-    <text class="empty-day-txt">当天没有球局记录</text>
+    <!-- MVP（同独立球报页） -->
+    <view class="gr-card gr-card-mvp" wx:if="{{dayReport.mvp}}">
+      <text class="gr-card-title">🏅 当日 MVP</text>
+      <text class="gr-mvp-name">{{dayReport.mvp.name}}</text>
+      <view class="gr-mvp-stats">
+        <view class="gr-mvp-stat">
+          <text class="gr-mvp-val">{{dayReport.mvp.games}}</text>
+          <text class="gr-mvp-lbl">场</text>
+        </view>
+        <view class="gr-mvp-stat">
+          <text class="gr-mvp-val">{{dayReport.mvp.winRate}}%</text>
+          <text class="gr-mvp-lbl">胜率</text>
+        </view>
+        <view class="gr-mvp-stat">
+          <text class="gr-mvp-val">{{dayReport.mvp.gamesWon}}</text>
+          <text class="gr-mvp-lbl">赢局</text>
+        </view>
+        <view class="gr-mvp-stat">
+          <text class="gr-mvp-val">{{dayReport.mvp.maxStreak}}连</text>
+          <text class="gr-mvp-lbl">胜</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 当日球局列表（同独立球报页） -->
+    <view class="gr-card" wx:if="{{dayReport.matches.length > 0}}">
+      <text class="gr-card-title">📋 当日 {{dayReport.matches.length}} 场</text>
+      <view wx:for="{{dayReport.matches}}" wx:key="id" wx:for-item="m" class="gr-match-row">
+        <view class="gr-match-teams">
+          <text class="gr-match-team">{{m.teamALabel}}</text>
+          <text class="gr-match-vs">VS</text>
+          <text class="gr-match-team">{{m.teamBLabel}}</text>
+        </view>
+        <text class="gr-match-result {{m.isWin ? 'gr-match-win' : ''}}">{{m.isWin === null ? '未计胜负' : m.isWin ? '胜' : '负'}} {{m.setsWonA}}:{{m.setsWonB}}</text>
+        <text class="gr-match-venue">{{m.venue}}</text>
+      </view>
+    </view>
+
+    <!-- 记录摘要（同独立球报页） -->
+    <view class="gr-card gr-card-ai" wx:if="{{dayReport.aiHeadline && dayReport.matches.length > 0}}">
+      <text class="gr-card-title">🤖 记录摘要</text>
+      <text class="gr-ai-headline">{{dayReport.aiHeadline}}</text>
+      <view class="gr-ai-grid">
+        <view class="gr-ai-col">
+          <text class="gr-ai-label">已有记录</text>
+          <text wx:for="{{dayReport.aiStrengths}}" wx:key="*this" wx:for-item="s" class="gr-ai-item">{{s}}</text>
+        </view>
+        <view class="gr-ai-col">
+          <text class="gr-ai-label">下次记录建议</text>
+          <text wx:for="{{dayReport.aiWeaknesses}}" wx:key="*this" wx:for-item="w" class="gr-ai-item">{{w}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="gr-card" wx:if="{{dayReport.workouts.length > 0}}">
+      <text class="gr-card-title">⌚ 健康数据</text>
+      <view wx:for="{{dayReport.workouts}}" wx:key="workoutId" class="gr-workout-row">
+        <text>{{item.durationText}}</text>
+        <text>{{item.heartRateText}}</text>
+        <text>{{item.caloriesText}}</text>
+        <text>{{item.distanceText}}</text>
+      </view>
+    </view>
+
+    <!-- 空球报 -->
+    <view class="report-empty" wx:if="{{dayReport.matches.length === 0 && dayReport.workouts.length === 0 && dayReport.trainings.length === 0}}">
+      <text class="report-empty-txt">该日暂无训练或已结束球局</text>
+    </view>
   </view>
 
   </block>

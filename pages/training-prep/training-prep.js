@@ -1,130 +1,128 @@
 var app = getApp()
+var playerData = require('../../utils/player-data')
 
-var TRAINING_CONFIG = {
-  forehand: {
-    goals: [
-      { icon: '🎯', name: '连续击球 50 次', desc: '提升击球稳定性', progress: '0/50', targetCount: 50 },
-      { icon: '📊', name: '命中率 70%', desc: '提高击球质量', progress: '0/70%', targetRate: 70 },
-      { icon: '⏰', name: '训练 30 分钟', desc: '提升耐力和专注力', progress: '0/30:00', targetSec: 1800 },
-    ],
-    tips: ['重点控制拍面角度，减少出界失误', '击球后迅速回位，保持准备姿势', '注意腰腹转动带动手臂发力'],
-    hitRateBase: 72,
-  },
-  backhand: {
-    goals: [
-      { icon: '🎯', name: '连续击球 50 次', desc: '提升反手稳定性', progress: '0/50', targetCount: 50 },
-      { icon: '📊', name: '命中率 70%', desc: '控制击球落点', progress: '0/70%', targetRate: 70 },
-      { icon: '⏰', name: '训练 30 分钟', desc: '提升耐力和专注力', progress: '0/30:00', targetSec: 1800 },
-    ],
-    tips: ['今天重点控制击球落点，减少下网', '保持双手握拍的稳定性', '击球时重心下沉，不要站直'],
-    hitRateBase: 68,
-  },
-  serve: {
-    goals: [
-      { icon: '🎯', name: '发球 50 次', desc: '提升发球稳定性', progress: '0/50', targetCount: 50 },
-      { icon: '📊', name: '一发成功率 60%', desc: '控制落点和力量', progress: '0/60%', targetRate: 60 },
-      { icon: '⏰', name: '训练 20 分钟', desc: '集中专项训练', progress: '0/20:00', targetSec: 1200 },
-    ],
-    tips: ['注意抛球高度和击球时机', '放松手腕，让拍头自然加速', '盯准击球点，不要低头'],
-    hitRateBase: 62,
-  },
-  volley: {
-    goals: [
-      { icon: '🎯', name: '截击 40 次', desc: '提升截击准确性', progress: '0/40', targetCount: 40 },
-      { icon: '📊', name: '命中率 75%', desc: '提升网前控制力', progress: '0/75%', targetRate: 75 },
-      { icon: '⏰', name: '训练 25 分钟', desc: '提升耐力和专注力', progress: '0/25:00', targetSec: 1500 },
-    ],
-    tips: ['保持正确截击姿势，脚步到位', '截击时减少引拍幅度，短促有力', '脚步前进，主动迎球'],
-    hitRateBase: 75,
-  },
-  free: {
-    goals: [
-      { icon: '🎯', name: '挥拍 100 次', desc: '保持击球节奏', progress: '0/100', targetCount: 100 },
-      { icon: '📊', name: '命中率 70%', desc: '关注击球质量', progress: '0/70%', targetRate: 70 },
-      { icon: '⏰', name: '训练 30 分钟', desc: '保持专注状态', progress: '0/30:00', targetSec: 1800 },
-    ],
-    tips: ['今天自由发挥，关注自己的节奏感', '注意击球质量，而不只是数量', '遇到不稳定的动作，多重复练习'],
-    hitRateBase: 70,
-  },
-}
-
-var MODES = [
-  { key: 'free', name: '自由训练', desc: '自由练习，不记录数据', active: true, locked: false },
-  { key: 'ai', name: '智能计数模式', desc: '自动计数击球次数', active: false, locked: true },
-  { key: 'video', name: '视频分析模式', desc: '记录动作，智能分析技术', active: false, locked: true },
-  { key: 'voice', name: '语音指导模式', desc: '实时语音教练指导', active: false, locked: true },
+var TRAINING_TYPES = [
+  { key: 'free', name: '档案推荐' },
+  { key: 'forehand', name: '正手' },
+  { key: 'backhand', name: '反手' },
+  { key: 'serve', name: '发球' },
+  { key: 'return', name: '接发' },
+  { key: 'volley', name: '截击' },
+  { key: 'footwork', name: '步伐' },
+  { key: 'highball', name: '高压球' },
 ]
 
 Page({
   data: {
     trainingType: 'free',
     trainingName: '自由训练',
+    trainingTypes: TRAINING_TYPES,
+    selectedTrainingType: 'free',
     goalItems: [],
     aiTip: '',
-    lastHitRate: 0,
-    modes: [],
+    recommendation: null,
+    recommendationLoading: false,
+    contextStatus: '正在读取最新档案…',
+    contextError: '',
+    availableMinutes: '20',
+    hasCourt: true,
+    discomfort: false,
+    hasPartner: true,
     goPressed: false,
+    statusBarHeight: 0,
+    navTopPx: 44,
+    navBarHeight: 88,
   },
 
   onLoad: function(options) {
-    var type = options.type || 'free'
+    var info = wx.getWindowInfo()
+    var type = TRAINING_TYPES.some(function(item) { return item.key === options.type }) ? options.type : 'free'
     var name = decodeURIComponent(options.name || '自由训练')
-    var config = TRAINING_CONFIG[type] || TRAINING_CONFIG.free
-    var player = app.globalData.player || {}
-    var swingHistory = player.swingHistory || []
-    var tips = config.tips
-    var tip = tips[Math.floor(Math.random() * tips.length)]
+    this._requestedType = type
+    app.globalData.currentTraining = { type: type, name: name, config: { goals: [] } }
+    var menu = wx.getMenuButtonBoundingClientRect()
+    var navTopPx = menu.top
+    var navBarHeight = menu.top + menu.height + 8
 
-    // Calculate last session hit rate from history
-    var lastHitRate = config.hitRateBase
-    if (swingHistory.length > 0) {
-      var last = swingHistory[swingHistory.length - 1]
-      var total = (last.fh || 0) + (last.bh || 0) + (last.sv || 0) + (last.vl || 0)
-      if (total > 0) {
-        lastHitRate = Math.min(95, Math.round(config.hitRateBase + Math.random() * 8 - 2))
-      }
-    }
-
-    // Store config in app.globalData for training-session to use
-    app.globalData.currentTraining = {
-      type: type,
-      name: name,
-      config: config,
-      lastHitRate: lastHitRate,
-    }
-
-    wx.setNavigationBarTitle({ title: name })
     this.setData({
+      statusBarHeight: info.statusBarHeight || 44,
+      navTopPx: navTopPx,
+      navBarHeight: navBarHeight,
       trainingType: type,
+      selectedTrainingType: type,
       trainingName: name,
-      goalItems: config.goals,
-      aiTip: tip,
-      lastHitRate: lastHitRate,
-      modes: JSON.parse(JSON.stringify(MODES)),
+      goalItems: [],
+      aiTip: '正在从最新档案读取训练依据…',
     })
+    this.loadRecommendation()
   },
 
   goBack: function() { wx.navigateBack() },
+  goHome: function() { wx.reLaunch({ url: '/pages/profile/profile' }) },
 
-  goMusic: function() {
-    wx.showToast({ title: '音乐功能即将上线', icon: 'none' })
-  },
-
-  goGear: function() {
-    wx.navigateTo({ url: '/pages/gear/gear' })
-  },
-
-  startSession: function() {
-    var self = this
-    this.setData({ goPressed: true })
-    setTimeout(function() {
-      self.setData({ goPressed: false })
-      wx.navigateTo({
-        url: '/pages/training-session/training-session?type=' + self.data.trainingType +
-             '&name=' + encodeURIComponent(self.data.trainingName)
+  loadRecommendation: async function() {
+    var requestId = (this._contextRequest || 0) + 1
+    this._contextRequest = requestId
+    this._recommendationId = ''
+    // The previous protocol must not leak into a newly selected training project.
+    app.globalData.currentTraining = Object.assign({}, app.globalData.currentTraining, { plan: null, recommendationId: '' })
+    this.setData({ recommendationLoading: true, recommendation: null, goalItems: [], contextStatus: '正在读取最新档案…', contextError: '', aiTip: '正在读取训练依据…' })
+    try {
+      var res = await playerData.request('recommend', { options: {
+        trainingType: this._requestedType,
+        availableMinutes: Number(this.data.availableMinutes),
+        hasCourt: this.data.hasCourt, hasPartner: this.data.hasPartner, discomfort: this.data.discomfort
+      } })
+      if (requestId !== this._contextRequest) return
+      var plan = res.plan
+      this._recommendationId = res.recommendationId
+      this._profileVersion = res.profile.profileVersion
+      app.globalData.currentTraining = Object.assign({}, app.globalData.currentTraining, {
+        type: plan.type, name: plan.title, plan: plan, ownerId: res.profile.playerId, recommendationId: res.recommendationId
       })
-    }, 150)
+      this.setData({ recommendation: plan, contextStatus: plan.status === 'ready' ? '已读取最新档案' : '请先确认身体状态', trainingType: plan.type, trainingName: plan.title,
+        aiTip: plan.reason,
+        goalItems: [{ icon: '🎯', name: plan.title, desc: plan.requiredOutcome, progress: plan.mode === 'calibration' ? '建立基线' : '继续记录' },
+          { icon: '⏰', name: '训练 ' + plan.durationMin + ' 分钟', desc: '以本次实际完成为准', progress: '待开始' }]
+      })
+    } catch (error) {
+      if (requestId !== this._contextRequest) return
+      this.setData({ contextStatus: '档案暂未更新', contextError: error.message, aiTip: '暂时无法读取训练建议', recommendation: null, goalItems: [] })
+    } finally {
+      if (requestId === this._contextRequest) this.setData({ recommendationLoading: false })
+    }
+  },
+  selectTrainingType: function(e) {
+    var type = e.currentTarget.dataset.type
+    if (this._starting || type === this.data.selectedTrainingType) return
+    var choice = TRAINING_TYPES.find(function(item) { return item.key === type })
+    if (!choice) return
+    this._requestedType = type
+    this.setData({ selectedTrainingType: type, trainingType: type, trainingName: choice.name + '训练' })
+    return this.loadRecommendation()
+  },
+  retryRecommendation: function() { if (!this.data.recommendationLoading) this.loadRecommendation() },
+  onMinutesInput: function(e) { this._contextRequest = (this._contextRequest || 0) + 1; this.setData({ availableMinutes: e.detail.value, recommendation: null, recommendationLoading: false, contextStatus: '条件已更改，请刷新建议', contextError: '', aiTip: '训练条件已更改，请重新读取建议' }) },
+  toggleDiscomfort: function(e) { this.setData({ discomfort: e.detail.value, recommendation: null }); this.loadRecommendation() },
+  toggleCourt: function(e) { this.setData({ hasCourt: e.detail.value, recommendation: null }); this.loadRecommendation() },
+  togglePartner: function(e) { this.setData({ hasPartner: e.detail.value, recommendation: null }); this.loadRecommendation() },
+  startSession: async function() {
+    if (this._starting) return
+    if (!this.data.recommendation || this.data.recommendation.status !== 'ready') {
+      wx.showToast({ title: '请先刷新可用训练建议', icon: 'none' }); return
+    }
+    this._starting = true
+    this.setData({ goPressed: true })
+    try {
+      var result = await playerData.request('start', { recommendationId: this._recommendationId })
+      app.globalData.currentTraining.plan = result.plan
+      wx.navigateTo({ url: '/pages/training-session/training-session?type=' + result.plan.type + '&name=' + encodeURIComponent(result.plan.title) })
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: 'none' })
+      await this.loadRecommendation()
+    } finally { this._starting = false; this.setData({ goPressed: false }) }
   },
 
   noop: function() {},
+  onUnload: function() { this._contextRequest = (this._contextRequest || 0) + 1 },
 })

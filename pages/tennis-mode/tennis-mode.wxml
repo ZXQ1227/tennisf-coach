@@ -4,36 +4,175 @@
   <view class="tm-header" style="padding-top:{{statusBarHeight}}px">
     <view class="tm-nav">
       <view class="tm-back" bindtap="goBack">
-        <text class="tm-back-ch">‹</text>
+        <text class="tm-back-ch">←</text>
       </view>
       <view class="tm-live-badge">
-        <view class="tm-pulse-dot"></view>
-        <text class="tm-badge-txt">Tennis Mode</text>
+        <view class="tm-pulse-dot {{matchStarted ? '' : 'tm-pulse-dot-idle'}}"></view>
+        <text class="tm-badge-txt">Tennis Mode{{matchOver ? ' · 已结束' : (matchStarted ? ' · 进行中' : ' · 未开始')}}</text>
       </view>
       <view class="tm-nav-placeholder"></view>
     </view>
 
-    <view class="tm-venue">{{post.location}}</view>
-
-    <view class="tm-meta-row">
-      <text class="tm-elapsed">已打 {{elapsedLabel}}</text>
-      <text class="tm-meta-sep">·</text>
-      <text class="tm-status-txt">正在进行</text>
+    <view class="tm-venue-row">
+      <text class="tm-venue">{{post.location}}</text>
+      <button class="tm-share-btn" open-type="share">分享 📤</button>
     </view>
 
-    <view class="tm-players-row" wx:if="{{joinersLabel}}">
-      <text class="tm-players-label">{{joinersLabel}}</text>
+    <view class="tm-meta-row">
+      <view class="tm-meta-left">
+        <!-- 球场位置导航（有位置信息时显示） -->
+        <view wx:if="{{post.locationLat}}" class="tm-nav-chip" bindtap="openNavigation">
+          <text class="tm-nav-icon">📍</text>
+          <text class="tm-nav-txt">位置</text>
+          <text class="tm-nav-arr">›</text>
+        </view>
+        <text class="tm-elapsed">{{matchStarted ? '已打 ' + elapsedLabel : '本球局 ' + post.time + ' 开始'}}</text>
+      </view>
+      <view class="tm-meta-right">
+        <!-- 编辑者比赛中规则已移入计分卡片，此处仅非编辑者/比赛结束显示 -->
+        <view class="tm-meta-link" wx:if="{{!canEdit || matchOver}}" bindtap="showRules">规则</view>
+      </view>
     </view>
   </view>
 
   <!-- ── Scroll Body ── -->
   <scroll-view class="tm-scroll" scroll-y>
 
-    <!-- Score Card -->
-    <view class="tm-score-card">
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- 新格式计分卡 -->
+    <!-- ═══════════════════════════════════════════ -->
+    <view class="tm-score-card" wx:if="{{isNewScore}}">
+
+      <!-- Hero 一句话 -->
+      <view class="tm-hero-line">
+        <text wx:if="{{!matchOver}}">第{{ls.currentSet}}盘 · 第{{gameNumDisplay}}局</text>
+        <text wx:else>比赛已结束</text>
+        <text class="tm-hero-dot">·</text>
+        <text class="tm-hero-server" bindtap="switchServe">🎾 {{serverLabel}} 发球</text>
+      </view>
+
+      <!-- 局分 + 队名（未接受邀请/手动输入的球员灰色；比赛结束隐藏，由对阵展示替代）-->
+      <view class="tm-game-bar" wx:if="{{!matchOver}}">
+        <view class="tm-game-side">
+          <text wx:for="{{teamAPlayersArr}}" wx:key="index" wx:for-item="p"
+                class="tm-game-p {{p.ok ? '' : 'tm-game-p-pending'}}">{{p.n}}</text>
+        </view>
+        <text class="tm-game-num">{{gamesDisplayA}}</text>
+        <text class="tm-game-vs">VS</text>
+        <text class="tm-game-num">{{gamesDisplayB}}</text>
+        <view class="tm-game-side">
+          <text wx:for="{{teamBPlayersArr}}" wx:key="index" wx:for-item="p"
+                class="tm-game-p {{p.ok ? '' : 'tm-game-p-pending'}}">{{p.n}}</text>
+        </view>
+      </view>
+
+      <!-- ★ POINT -->
+      <view class="tm-point-row" wx:if="{{!matchOver && !isTiebreak}}">
+        <view class="tm-point-side">
+          <text class="tm-point-num {{scoreDisplayA === 'AD' ? 'tm-ad' : ''}}">{{scoreDisplayA}}</text>
+        </view>
+        <view class="tm-point-mid">
+          <text class="tm-colon">:</text>
+        </view>
+        <view class="tm-point-side">
+          <text class="tm-point-num {{scoreDisplayB === 'AD' ? 'tm-ad' : ''}}">{{scoreDisplayB}}</text>
+        </view>
+      </view>
+
+      <view class="tm-point-row" wx:if="{{!matchOver && isTiebreak}}">
+        <view class="tm-point-side">
+          <text class="tm-tb-num">{{scoreDisplayA}}</text>
+        </view>
+        <view class="tm-point-mid">
+          <text class="tm-tb-colon">:</text>
+        </view>
+        <view class="tm-point-side">
+          <text class="tm-tb-num">{{scoreDisplayB}}</text>
+        </view>
+      </view>
+
+      <!-- 得分按钮（发球方跟随队伍位置）+ 撤销 -->
+      <view class="tm-ctrl-area" wx:if="{{canEdit && !matchOver}}">
+        <view class="tm-ctrl-side">
+          <view wx:if="{{ls.server === 'A'}}" class="tm-btn-score tm-btn-serve" bindtap="addPointA">🎾 发球方得分</view>
+          <view wx:else class="tm-btn-score tm-btn-rec" bindtap="addPointA">对方得分</view>
+        </view>
+        <view class="tm-btn-undo" bindtap="undoPoint">撤销</view>
+        <view class="tm-ctrl-side">
+          <view wx:if="{{ls.server === 'B'}}" class="tm-btn-score tm-btn-serve" bindtap="addPointB">🎾 发球方得分</view>
+          <view wx:else class="tm-btn-score tm-btn-rec" bindtap="addPointB">对方得分</view>
+        </view>
+      </view>
+
+      <!-- 比赛结束：显示对阵方与获胜方（不显示 0:0 分值），并列出本场全员球员 -->
+      <view class="tm-match-over" wx:if="{{matchOver}}">
+        <view class="tm-matchup">
+          <text class="tm-matchup-team">{{matchupALabel}}</text>
+          <text class="tm-matchup-vs">VS</text>
+          <text class="tm-matchup-team">{{matchupBLabel}}</text>
+        </view>
+        <text class="tm-winner-badge">{{ls.winner === 'A' ? matchupALabel : matchupBLabel}} 获胜 🏆</text>
+        <view class="tm-matchup-roster" wx:if="{{feedPlayers.length > 0}}">
+          <text class="tm-matchup-roster-label">本场球员</text>
+          <view class="tm-matchup-roster-list">
+            <text wx:for="{{feedPlayers}}" wx:key="index" wx:for-item="p" class="tm-matchup-roster-name">{{p.name}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 球员表现记录 -->
+      <view class="tm-perf-toggle" wx:if="{{canEdit && !matchOver}}">
+        <text class="tm-perf-toggle-label">球员表现</text>
+        <switch checked="{{ls.performanceMode}}" bindchange="togglePerformance" color="#A6FF33"/>
+        <view class="tm-perf-toggle-meta">
+          <view class="tm-meta-link" bindtap="openMatchSetup">比赛设置</view>
+          <text class="tm-meta-divider">｜</text>
+          <view class="tm-meta-link" bindtap="showRules">规则</view>
+        </view>
+      </view>
+      <view class="tm-perf-panel" wx:if="{{ls.performanceMode}}">
+        <view class="tm-perf-board" wx:if="{{canEdit && !matchOver}}">
+          <view class="tm-setup-label">发球</view>
+          <view class="tm-perf-grid">
+            <view class="tm-perf-chip" bindtap="selectPerfType" data-type="ace">ACE<text class="tm-perf-chip-count" wx:if="{{perfCounts.ace > 0}}"> ×{{perfCounts.ace}}</text></view>
+            <view class="tm-perf-chip" bindtap="selectPerfType" data-type="serveWinner">发球直接得分<text class="tm-perf-chip-count" wx:if="{{perfCounts.serveWinner > 0}}"> ×{{perfCounts.serveWinner}}</text></view>
+            <view class="tm-perf-chip" bindtap="selectPerfType" data-type="doubleFault">双误<text class="tm-perf-chip-count" wx:if="{{perfCounts.doubleFault > 0}}"> ×{{perfCounts.doubleFault}}</text></view>
+          </view>
+          <view class="tm-setup-label tm-perf-group-gap">接发 / 回合</view>
+          <view class="tm-perf-grid">
+            <view class="tm-perf-chip {{perfSelType === 'returnError' ? 'tm-perf-chip-on' : ''}}" bindtap="selectPerfType" data-type="returnError">接发失误<text class="tm-perf-chip-count" wx:if="{{perfCounts.returnError > 0}}"> ×{{perfCounts.returnError}}</text></view>
+            <view class="tm-perf-chip {{perfSelType === 'unforcedError' ? 'tm-perf-chip-on' : ''}}" bindtap="selectPerfType" data-type="unforcedError">非受迫失误<text class="tm-perf-chip-count" wx:if="{{perfCounts.unforcedError > 0}}"> ×{{perfCounts.unforcedError}}</text></view>
+            <view class="tm-perf-chip {{perfSelType === 'netWinner' ? 'tm-perf-chip-on' : ''}}" bindtap="selectPerfType" data-type="netWinner">网前得分<text class="tm-perf-chip-count" wx:if="{{perfCounts.netWinner > 0}}"> ×{{perfCounts.netWinner}}</text></view>
+            <view class="tm-perf-chip {{perfSelType === 'smashWinner' ? 'tm-perf-chip-on' : ''}}" bindtap="selectPerfType" data-type="smashWinner">高压得分<text class="tm-perf-chip-count" wx:if="{{perfCounts.smashWinner > 0}}"> ×{{perfCounts.smashWinner}}</text></view>
+          </view>
+          <view class="tm-perf-players" wx:if="{{perfSelType}}">
+            <view class="tm-setup-label tm-perf-group-gap">{{perfPlayerQuestion}}</view>
+            <view class="tm-perf-grid">
+              <view class="tm-perf-chip" wx:for="{{perfPlayers}}" wx:key="idx"
+                    bindtap="selectPerfPlayer" data-player="{{item.idx}}">{{item.name}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 比赛规则回显（与对阵设置选择一致） -->
+      <view class="tm-rule-echo">{{ls.ruleMode === 'standard' ? '每局有占先（Deuce/AD）· 先赢6局胜盘（6:6抢七）· 三盘两胜' : '每局无占先 · 先赢4局胜盘 · 一盘定胜'}}</view>
+    </view>
+
+    <!-- 盘分记录（已完盘才显示）-->
+    <view class="tm-set-history-bar" wx:if="{{setScoresDisplay.length > 0}}">
+      <text wx:for="{{setScoresDisplay}}" wx:key="label" wx:for-item="s"
+            class="tm-set-hist-chip {{s.gamesA > s.gamesB ? 'tm-set-hist-a' : ''}}">
+        {{s.label}} {{s.gamesA}}:{{s.gamesB}}<text wx:if="{{s.tiebreak}}" class="tm-set-hist-chip-tb"> 抢七</text>
+      </text>
+    </view>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- 旧格式计分卡（兼容）-->
+    <!-- ═══════════════════════════════════════════ -->
+    <view class="tm-score-card" wx:if="{{isLegacy}}">
       <view class="tm-set-label">第 {{currentSet}} 盘{{tiebreak ? '  ·  抢七' : ''}}</view>
 
-      <!-- 历史盘分 -->
       <view class="tm-set-history" wx:if="{{setScores.length > 0}}">
         <view wx:for="{{setScores}}" wx:key="set" wx:for-item="ss" class="tm-set-hist-item">
           <text class="tm-set-hist-score">{{ss.a}}:{{ss.b}}</text>
@@ -50,9 +189,7 @@
             <view class="tm-btn-plus" bindtap="addA">+</view>
           </view>
         </view>
-
-        <view class="tm-colon">:</view>
-
+        <view class="tm-colon-old">:</view>
         <view class="tm-score-col">
           <view class="tm-team-name">{{teamBLabel}}</view>
           <view class="tm-score-num tm-score-b">{{scoreB}}</view>
@@ -69,21 +206,32 @@
         </view>
         <view class="tm-set-btn {{canNextSet && !tiebreak ? 'tm-set-btn-suggest' : ''}}" bindtap="newSet">下一盘 →</view>
       </view>
+
+      <view class="tm-legacy-hint">旧版比分数据，请新建球局以使用完整计分功能</view>
     </view>
 
-    <!-- Moments Feed -->
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- 球局事件 / 球员 -->
+    <!-- ═══════════════════════════════════════════ -->
     <view class="tm-feed">
-      <view class="tm-feed-hd">
-        <text class="tm-feed-ttl">球局动态</text>
-        <text class="tm-feed-cnt" wx:if="{{moments.length > 0}}">{{moments.length}} 条</text>
+      <view class="tm-feed-tabs">
+        <view class="tm-feed-tab {{feedTab === 'events' ? 'tm-feed-tab-on' : ''}}"
+              bindtap="switchFeedTab" data-tab="events">球局事件<text class="tm-feed-tab-cnt" wx:if="{{moments.length > 0}}">{{moments.length}}</text></view>
+        <view class="tm-feed-tab {{feedTab === 'players' ? 'tm-feed-tab-on' : ''}}"
+              bindtap="switchFeedTab" data-tab="players">球员<text class="tm-feed-tab-cnt" wx:if="{{post.avatarsFull.length > 0}}">{{post.avatarsFull.length}}</text></view>
       </view>
 
+      <!-- 事件列表 -->
+      <block wx:if="{{feedTab === 'events'}}">
       <view class="tm-feed-empty" wx:if="{{moments.length === 0}}">
-        <text class="tm-empty-icon">🎾</text>
-        <text class="tm-empty-tip">记录今天每一个精彩时刻</text>
+        <text class="tm-empty-tip">开局第一分即将记录</text>
       </view>
 
-      <view wx:for="{{moments}}" wx:key="id" wx:for-item="m" class="tm-moment">
+      <view wx:for="{{moments}}" wx:key="id" wx:for-item="m" wx:for-index="idx" class="tm-moment">
+        <!-- 场次拆分：场次号变化时插入分割线 -->
+        <view class="tm-mc-match-divider" wx:if="{{idx === 0 || moments[idx - 1].matchNo !== m.matchNo}}">
+          <text class="tm-mc-match-tag">第{{m.matchNo}}场</text>
+        </view>
         <view class="tm-moment-left">
           <view class="tm-dot {{m.nodeClass}}"></view>
           <view class="tm-timeline-line" wx:if="{{index < moments.length - 1}}"></view>
@@ -92,53 +240,227 @@
           <view class="tm-mc-hd">
             <text class="tm-mc-emoji">{{m.emoji}}</text>
             <text class="tm-mc-author">{{m.author}}</text>
-            <text class="tm-mc-ago">{{m.agoLabel}}</text>
           </view>
           <text class="tm-mc-text" wx:if="{{m.content}}">{{m.content}}</text>
-          <view class="tm-mc-imgs" wx:if="{{m.imageUrls.length > 0}}">
-            <image wx:for="{{m.imageUrls}}" wx:key="*this" wx:for-item="u"
-                   src="{{u}}" mode="aspectFill" class="tm-mc-img"
-                   bindtap="previewImg" data-url="{{u}}" data-urls="{{m.imageUrls}}"/>
+          <view class="tm-mc-lines" wx:if="{{m.line1 || m.line2}}">
+            <text class="tm-mc-line" wx:if="{{m.line1}}">{{m.line1}}</text>
+            <text class="tm-mc-line tm-mc-line-sub" wx:if="{{m.line2}}">{{m.line2}}</text>
           </view>
         </view>
       </view>
+      </block>
+
+      <!-- 球员列表（所有已加入球员，首字符头像） -->
+      <block wx:else>
+        <view class="tm-feed-empty" wx:if="{{feedPlayers.length === 0}}">
+          <text class="tm-empty-tip">还没有球员加入</text>
+        </view>
+        <view wx:for="{{feedPlayers}}" wx:key="index" wx:for-item="p" class="tm-player-row">
+          <view class="tm-player-av-wrap">
+            <view class="tm-player-av" style="background:{{p.color}}">{{p.initial}}</view>
+            <text wx:if="{{p.isCreator}}" class="tm-player-owner-tag">发起</text>
+          </view>
+          <text class="tm-player-name">{{p.name}}</text>
+        </view>
+      </block>
     </view>
 
-    <view class="tm-scroll-end" style="height:{{canControl ? 280 : 60}}rpx"></view>
+    <view class="tm-scroll-end" style="height:{{canControl ? 200 : 60}}rpx"></view>
   </scroll-view>
 
-  <!-- ── Bottom Bar（仅参与者可见）── -->
+  <!-- ── Bottom Bar ── -->
   <view class="tm-bottom" wx:if="{{canControl}}">
-    <view class="tm-action-group">
-      <view class="tm-action" bindtap="choosePhoto">
-        <text class="tm-act-icon">📸</text>
-        <text class="tm-act-txt">照片</text>
-      </view>
-      <view class="tm-action" bindtap="showTextInput">
-        <text class="tm-act-icon">✍️</text>
-        <text class="tm-act-txt">状态</text>
-      </view>
-      <view class="tm-action" bindtap="logScoreEvent">
-        <text class="tm-act-icon">🎾</text>
-        <text class="tm-act-txt">记录比分</text>
-      </view>
-    </view>
-    <view class="tm-end-btn" bindtap="endSession">结束 →</view>
+    <!-- 球局已结束（手动结束球局后）→ 查看球报 -->
+    <block wx:if="{{post.manuallyEnded}}">
+      <view class="tm-end-btn" bindtap="viewReport">查看球报 🏆</view>
+    </block>
+    <!-- 场次结束或进行中：保持 下一场/结束球局（仅创建者与裁判可见） -->
+    <block wx:elif="{{canEdit}}">
+      <view class="tm-next-btn" bindtap="openMatchSetup" data-next="1">下一场</view>
+      <view class="tm-end-btn" bindtap="endSession">结束球局</view>
+    </block>
   </view>
 
-  <!-- 旁观者提示 -->
-  <view class="tm-spectator-hint" wx:if="{{!canControl}}">旁观模式 · 比分实时同步</view>
+  <!-- 未加入球局：旁观提示 + 加入按钮 -->
+  <view class="tm-bottom tm-bottom-join" wx:if="{{!canControl}}">
+    <view class="tm-spectator-hint">旁观模式 · 比分实时同步</view>
+    <view class="tm-join-btn" bindtap="joinPost">加入球局</view>
+  </view>
 
-  <!-- ── Text Input Sheet ── -->
-  <view class="tm-overlay" wx:if="{{showInput}}" bindtap="cancelInput">
-    <view class="tm-sheet" catchtap="noop">
-      <view class="tm-sheet-title">发个状态 ✍️</view>
-      <textarea class="tm-sheet-ta" value="{{inputText}}" bindinput="onInput"
-                placeholder="今晚怎么样？打出好球了吗？" maxlength="120" auto-focus
-                placeholder-style="color:rgba(255,255,255,0.28);font-size:28rpx"/>
-      <view class="tm-sheet-btns">
-        <view class="tm-sheet-cancel" bindtap="cancelInput">取消</view>
-        <view class="tm-sheet-post" bindtap="postText">发布</view>
+  <!-- ── Rules Sheet ── -->
+  <view class="tm-overlay" wx:if="{{showRulesSheet}}" bindtap="closeRules">
+    <view class="tm-rules-sheet" catchtap="noop">
+      <view class="tm-rules-handle"></view>
+      <view class="tm-rules-title">网球计分规则</view>
+      <view class="tm-rules-body">
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">分 (Point)</view>
+          <view class="tm-rules-p">计分序列：<text class="tm-rules-hl">0 → 15 → 30 → 40</text>，从 40 再赢一分即赢得本局。</view>
+          <view class="tm-rules-p">40:40 称为 <text class="tm-rules-hl">Deuce（平分）</text>，需连赢 2 分才能赢局。</view>
+        </view>
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">局 (Game)</view>
+          <view class="tm-rules-p">先赢 4 分且领先 2 分的一方赢得本局。每局结束自动切换发球方。</view>
+        </view>
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">盘 (Set)</view>
+          <view class="tm-rules-p">先赢 6 局且领先 2 局赢得本盘。6:6 时自动进入抢七：先得 7 分且领先 2 分者赢盘。</view>
+        </view>
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">场 (Match)</view>
+          <view class="tm-rules-p">三盘两胜（先赢 2 盘）或五盘三胜（先赢 3 盘）。</view>
+        </view>
+
+        <!-- 球员表现判定说明（合并自判定说明弹窗） -->
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">判定说明 · 发球（自动归属当前发球球员）</view>
+          <view class="tm-rules-p">ACE：发球未被对方触到直接得分，判定发球方得分</view>
+          <view class="tm-rules-p">发球直接得分：发球赢得该分（对方触球但回球出界/下网），判定发球方得分</view>
+          <view class="tm-rules-p">双误：两次发球均失误，判定对方得分</view>
+        </view>
+        <view class="tm-rules-section">
+          <view class="tm-rules-h">判定说明 · 接发 / 回合（需选择得/失分球员）</view>
+          <view class="tm-rules-p">接发失误：接发方失误，判定发球方得分</view>
+          <view class="tm-rules-p">非受迫失误：主动失误，判定对方得分</view>
+          <view class="tm-rules-p">网前得分：网前制胜球，判定该球员队伍得分</view>
+          <view class="tm-rules-p">高压得分：高压制胜球，判定该球员队伍得分</view>
+        </view>
+      </view>
+      <view class="tm-rules-close" bindtap="closeRules">我知道了</view>
+    </view>
+  </view>
+
+  <!-- ── Team Setup Sheet ── -->
+  <view class="tm-overlay" wx:if="{{showTeamSetup}}" catchtap="noop">
+    <view class="tm-setup-sheet" catchtap="noop">
+      <view class="tm-setup-handle"></view>
+      <!-- ⚖️ 裁判权：当前裁判 + 移交 -->
+      <view class="tm-setup-section" wx:if="{{setupJoinersArr.length > 0}}">
+        <view class="tm-setup-label">⚖️ 裁判权</view>
+        <view class="tm-referee-card" wx:if="{{setupReferee}}">
+          <view class="tm-referee-av" style="background:{{setupRefereeColor}}">{{setupRefereeInitial}}</view>
+          <view class="tm-referee-info">
+            <text class="tm-referee-name">{{setupReferee.name}}</text>
+            <text class="tm-referee-sub">负责本场实况计分</text>
+          </view>
+          <view class="tm-referee-transfer" bindtap="toggleRefereePick">
+            {{refereePicking ? '取消' : '移交裁判权 ›'}}
+          </view>
+        </view>
+        <view class="tm-joiner-chips" wx:if="{{refereePicking}}">
+          <view wx:for="{{setupJoinersArr}}" wx:key="name" wx:for-item="p"
+                class="tm-joiner-chip {{setupReferee && setupReferee.name === p.name ? 'tm-joiner-chip-on' : ''}}"
+                bindtap="selectReferee" data-name="{{p.name}}" data-openid="{{p.openid}}">
+            {{p.name}}<text wx:if="{{setupReferee && setupReferee.name === p.name}}"> ⚖️</text>
+          </view>
+        </view>
+        <view class="tm-setup-hint" wx:if="{{refereePicking}}">点击选择要移交的球员，移交后由对方负责本场实况计分</view>
+      </view>
+
+      <view class="tm-setup-section">
+        <view class="tm-setup-label">比赛形式</view>
+        <view class="tm-setup-chips">
+          <view class="tm-setup-chip {{setupFormat === 'singles' ? 'tm-setup-chip-on' : ''}}"
+                bindtap="selectSetupFormat" data-value="singles">1v1 单打</view>
+          <view class="tm-setup-chip {{setupFormat === 'doubles' ? 'tm-setup-chip-on' : ''}}"
+                bindtap="selectSetupFormat" data-value="doubles">2v2 双打</view>
+        </view>
+      </view>
+      <!-- 球场：已设置过（有位置值）则不显示此项 -->
+      <view class="tm-setup-section" wx:if="{{!setupLocation}}">
+        <view class="tm-setup-label">球场</view>
+        <view class="tm-setup-loc tm-setup-loc-empty" bindtap="chooseSetupLocation">
+          <text class="tm-setup-loc-icon">📍</text>
+          <text class="tm-setup-loc-placeholder">点击选择球场</text>
+          <text class="tm-setup-loc-arrow">›</text>
+        </view>
+      </view>
+      <!-- 对阵上场球员：上方对阵槽位 + 下方球员选择 -->
+      <view class="tm-setup-section">
+        <view class="tm-setup-label">对阵上场球员（从上方球员中选择球员进入对阵或直接输入未入场球员进行邀请）</view>
+        <!-- 已加入球局的球员：点击进入对阵，再次点击移回（已分配带 ✓） -->
+        <view class="tm-joiner-chips" wx:if="{{setupJoinersArr.length > 0}}">
+          <view wx:for="{{setupJoinersArr}}" wx:key="name" wx:for-item="p"
+                class="tm-joiner-chip {{p.assigned ? 'tm-joiner-chip-on' : ''}}"
+                bindtap="onAssignJoiner" data-name="{{p.name}}" data-openid="{{p.openid}}">
+            {{p.name}}<text wx:if="{{p.assigned}}" class="tm-joiner-check"> ✓</text>
+          </view>
+        </view>
+        <view class="tm-setup-teams">
+          <view class="tm-setup-team">
+            <view class="tm-setup-team-slots">
+              <view class="tm-slot" wx:for="{{setupSlots}}" wx:key="key" wx:for-item="s" wx:for-index="idx"
+                    wx:if="{{s.team === 'A' && (setupFormat === 'doubles' || s.key === 'A0')}}">
+                <input class="tm-setup-input" value="{{s.name}}" bindinput="onSlotInput" bindfocus="onSlotFocus"
+                       data-sheet="setup" data-team="A" data-idx="{{idx}}"
+                       placeholder="{{s.key === 'A1' ? '球员2' : '球员1'}}" placeholder-style="color:rgba(255,255,255,0.2)"/>
+                <text class="tm-slot-badge" wx:if="{{s.source === 'search'}}">待接受</text>
+                <view class="tm-slot-results" wx:if="{{s.searchOpen}}">
+                  <view class="tm-slot-result" wx:for="{{s.searchResults}}" wx:key="openid" wx:for-item="r"
+                        bindtap="onSlotPick" data-sheet="setup" data-team="A" data-idx="{{idx}}"
+                        data-nickname="{{r.nickname}}" data-openid="{{r.openid}}">{{r.nickname}}</view>
+                  <view class="tm-slot-empty" wx:if="{{s.searchResults.length === 0}}">无匹配球员</view>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view class="tm-setup-vs">VS</view>
+          <view class="tm-setup-team">
+            <view class="tm-setup-team-slots">
+              <view class="tm-slot" wx:for="{{setupSlots}}" wx:key="key" wx:for-item="s" wx:for-index="idx"
+                    wx:if="{{s.team === 'B' && (setupFormat === 'doubles' || s.key === 'B0')}}">
+                <input class="tm-setup-input" value="{{s.name}}" bindinput="onSlotInput" bindfocus="onSlotFocus"
+                       data-sheet="setup" data-team="B" data-idx="{{idx}}"
+                       placeholder="{{s.key === 'B1' ? '球员2' : '球员1'}}" placeholder-style="color:rgba(255,255,255,0.2)"/>
+                <text class="tm-slot-badge" wx:if="{{s.source === 'search'}}">待接受</text>
+                <view class="tm-slot-results" wx:if="{{s.searchOpen}}">
+                  <view class="tm-slot-result" wx:for="{{s.searchResults}}" wx:key="openid" wx:for-item="r"
+                        bindtap="onSlotPick" data-sheet="setup" data-team="B" data-idx="{{idx}}"
+                        data-nickname="{{r.nickname}}" data-openid="{{r.openid}}">{{r.nickname}}</view>
+                  <view class="tm-slot-empty" wx:if="{{s.searchResults.length === 0}}">无匹配球员</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 自动匹配对阵 -->
+        <view class="tm-auto-lineup" bindtap="autoMatchLineup">🔄 自动匹配对阵</view>
+
+      </view>
+
+      <!-- 比赛规则：快速比赛（默认）| 标准比赛 -->
+      <view class="tm-setup-section">
+        <view class="tm-setup-label">比赛规则</view>
+        <view class="tm-setup-chips">
+          <view class="tm-setup-chip {{setupRule === 'quick' ? 'tm-setup-chip-on' : ''}}"
+                bindtap="selectSetupRule" data-value="quick">快速比赛</view>
+          <view class="tm-setup-chip {{setupRule === 'standard' ? 'tm-setup-chip-on' : ''}}"
+                bindtap="selectSetupRule" data-value="standard">标准比赛</view>
+        </view>
+        <view class="tm-rule-desc" wx:if="{{setupRule === 'quick'}}">
+          每局无占先 · 先赢4局胜盘 · 一盘定胜
+        </view>
+        <view class="tm-rule-desc" wx:else>
+          每局有占先（Deuce/AD）· 先赢6局胜盘（6:6抢七）· 三盘两胜
+        </view>
+      </view>
+
+      <!-- 本场发球员：从上方对阵球员中指定 -->
+      <view class="tm-setup-section" wx:if="{{setupServerPlayers.length > 0}}">
+        <view class="tm-setup-label">发球员（点击指定首局发球方）</view>
+        <view class="tm-joiner-chips">
+          <view wx:for="{{setupServerPlayers}}" wx:key="key" wx:for-item="p"
+                class="tm-joiner-chip {{setupServerKey === p.key ? 'tm-joiner-chip-on' : ''}}"
+                bindtap="selectServerPlayer" data-key="{{p.key}}">
+            {{p.name}}<text wx:if="{{setupServerKey === p.key}}"> 🎾</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="tm-setup-btns">
+        <view class="tm-setup-cancel" bindtap="closeTeamSetup">取消</view>
+        <view class="tm-setup-confirm" bindtap="confirmTeamSetup">{{setupNextMatch ? '开始下一场 🎾' : (setupForMatch ? '保存并开始计分 🎾' : '开始计分 🎾')}}</view>
       </view>
     </view>
   </view>

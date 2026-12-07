@@ -1,4 +1,5 @@
 var app = getApp()
+var playerData = require('../../utils/player-data')
 
 var TIPS_BY_TYPE = {
   forehand: ['保持击球后的随挥动作，有助于稳定落点', '注意脚步，提前移动到合适位置', '放松肩膀，用腰腹带动手臂发力'],
@@ -8,24 +9,17 @@ var TIPS_BY_TYPE = {
   free: ['关注自己的击球节奏，保持专注', '每10球做一次休息和评估', '注意击球质量，不只是数量'],
 }
 
-var HIT_RATE_BASE = { forehand: 72, backhand: 68, serve: 62, volley: 74, free: 70 }
-
 function fmt(sec) {
   var m = Math.floor(sec / 60)
   var s = sec % 60
   return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s
 }
 
-function calcHitRate(type, elapsed, swings) {
-  if (swings === 0) return 0
-  var base = HIT_RATE_BASE[type] || 70
-  var warmup = Math.min(8, Math.round(elapsed / 60))
-  return Math.min(95, base - 8 + warmup + Math.round(Math.sin(elapsed / 90) * 3))
-}
-
 Page({
   data: {
     statusBarHeight: 44,
+    navTopPx: 44,
+    navBarHeight: 88,
     trainingType: 'free',
     trainingName: '自由训练',
     elapsed: 0,
@@ -34,13 +28,23 @@ Page({
     targetSec: 1800,
     targetHitRate: 70,
     swingCount: 0,
-    consecutiveHits: 0,
-    hitRate: 0,
-    heartRate: 92,
-    calories: 0,
+    swingCountText: '0',
     aiTip: '',
     isPaused: false,
     isLocked: false,
+    // 关键点
+    keyPoints: [],
+    // 编辑弹窗
+    editSheetOpen: false,
+    editField: '',
+    editFieldName: '',
+    editValue: '',
+    protocol: null,
+    drills: [],
+    drillAttempts: '',
+    drillSuccesses: '',
+    saveError: '',
+    saving: false,
   },
 
   _timer: null,
@@ -48,51 +52,79 @@ Page({
   _tips: [],
 
   onLoad: function(options) {
-    var info = wx.getSystemInfoSync()
+    var info = wx.getWindowInfo()
     var type = options.type || 'free'
     var name = decodeURIComponent(options.name || '自由训练')
     var training = app.globalData.currentTraining || {}
     var config = training.config || {}
     var goals = config.goals || []
-    var targetSec = (goals[2] && goals[2].targetSec) || 1800
+    var plan = training.plan || {}
+    var targetSec = plan.durationMin ? plan.durationMin * 60 : (goals[2] && goals[2].targetSec) || 1800
     var targetHitRate = (goals[1] && goals[1].targetRate) || 70
     var tips = TIPS_BY_TYPE[type] || TIPS_BY_TYPE.free
 
     this._tips = tips
+    this._occurredAt = Date.now()
+    this._sessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+    this._unloaded = false  // 守卫：销毁后 setData 会触发 __subPageFrameEndTime__ of null
+    var menu = wx.getMenuButtonBoundingClientRect()
+    var navTopPx = menu.top
+    var navBarHeight = menu.top + menu.height + 8
+
     this.setData({
       statusBarHeight: info.statusBarHeight || 44,
+      navTopPx: navTopPx,
+      navBarHeight: navBarHeight,
       trainingType: type,
       trainingName: name,
+      protocol: plan.protocol || null,
       targetText: fmt(targetSec),
       targetSec: targetSec,
       targetHitRate: targetHitRate,
       aiTip: tips[0],
+      keyPoints: ['正在生成个性化要点...'],
     })
     this._startTimer()
+    this._loadTips(type, name)
+  },
+
+  /** 已卸载页面安全 setData，避开微信框架访问已销毁 sub-page frame */
+  _safeSetData: function(data) {
+    if (this._unloaded) return
+    if (!this.setData) return
+    try { this.setData(data) } catch (e) { /* page frame 已销毁，忽略 */ }
   },
 
   _startTimer: function() {
     var self = this
     if (this._timer) clearInterval(this._timer)
     this._timer = setInterval(function() {
+      if (self._unloaded) { clearInterval(self._timer); self._timer = null; return }
       if (self.data.isPaused) return
       var e = self.data.elapsed + 1
-      var type = self.data.trainingType
-      var warmSec = Math.min(300, e)
-      var hr = Math.round(92 + warmSec / 10 + Math.sin(e / 30) * 4)
-      var cal = Math.round(e * 0.12)
-      var hitRate = calcHitRate(type, e, self.data.swingCount)
-
       if (e % 300 === 0) {
         self._tipIdx = (self._tipIdx + 1) % self._tips.length
-        self.setData({ aiTip: self._tips[self._tipIdx] })
+        self._safeSetData({ aiTip: self._tips[self._tipIdx] })
       }
 
-      self.setData({ elapsed: e, elapsedText: fmt(e), heartRate: hr, calories: cal, hitRate: hitRate })
+      self._safeSetData({ elapsed: e, elapsedText: fmt(e) })
     }, 1000)
   },
 
+  onHide: function() {
+    // 切后台时停止计时（小程序 onHide 不会触发 onUnload），防止训练时长虚增
+    this._unloaded = true
+    if (this._timer) { clearInterval(this._timer); this._timer = null }
+  },
+
+  onShow: function() {
+    // 回到前台恢复计时
+    this._unloaded = false
+    if (!this._timer) this._startTimer()
+  },
+
   togglePause: function() {
+    if (this._pendingPayload) { wx.showToast({ title: '请先保存本次训练', icon: 'none' }); return }
     this.setData({ isPaused: !this.data.isPaused })
   },
 
@@ -103,10 +135,12 @@ Page({
   },
 
   onUnload: function() {
-    if (this._timer) clearInterval(this._timer)
+    this._unloaded = true
+    if (this._timer) { clearInterval(this._timer); this._timer = null }
   },
 
   endSession: function() {
+    if (this.data.saving) return
     var self = this
     wx.showModal({
       title: '结束训练',
@@ -115,95 +149,163 @@ Page({
       confirmColor: '#B2FF33',
       success: function(res) {
         if (!res.confirm) return
-        if (self._timer) { clearInterval(self._timer); self._timer = null }
         self._saveAndNavigate()
       },
     })
   },
 
-  _saveAndNavigate: function() {
-    var type = this.data.trainingType
-    var name = this.data.trainingName
-    var elapsed = this.data.elapsed
-    var swingCount = this.data.swingCount
-    var hitRate = this.data.hitRate || calcHitRate(type, elapsed, swingCount)
-    var calories = this.data.calories
-    var heartRate = this.data.heartRate
-    var targetSec = this.data.targetSec
-    var training = app.globalData.currentTraining || {}
-    var config = training.config || {}
-    var goals = config.goals || []
-    var swingTarget = (goals[0] && goals[0].targetCount) || 50
-
-    var timePts = Math.min(50, Math.round(elapsed / (targetSec / 50)))
-    var swingPts = Math.min(50, Math.round(swingCount / swingTarget * 50))
-    var score = Math.max(30, timePts + swingPts)
-
-    var reviews = [
-      '今天的' + name + '训练很有收获！命中率达到了' + hitRate + '%，状态不错。建议下次继续保持节奏，加强落点控制。',
-      '本次' + name + '完成度良好。击球数' + swingCount + '次，命中率' + hitRate + '%。下次训练建议加强薄弱区域的覆盖练习。',
-      '训练数据显示你的击球稳定性在提升！坚持每天训练，进步会更明显。下次试着把命中率提高2-3%。',
-    ]
-    var aiReview = reviews[Math.floor(Math.random() * reviews.length)]
-
-    var goalResults = [
-      {
-        icon: (goals[0] && goals[0].icon) || '🎯',
-        name: (goals[0] && goals[0].name) || '挥拍目标',
-        pct: Math.min(100, swingTarget > 0 ? Math.round(swingCount / swingTarget * 100) : 0),
-        achievedText: swingCount + '次',
-        targetText: swingTarget + '次',
-        completed: swingCount >= swingTarget,
-      },
-      {
-        icon: (goals[1] && goals[1].icon) || '📊',
-        name: (goals[1] && goals[1].name) || '命中率目标',
-        pct: Math.min(100, this.data.targetHitRate > 0 ? Math.round(hitRate / this.data.targetHitRate * 100) : 0),
-        achievedText: hitRate + '%',
-        targetText: this.data.targetHitRate + '%',
-        completed: hitRate >= this.data.targetHitRate,
-      },
-      {
-        icon: (goals[2] && goals[2].icon) || '⏰',
-        name: (goals[2] && goals[2].name) || '训练时长',
-        pct: Math.min(100, Math.round(elapsed / targetSec * 100)),
-        achievedText: fmt(elapsed),
-        targetText: fmt(targetSec),
-        completed: elapsed >= targetSec,
-      },
-    ]
-
-    app.globalData.lastTrainingSession = {
-      type: type,
-      name: name,
-      elapsed: elapsed,
-      elapsedText: fmt(elapsed),
-      swingCount: swingCount,
-      hitRate: hitRate,
-      calories: calories,
-      maxHeartRate: Math.round(heartRate * 1.12),
-      avgHeartRate: Math.round(heartRate * 0.92),
-      score: score,
-      goalResults: goalResults,
-      aiReview: aiReview,
-      timestamp: Date.now(),
-    }
-
-    var statsData = { durationSec: elapsed }
-    if (type === 'forehand') statsData.fh = swingCount
-    else if (type === 'backhand') statsData.bh = swingCount
-    else if (type === 'serve') statsData.sv = swingCount
-    else if (type === 'volley') statsData.vl = swingCount
-    else {
-      statsData.fh = Math.round(swingCount * 0.4)
-      statsData.bh = Math.round(swingCount * 0.3)
-      statsData.sv = Math.round(swingCount * 0.2)
-      statsData.vl = swingCount - statsData.fh - statsData.bh - statsData.sv
-    }
-
-    wx.cloud.callFunction({ name: 'saveSwingStats', data: statsData }).catch(function() {})
-    if (typeof app.refreshPlayer === 'function') app.refreshPlayer()
-
-    wx.redirectTo({ url: '/pages/training-summary/training-summary' })
+  onDrillAttempts: function(e) { this.setData({ drillAttempts: e.detail.value }) },
+  onDrillSuccesses: function(e) { this.setData({ drillSuccesses: e.detail.value }) },
+  pickDrillAttempts: function(e) {
+    if (this.data.isLocked || this.data.saving || this._pendingPayload) return
+    var val = String(e.currentTarget.dataset.val || '')
+    var max = Number(val)
+    var curSuc = this.data.drillSuccesses
+    var nextSuc = (curSuc !== '' && Number(curSuc) > max) ? val : curSuc
+    this.setData({ drillAttempts: val, drillSuccesses: nextSuc })
   },
+  stepDrillSuccesses: function(e) {
+    if (this.data.isLocked || this.data.saving || this._pendingPayload) return
+    var delta = Number(e.currentTarget.dataset.delta || 0)
+    var attempts = Number(this.data.drillAttempts)
+    if (!Number.isInteger(attempts) || attempts < 1 || attempts > 20) {
+      attempts = (this.data.protocol && this.data.protocol.attempts) || 20
+      this.setData({ drillAttempts: String(attempts) })
+    }
+    var current = this.data.drillSuccesses === '' ? (delta > 0 ? 0 : attempts) : Number(this.data.drillSuccesses)
+    if (!Number.isFinite(current)) current = 0
+    var next = Math.max(0, Math.min(attempts, Math.round(current) + delta))
+    this.setData({ drillSuccesses: String(next) })
+  },
+  clearDrillDraft: function() {
+    if (this.data.isLocked || this.data.saving) return
+    this.setData({ drillAttempts: '', drillSuccesses: '' })
+  },
+  removeDrill: function(e) {
+    if (this.data.isLocked || this.data.saving || this._pendingPayload) return
+    var idx = Number(e.currentTarget.dataset.index)
+    if (!Number.isInteger(idx) || idx < 0 || idx >= this.data.drills.length) return
+    var rows = this.data.drills.slice()
+    rows.splice(idx, 1)
+    this.setData({ drills: rows })
+  },
+  addDrill: function() {
+    if (!this.data.protocol || this.data.isLocked || this._pendingPayload) return
+    var attempts = Number(this.data.drillAttempts)
+    var successes = Number(this.data.drillSuccesses)
+    if (!this.data.drillAttempts || this.data.drillSuccesses === '' || !Number.isInteger(attempts) || !Number.isInteger(successes) || attempts < 1 || attempts > 20 || successes < 0 || successes > attempts || this.data.drills.length >= 10) {
+      wx.showToast({ title: '请填写1至20次尝试及有效成功数', icon: 'none' }); return
+    }
+    var rows = this.data.drills.concat([{ protocolId: this.data.protocol.id, attempts: attempts, successes: successes }])
+    this.setData({ drills: rows, drillAttempts: '', drillSuccesses: '' })
+  },
+  _saveAndNavigate: async function() {
+    if (this.data.saving) return
+    if (this.data.drillAttempts !== '' || this.data.drillSuccesses !== '') {
+      wx.showToast({ title: '请先保存或清空本组结果', icon: 'none' }); return
+    }
+    var elapsed = this.data.elapsed
+    var count = this._countRecorded ? this.data.swingCount : null
+    var training = app.globalData.currentTraining || {}
+    var session = this._pendingPayload || {
+      sessionId: this._sessionId, trainingType: this.data.trainingType,
+      trainingName: this.data.trainingName, durationSec: elapsed, swingCount: count,
+      occurredAt: this._occurredAt, drills: this.data.drills,
+      recommendationId: training.recommendationId || ''
+    }
+    this.setData({ saving: true, saveError: '', isPaused: true })
+    try {
+      this._pendingPayload = session
+      var saved = await playerData.saveTraining(session, training.ownerId)
+      var review = '本次已记录训练时长。' + (count === null ? '击球数未记录。' : '人工记录击球' + count + '次。')
+      if (session.drills.length) review += '已保存' + session.drills.length + '组质量记录，将用于同协议能力观测。'
+      app.globalData.lastTrainingSession = {
+        name: session.trainingName, type: session.trainingType,
+        elapsed: elapsed, elapsedText: fmt(elapsed), swingCount: count,
+        score: Math.min(100, Math.round(elapsed / this.data.targetSec * 100)),
+        goalResults: [], aiReview: review, timestamp: Date.now(),
+        sessionId: this._sessionId, saved: true, profileStatus: saved.profileStatus,
+        hasSensorData: false, drills: session.drills,
+        dataSource: { elapsed: 'timer', swingCount: count === null ? 'missing' : 'manual' }
+      }
+      if (typeof app.refreshPlayer === 'function') app.refreshPlayer()
+      wx.redirectTo({ url: '/pages/training-summary/training-summary' })
+    } catch (error) {
+      this.setData({ saveError: error.message + '；可再次点击结束重试。若已联网提交失败，记录会保留在本机待同步。' })
+    } finally { this._safeSetData({ saving: false }) }
+  },
+
+  goBack: function() { wx.navigateBack() },
+  goHome: function() { wx.reLaunch({ url: '/pages/profile/profile' }) },
+
+  // ── AI 教练生成个性化关键点 ──
+  _loadTips: async function(type, name) {
+    var self = this
+    if (self._unloaded) return
+    var player = app.globalData.player || {}
+    var focus = app.globalData.currentFocus
+    try {
+      var res = await wx.cloud.callFunction({
+        name: 'getTrainingTips',
+        data: {
+          trainingType: type,
+          trainingName: name,
+          focusSkill: focus ? focus.skillName : '',
+        }
+      })
+      if (self._unloaded) return
+      var tips = (res && res.result && res.result.tips) || []
+      if (tips.length > 0) {
+        self._safeSetData({ keyPoints: tips })
+      } else {
+        self._safeSetData({ keyPoints: ['专注当下击球节奏，保持呼吸平稳', '每完成一组后做简短自我评估'] })
+      }
+    } catch(e) {
+      console.error('[training-session] getTrainingTips failed:', e)
+      if (!self._unloaded) {
+        self._safeSetData({ keyPoints: ['专注当下击球节奏，保持呼吸平稳', '每完成一组后做简短自我评估'] })
+      }
+    }
+  },
+
+  // ── 击球计数：点一下 +1，把采集成本压到接近零 ──
+  bumpCount: function() {
+    if (this.data.isLocked || this.data.saving || this._pendingPayload) return
+    this._countRecorded = true
+    var n = (this.data.swingCount || 0) + 1
+    this.setData({ swingCount: n, swingCountText: String(n) })
+    wx.vibrateShort({ type: 'light', fail: function() {} })
+  },
+
+  // ── 手动修正 ──
+  editStat: function(e) {
+    if (this._pendingPayload || this.data.saving || this.data.isLocked) return
+    var field = e.currentTarget.dataset.field
+    var NAMES = { swingCount: '击球数' }
+    this.setData({
+      editSheetOpen: true,
+      editField: field,
+      editFieldName: NAMES[field] || '',
+      editValue: String(this.data[field] || ''),
+    })
+  },
+  closeEditSheet: function() {
+    this.setData({ editSheetOpen: false })
+  },
+  onEditInput: function(e) {
+    this.setData({ editValue: e.detail.value })
+  },
+  confirmEdit: function() {
+    if (this._pendingPayload || this.data.saving) return
+    this._countRecorded = true
+    var field = this.data.editField
+    var val = Number(this.data.editValue)
+    if (!Number.isInteger(val) || val < 0 || val > 10000) { wx.showToast({ title: '请输入0至10000的整数', icon: 'none' }); return }
+    var update = {}
+    update[field] = val
+    update[field + 'Text'] = String(val)
+    this.setData(Object.assign(update, { editSheetOpen: false }))
+  },
+
+  noop: function() {},
 })

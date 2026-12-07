@@ -23,6 +23,9 @@
           <view wx:if="{{hasProfile}}" class="greeting-hi">Hi, {{nickname}}<image class="greeting-edit-icon" bindtap="goEdit" src="/images/icons/edit.svg"/></view>
           <view wx:else class="greeting-hi greeting-guest">登录后记录你的成长</view>
         </view>
+        <view wx:if="{{hasProfile}}" class="greeting-gear-btn" hover-class="action-pressed" bindtap="goGear">
+          <text class="greeting-gear-txt">装备</text>
+        </view>
       </view>
 
       <!-- 运动轨迹（旋转容器，右上→左下） -->
@@ -45,21 +48,21 @@
     <!-- 数据统计行 -->
     <view class="home-stats-row">
       <view class="home-stat">
-        <view class="home-stat-val">{{hasProfile ? (player.ntrpLevel || (levelInfo ? levelInfo.range : '--')) : '--'}}</view>
+        <view class="home-stat-val">{{hasProfile ? (player.ntrpLevel || '未自评') : '--'}}</view>
         <view class="home-stat-tags">
-          <text class="stat-ntrp-tag">NTRP等级</text>
+          <text class="stat-ntrp-tag">NTRP自评</text>
           <text class="stat-style-tag" wx:if="{{styleLabel}}">{{styleLabel}}</text>
         </view>
       </view>
       <view class="stat-sep"></view>
       <view class="home-stat">
-        <view class="home-stat-val">{{hasProfile ? totalHoursNum : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">h</text></view>
-        <view class="home-stat-lbl">累计训练</view>
+        <view class="home-stat-val">{{dynamicProfile ? dynamicProfile.activity.trainingMinutes28d : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">分</text></view>
+        <view class="home-stat-lbl">近28天训练</view>
       </view>
       <view class="stat-sep"></view>
       <view class="home-stat">
-        <view class="home-stat-val">{{hasProfile ? streak : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">天</text></view>
-        <view class="home-stat-lbl">连续打球</view>
+        <view class="home-stat-val">{{dynamicProfile ? dynamicProfile.activity.activeDays28d : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">天</text></view>
+        <view class="home-stat-lbl">近28天活跃日</view>
       </view>
     </view>
 
@@ -73,88 +76,33 @@
       </view>
     </view>
 
-    <!-- 我的成长进度 -->
-    <view wx:if="{{hasProfile}}" class="home-card growth-card">
-      <!-- 标题行 -->
-      <view class="growth-hd">
-        <view class="growth-title-row">
-          <text class="growth-title">成长进度</text>
-          <text class="growth-info-icon">ⓘ</text>
-        </view>
+    <view wx:if="{{hasProfile}}" class="home-card evidence-card">
+      <view class="growth-title">动态运动档案</view>
+      <text class="evidence-status">{{profileStatusText}}</text>
+      <view wx:if="{{dynamicProfile}}" class="evidence-summary">
+        <text>近28天 · {{dynamicProfile.activity.trainingSessions28d}}次训练 · {{dynamicProfile.activity.trainingMinutes28d}}分钟</text>
+        <text>完成单打 {{dynamicProfile.activity.singles28d}}场 · 双打 {{dynamicProfile.activity.doubles28d}}场 · 提前结束 {{dynamicProfile.activity.interruptedMatches28d}}场</text>
       </view>
-      <text class="growth-sub">你离下一个等级还有多远？</text>
-
-      <!-- NTRP 等级 + 进度条 -->
-      <view class="growth-level-row">
-        <view class="growth-level-left">
-          <text class="growth-ntrp-label">NTRP</text>
-          <text class="growth-ntrp-val">{{player.ntrpLevel || '2.5'}}</text>
-        </view>
-        <view class="growth-progress-wrap">
-          <view class="growth-progress-bar">
-            <view class="growth-progress-fill {{suggestUpgrade ? 'growth-fill-max' : ''}}" style="width:{{ntrpProgress}}%"></view>
-          </view>
-          <view class="growth-progress-labels">
-            <text class="growth-pct">{{ntrpProgressDisplay}}</text>
-            <text class="growth-remain" wx:if="{{!suggestUpgrade}}">距离{{nextNTRP || '下一级'}}还有{{remainToUpgrade}}%</text>
-            <text class="growth-remain growth-upgrade-hint" wx:if="{{suggestUpgrade}}">🎉 建议升级到 NTRP {{nextNTRP || '下一级'}}</text>
-          </view>
-        </view>
+      <view wx:for="{{capabilityRows}}" wx:key="key" class="evidence-row">
+        <text>{{item.name}}</text><text>{{item.detail}}</text>
       </view>
-
-      <!-- 升级提示卡 -->
-      <view wx:if="{{suggestUpgrade}}" class="growth-upgrade-card" bindtap="goEdit">
-        <view class="upgrade-card-inner">
-          <text class="upgrade-card-icon">🎉</text>
-          <text class="upgrade-card-title">你已达到 NTRP {{nextNTRP || '下一级'}} 的水平！</text>
-          <text class="upgrade-card-sub">前往设置页确认升级</text>
-          <view class="upgrade-card-btn">确认升级 →</view>
-        </view>
-      </view>
-
-      <!-- 空态：数据积累中 -->
-      <view wx:if="{{!growthHasData}}" class="growth-empty">
-        <text class="growth-empty-icon">📈</text>
-        <text class="growth-empty-title">数据积累中</text>
-        <text class="growth-empty-sub">完成 3 次训练后解锁成长曲线（当前 {{growthSnapshotCount}}/3）</text>
-      </view>
-
-      <!-- 折线图 canvas -->
-      <canvas wx:if="{{growthHasData}}" id="growthChart" type="2d" class="growth-canvas"
-        bindtouchstart="onGrowthTouchStart"
-        bindtouchmove="onGrowthTouchMove"
-        bindtouchend="onGrowthTouchEnd"
-      ></canvas>
-
-      <!-- 图例 -->
-      <view wx:if="{{growthHasData}}" class="growth-legend-row">
-        <view class="growth-legend-line"></view>
-        <view class="growth-legend-dot"></view>
-        <text class="growth-legend-txt">成长进度</text>
-      </view>
+      <text class="evidence-status">训练投入、专项观测和NTRP自评分开展示。{{dynamicProfile.historyScope}}</text>
+      <text wx:if="{{pendingSyncText}}" class="evidence-status">{{pendingSyncText}}</text>
     </view>
 
     <!-- 三栏行：重点提升 + 开始训练 + AI教练 -->
     <view wx:if="{{hasProfile}}" class="action-row">
 
       <!-- 当前重点提升 -->
-      <view class="action-col afc-col" hover-class="action-pressed" bindtap="goSkillFocus">
+      <view class="action-col afc-col" hover-class="action-pressed" bindtap="goEvidenceTraining">
         <view class="afc-hd">
           <text class="afc-icon">⊙</text>
           <text class="afc-title">当前重点提升</text>
         </view>
-        <view wx:if="{{currentFocus}}" class="afc-body">
+        <view class="afc-body">
           <view class="afc-content">
-            <text class="afc-skill-name">{{currentFocus.skillName}}</text>
-            <view class="afc-badge"><text class="afc-badge-txt">进行中</text></view>
-            <text class="afc-desc">{{currentFocus.description}}</text>
-          </view>
-          <view class="afc-arc-wrap">
-            <canvas id="focusArc" type="2d" class="afc-arc-canvas"></canvas>
-            <view class="afc-arc-center">
-              <text class="afc-arc-pct">{{currentFocus.pct}}%</text>
-              <text class="afc-arc-lab">掌握度</text>
-            </view>
+            <text class="afc-skill-name">{{dynamicPlan ? dynamicPlan.title : '读取档案后生成建议'}}</text>
+            <text class="afc-desc">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
           </view>
         </view>
         <view class="afc-arrow">→</view>
@@ -175,6 +123,31 @@
         <view class="cta-coach-arrow">→</view>
       </view>
 
+    </view>
+
+    <!-- 实战比赛一级入口（已登录） -->
+    <view wx:if="{{hasProfile}}" class="match-entry-row">
+      <view class="match-entry-btn match-entry-primary" hover-class="action-pressed" bindtap="goQuickMatch">
+        <text class="match-entry-icon">⚡</text>
+        <view class="match-entry-body">
+          <text class="match-entry-title">立即比赛</text>
+          <text class="match-entry-sub">实况计分</text>
+        </view>
+      </view>
+      <view class="match-entry-btn match-entry-secondary" hover-class="action-pressed" bindtap="openQuickRecord">
+        <text class="match-entry-icon">📝</text>
+        <view class="match-entry-body">
+          <text class="match-entry-title">补录比分</text>
+          <text class="match-entry-sub">赛后速记</text>
+        </view>
+      </view>
+      <view class="match-entry-btn match-entry-secondary" hover-class="action-pressed" bindtap="goMatches">
+        <text class="match-entry-icon">🎾</text>
+        <view class="match-entry-body">
+          <text class="match-entry-title">球局训练</text>
+          <text class="match-entry-sub">预约与专项</text>
+        </view>
+      </view>
     </view>
 
     <!-- CTA 入口行（未登录） -->
@@ -242,7 +215,7 @@
       </view>
 
       <!-- 一周日历 -->
-      <view class="weekly-grid">
+      <view class="weekly-grid" bindtap="goTrainingRecords">
         <view wx:for="{{weeklyDays}}" wx:key="date" wx:for-item="day" class="wd-col">
           <text class="wd-name {{day.isToday ? 'wd-today' : ''}}">{{day.dayName}}</text>
           <view class="wd-circle {{day.hasGame ? 'wd-on' : 'wd-off'}}">
@@ -250,29 +223,6 @@
           </view>
           <text class="wd-dur {{day.hasGame ? 'wd-dur-on' : ''}}">{{day.durationText || '—'}}</text>
         </view>
-      </view>
-
-      <!-- 分割线 -->
-      <view class="record-divider"></view>
-
-      <!-- 挥拍摘要 -->
-      <view wx:if="{{swingStats.sessions > 0}}" class="swing-summary-row">
-        <view class="swing-summary-item">
-          <view class="swing-summary-val">{{swingTotal}}</view>
-          <view class="swing-summary-lbl">累计挥拍</view>
-        </view>
-        <view class="swing-summary-item">
-          <view class="swing-summary-val">{{swingStats.sessions}}</view>
-          <view class="swing-summary-lbl">训练次数</view>
-        </view>
-        <view class="swing-last-block" wx:if="{{swingStats.lastSession}}">
-          <view class="swing-last-date">最近 {{swingStats.lastSession.dateText}}</view>
-          <view class="swing-last-detail">正手{{swingStats.lastSession.fh}} · 反手{{swingStats.lastSession.bh}} · 发球{{swingStats.lastSession.sv}}</view>
-        </view>
-      </view>
-      <view wx:else class="swing-empty">
-        <text class="swing-empty-icon">⌚</text>
-        <text class="swing-empty-txt">完成训练后可上报手表挥拍数据</text>
       </view>
     </view>
 
@@ -326,64 +276,66 @@
   </view>
 </view>
 
-<!-- ══ 日期 Day Sheet ══ -->
-<view class="sheet-overlay" wx:if="{{showDaySheet}}" bindtap="closeDaySheet">
-  <view class="bottom-sheet" catchtap="noop">
+<!-- ══ 赛后补录比分 Sheet ══ -->
+<view class="sheet-overlay" wx:if="{{quickRecordOpen}}" bindtap="closeQuickRecord">
+  <view class="bottom-sheet qr-sheet" catchtap="noop">
     <view class="sheet-handle"></view>
-    <view class="sheet-title">{{daySheetDate}}</view>
-    <view wx:if="{{daySheetGames.length === 0}}" class="sheet-empty">暂无球局记录</view>
-    <view wx:for="{{daySheetGames}}" wx:key="_id" wx:for-item="g" class="sheet-game-item"
-          bindtap="goDetailFromTimeline" data-id="{{g._id}}">
-      <view class="sgi-left">
-        <view class="sgi-dot" style="background:{{g.levelInfo ? g.levelInfo.color : '#2BB673'}}"></view>
+    <view class="sheet-title qr-title">赛后补录比分</view>
+
+    <view class="qr-format-row">
+      <view class="qr-format-btn {{qrFormat === 'singles' ? 'qr-format-on' : ''}}" bindtap="setQrFormat" data-format="singles">单打 1v1</view>
+      <view class="qr-format-btn {{qrFormat === 'doubles' ? 'qr-format-on' : ''}}" bindtap="setQrFormat" data-format="doubles">双打 2v2</view>
+    </view>
+
+    <view class="qr-score-box">
+      <view class="qr-side">
+        <text class="qr-side-lbl">我方局数</text>
+        <view class="qr-stepper">
+          <view class="qr-step-btn" bindtap="stepQrScore" data-side="A" data-delta="-1">−</view>
+          <text class="qr-score-num">{{qrScoreA}}</text>
+          <view class="qr-step-btn" bindtap="stepQrScore" data-side="A" data-delta="1">+</view>
+        </view>
       </view>
-      <view class="sgi-content">
-        <view class="sgi-location">{{g.location}}</view>
-        <view class="sgi-meta">{{g.time}} · {{g.partners}}</view>
+      <text class="qr-colon">:</text>
+      <view class="qr-side">
+        <text class="qr-side-lbl">对方局数</text>
+        <view class="qr-stepper">
+          <view class="qr-step-btn" bindtap="stepQrScore" data-side="B" data-delta="-1">−</view>
+          <text class="qr-score-num">{{qrScoreB}}</text>
+          <view class="qr-step-btn" bindtap="stepQrScore" data-side="B" data-delta="1">+</view>
+        </view>
       </view>
-      <view class="sgi-arrow">›</view>
+    </view>
+
+    <view class="qr-field">
+      <text class="qr-field-lbl">对手昵称（选填）</text>
+      <input class="qr-input" placeholder="默认：对手" value="{{qrOpponent}}" bindinput="onQrOpponentInput" maxlength="20" />
+    </view>
+    <view class="qr-field" wx:if="{{qrFormat === 'doubles'}}">
+      <text class="qr-field-lbl">我方搭档（选填）</text>
+      <input class="qr-input" placeholder="默认：搭档" value="{{qrPartner}}" bindinput="onQrPartnerInput" maxlength="20" />
+    </view>
+    <view class="qr-field">
+      <text class="qr-field-lbl">球场名称（选填）</text>
+      <input class="qr-input" placeholder="默认：赛后补录" value="{{qrLocation}}" bindinput="onQrLocationInput" maxlength="30" />
+    </view>
+
+    <text class="qr-hint">仅保存本场比分结果到动态档案，不虚构逐分技术统计。</text>
+    <view class="qr-actions">
+      <view class="qr-cancel-btn" bindtap="closeQuickRecord">取消</view>
+      <view class="qr-submit-btn {{qrSubmitting ? 'qr-submitting' : ''}}" bindtap="submitQuickRecord">{{qrSubmitting ? '保存中…' : '保存比分'}}</view>
     </view>
   </view>
 </view>
 
-
-<!-- ══ 成长事件弹窗 ══ -->
-<view class="growth-popup-mask" wx:if="{{growthEventPopup}}" bindtap="closeGrowthEventPopup">
-  <view class="growth-popup" catchtap="noop">
-    <view class="growth-popup-hd">
-      <text class="growth-popup-date">{{growthEventPopup.dateStr}}</text>
-      <text class="growth-popup-close" bindtap="closeGrowthEventPopup"><image src="/images/icons/close.svg" class="icon-close-s"/></text>
-    </view>
-    <view class="growth-popup-icon-row">
-      <text class="growth-popup-icon">📈</text>
-      <text class="growth-popup-label">{{growthEventPopup.label}}</text>
-    </view>
-    <text class="growth-popup-detail">{{growthEventPopup.detail}}</text>
-    <view class="growth-popup-score-row">
-      <text class="growth-popup-score-key">AI 评分</text>
-      <view class="growth-popup-score-val">
-        <text class="growth-popup-old">{{growthEventPopup.scoreBefore}}</text>
-        <text class="growth-popup-arrow"> → </text>
-        <text class="growth-popup-new">{{growthEventPopup.scoreAfter}}</text>
-      </view>
-    </view>
-    <view class="growth-popup-close-btn" bindtap="closeGrowthEventPopup">
-      <text>知道了</text>
-    </view>
-  </view>
-</view>
-
-<!-- ══ 留言 Sheet ══ -->
-<view class="sheet-overlay" wx:if="{{noteSheetOpen}}" bindtap="closeNoteSheet">
-  <view class="bottom-sheet" catchtap="noop">
-    <view class="sheet-handle"></view>
-    <view class="sheet-title">给 {{activeNotePartner}} 留言</view>
-    <textarea class="note-textarea" placeholder="写下你们的专属备注..." value="{{noteInput}}"
-              bindinput="onNoteInput" maxlength="50" focus="{{noteSheetOpen}}" />
-    <text class="note-char-count">{{noteInput.length}}/50</text>
-    <view class="note-actions">
-      <view class="note-clear" bindtap="clearNote">清除</view>
-      <view class="note-submit" bindtap="submitNote">保存</view>
-    </view>
+<!-- ══ 隐私授权弹窗：「复制链接」调用剪贴板隐私接口前必须先获得用户同意 ══ -->
+<view class="privacy-mask" wx:if="{{showPrivacy}}">
+  <view class="privacy-box">
+    <text class="privacy-title">需要剪贴板权限</text>
+    <text class="privacy-desc">复制教练助手链接需要写入你的剪贴板，仅用于粘贴到浏览器打开，不会读取或上传其他内容。</text>
+    <button id="profile-privacy-agree-btn" class="privacy-agree"
+            open-type="agreePrivacyAuthorization"
+            bindagreeprivacyauthorization="onAgreePrivacy">同意并复制</button>
+    <button class="privacy-deny" bindtap="onDenyPrivacy">不同意</button>
   </view>
 </view>

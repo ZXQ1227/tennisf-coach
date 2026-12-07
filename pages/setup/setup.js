@@ -3,7 +3,7 @@ var app = getApp()
 var NTRP_OPTIONS = [
   { value: '1.5', label: '1.5', desc: '正在学习将球稳定打入场内' },
   { value: '2.0', label: '2.0', desc: '击球不稳定，正建立基础动作' },
-  { value: '2.5', label: '2.5', desc: '能与同水平者维持中速对拍' },
+  { value: '2.5', label: '2.5', desc: '能与同水平者维持较慢节奏对拍' },
   { value: '3.0', label: '3.0', desc: '中速球基本稳定，方向控制欠一致' },
   { value: '3.5', label: '3.5', desc: '方向控制改善，正形成打法风格' },
   { value: '4.0', label: '4.0', desc: '正反手稳定有深度，能主动构建得分' },
@@ -28,7 +28,7 @@ Page({
     tempAvatarUrl: '',
     avatarUrl: '',
     nickname: '',
-    ntrpLevel: '2.5',
+    ntrpLevel: '',
     ntrpOptions: NTRP_OPTIONS,
     // Step 2
     rallyCount: '',
@@ -61,23 +61,44 @@ Page({
     }
     var isEdit = options.mode === 'edit'
     this.setData({ isEdit: isEdit })
-    // 无论新建还是编辑，均从 globalData 预填（新建时 login 已写入 nickname+avatarUrl）
-    var player = app.globalData.player
-    if (player) {
-      this.setData({
-        avatarUrl: player.avatarUrl || '',
-        nickname: player.nickname || '',
-        ntrpLevel: player.ntrpLevel || '2.5',
-        rallyCount: player.rallyCount || '',
-        serveAbility: player.serveAbility || '',
-        strengths: player.strengths || [],
-        weaknesses: player.weaknesses || [],
-        goals: player.goals || [],
-        fitnessLevel: player.fitnessLevel || '',
-        injuries: player.injuries || [],
-        hasInjury: (player.injuries || []).length > 0
+
+    if (isEdit) {
+      // 编辑模式：从云端拉最新数据，避免缓存缺字段
+      // 加载失败时禁止进入编辑并返回——防止用旧缓存/默认值覆盖云端完整档案（含成长数据）
+      wx.cloud.callFunction({ name: 'getPlayer' }).then(function(res) {
+        var p = (res && res.result && res.result.player) || null
+        if (!p || !(p.nickname || p.ntrpLevel)) {
+          wx.showToast({ title: '档案加载失败，请重试', icon: 'none' })
+          setTimeout(function() { wx.navigateBack() }, 1200)
+          return
+        }
+        app.globalData.player = p
+        wx.setStorageSync('playerProfile', p)
+        self._prefillForm(p)
+      }).catch(function() {
+        wx.showToast({ title: '档案加载失败，请重试', icon: 'none' })
+        setTimeout(function() { wx.navigateBack() }, 1200)
       })
+    } else {
+      this._prefillForm(app.globalData.player || {})
     }
+  },
+
+  _prefillForm: function(player) {
+    // 增量原则：编辑模式不注入默认 NTRP 等级，避免把未填写值覆盖成 2.5
+    this.setData({
+      avatarUrl: player.avatarUrl || '',
+      nickname: player.nickname || '',
+      ntrpLevel: player.ntrpLevel || '',
+      rallyCount: player.rallyCount || '',
+      serveAbility: player.serveAbility || '',
+      strengths: player.strengths || [],
+      weaknesses: player.weaknesses || [],
+      goals: player.goals || [],
+      fitnessLevel: player.fitnessLevel || '',
+      injuries: player.injuries || [],
+      hasInjury: (player.injuries || []).length > 0
+    })
   },
 
   // ── Step navigation ──
@@ -207,7 +228,7 @@ Page({
         } catch(e) {}
       }
 
-      await wx.cloud.callFunction({
+      var saveResponse = await wx.cloud.callFunction({
         name: 'savePlayer',
         data: {
           nickname: nickname,
@@ -223,6 +244,7 @@ Page({
         }
       })
 
+      if (!saveResponse.result || !saveResponse.result.success) throw new Error(saveResponse.result && saveResponse.result.error || '档案保存失败')
       var player = Object.assign({}, existingPlayer, {
         nickname: nickname,
         avatarUrl: avatarUrl,

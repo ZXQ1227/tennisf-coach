@@ -408,3 +408,10 @@
 .identity-name {
   font-size: 32rpx; font-weight: 600; color: #1A1A1A;
 }
+
+/* 单页表单：底部通栏发布按钮 */
+.post-submit-full {
+  flex: none;
+  width: 100%;
+  margin: 8rpx 0 40rpx;
+}

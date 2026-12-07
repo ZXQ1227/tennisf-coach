@@ -1,20 +1,12 @@
-<view class="session-page" style="padding-top:{{statusBarHeight}}px">
+<scroll-view class="session-page" scroll-y>
 
-  <!-- 状态条 -->
-  <view class="status-bar">
-    <view class="status-item">
-      <view class="gps-dot"></view>
-      <text class="status-txt">GPS 信号强</text>
-    </view>
-    <view class="status-item">
-      <text class="status-hr-icon">❤️</text>
-      <text class="status-hr">{{heartRate}} 次/分</text>
-    </view>
-    <view class="status-item">
-      <text class="status-cal-icon">🔥</text>
-      <text class="status-cal">{{calories}} kcal</text>
-    </view>
+  <!-- 顶部导航 -->
+  <view class="page-nav" style="top:{{navTopPx}}px">
+    <view class="page-nav-back" bindtap="goBack"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
+    <text class="page-nav-title">训练中</text>
+    <view class="page-nav-home" bindtap="goHome"><image src="/images/icons/home.svg" class="icon-home-s"/></view>
   </view>
+  <view style="height:{{navBarHeight}}px"></view>
 
   <!-- 计时器 -->
   <view class="timer-section">
@@ -25,6 +17,58 @@
     <text class="timer-target">目标 {{targetText}}</text>
   </view>
 
+  <!-- 击球计数：练的时候顺手点，不靠事后回忆。
+       心率/卡路里等指标此前只有占位没有采集，已移除，避免展示无数据源的假指标。 -->
+  <view class="counter-section">
+    <view class="counter-btn" bindtap="bumpCount" hover-class="counter-btn-active">
+      <text class="counter-num">{{swingCountText}}</text>
+      <text class="counter-unit">次击球</text>
+    </view>
+    <view class="counter-meta">
+      <text class="counter-hint">练的时候点一下记一次</text>
+      <text class="counter-fix" bindtap="editStat" data-field="swingCount">手动修正</text>
+    </view>
+  </view>
+
+  <view class="keypoints-section drill-card" wx:if="{{protocol}}">
+    <view class="drill-hd">
+      <text class="keypoints-title drill-title">{{protocol.name}}</text>
+      <text class="drill-count-tag" wx:if="{{drills.length > 0}}">已记 {{drills.length}} 组</text>
+    </view>
+    <text class="keypoint-text drill-cond">{{protocol.condition}}</text>
+
+    <view class="drill-row">
+      <text class="drill-lbl">本组球数</text>
+      <view class="drill-chips">
+        <view class="drill-chip {{drillAttempts === '10' ? 'drill-chip-on' : ''}}" bindtap="pickDrillAttempts" data-val="10">10球</view>
+        <view class="drill-chip {{drillAttempts === '15' ? 'drill-chip-on' : ''}}" bindtap="pickDrillAttempts" data-val="15">15球</view>
+        <view class="drill-chip {{drillAttempts === '20' ? 'drill-chip-on' : ''}}" bindtap="pickDrillAttempts" data-val="20">20球</view>
+      </view>
+    </view>
+
+    <view class="drill-inputs">
+      <input class="drill-input" type="number" placeholder="尝试(1-20)" value="{{drillAttempts}}" bindinput="onDrillAttempts" />
+      <text class="drill-slash">/</text>
+      <view class="drill-stepper">
+        <view class="drill-step-btn" bindtap="stepDrillSuccesses" data-delta="-1">−</view>
+        <input class="drill-input drill-input-suc" type="number" placeholder="成功(可0)" value="{{drillSuccesses}}" bindinput="onDrillSuccesses" />
+        <view class="drill-step-btn" bindtap="stepDrillSuccesses" data-delta="1">+</view>
+      </view>
+    </view>
+
+    <view class="drill-actions">
+      <view class="drill-clear-btn" wx:if="{{drillAttempts !== '' || drillSuccesses !== ''}}" bindtap="clearDrillDraft">清空</view>
+      <button class="drill-save-btn" bindtap="addDrill" disabled="{{isLocked || saving}}">保存本组</button>
+    </view>
+
+    <view class="drill-list" wx:if="{{drills.length > 0}}">
+      <view wx:for="{{drills}}" wx:key="index" class="drill-item">
+        <text class="keypoint-text">第{{index + 1}}组：{{item.successes}} / {{item.attempts}}</text>
+        <text class="drill-remove" bindtap="removeDrill" data-index="{{index}}">撤销</text>
+      </view>
+    </view>
+  </view>
+  <view class="keypoints-section" wx:if="{{saveError || saving}}"><text class="keypoint-text">{{saving ? '正在保存训练…' : saveError}}</text></view>
   <!-- 网球选手视觉区 -->
   <view class="player-zone">
     <view class="player-glow-outer"></view>
@@ -33,67 +77,54 @@
     <view class="beam b2"></view>
     <view class="beam b3"></view>
     <view class="player-center">
-      <text class="player-emoji">🎾</text>
+      <image src="/images/tennis-ball.svg" class="player-ball"/>
       <text class="player-name">{{trainingName}}</text>
     </view>
   </view>
 
-  <!-- 统计 Swiper -->
-  <swiper class="stats-swiper" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.25)"
-          indicator-active-color="#B2FF33" circular="{{false}}">
-    <!-- 页1：数据统计 -->
-    <swiper-item>
-      <view class="stats-cards">
-        <view class="stat-card">
-          <text class="stat-card-lbl">击球数</text>
-          <text class="stat-card-val">{{swingCount}}</text>
-          <text class="stat-card-unit">次</text>
-        </view>
-        <view class="stat-card stat-card-mid">
-          <text class="stat-card-lbl">命中率</text>
-          <text class="stat-card-val">{{hitRate}}%</text>
-          <text class="stat-card-unit">目标 {{targetHitRate}}%</text>
-        </view>
-        <view class="stat-card">
-          <text class="stat-card-lbl">连续击球</text>
-          <text class="stat-card-val">{{consecutiveHits}}</text>
-          <text class="stat-card-unit">次</text>
-        </view>
-      </view>
-    </swiper-item>
-    <!-- 页2：教练提示 -->
-    <swiper-item>
-      <view class="ai-card">
-        <view class="ai-card-avatar">
-          <text class="ai-avatar-emoji">🎾</text>
-        </view>
-        <view class="ai-card-body">
-          <text class="ai-card-label">教练提示</text>
-          <text class="ai-card-tip">{{aiTip}}</text>
-        </view>
-      </view>
-    </swiper-item>
-  </swiper>
+  <!-- 关键点（个性化梳理） -->
+  <view class="keypoints-section">
+    <text class="keypoints-title">本场关键点</text>
+    <view wx:for="{{keyPoints}}" wx:key="index" class="keypoint-item">
+      <text class="keypoint-num">{{index + 1}}</text>
+      <text class="keypoint-text">{{item}}</text>
+    </view>
+  </view>
 
+  <view style="height:140rpx"></view>
+</scroll-view>
+
+<!-- 编辑弹窗 -->
+<view class="sheet-overlay" wx:if="{{editSheetOpen}}" bindtap="closeEditSheet">
+  <view class="edit-sheet" catchtap="noop">
+    <text class="edit-sheet-title">编辑{{editFieldName}}</text>
+    <input class="edit-input" type="number" value="{{editValue}}" bindinput="onEditInput" focus="{{true}}" />
+    <view class="edit-actions">
+      <view class="edit-cancel" bindtap="closeEditSheet">取消</view>
+      <view class="edit-confirm" bindtap="confirmEdit">确认</view>
+    </view>
+  </view>
 </view>
 
 <!-- 底部操作栏（固定）-->
 <view class="session-bottom" style="padding-bottom:calc(32rpx + env(safe-area-inset-bottom))">
   <view class="bottom-action">
     <view class="action-circle action-lock" bindtap="toggleLock">
-      <text class="action-circle-icon">{{isLocked ? '🔓' : '🔒'}}</text>
+      <image wx:if="{{isLocked}}" src="/images/icons/unlock.svg" class="action-icon-lock"/>
+      <image wx:else src="/images/icons/lock.svg" class="action-icon-lock"/>
     </view>
     <text class="action-label">锁屏</text>
   </view>
   <view class="bottom-action">
     <view class="action-circle action-pause {{isPaused ? 'action-resume' : ''}}" bindtap="togglePause">
-      <text class="action-circle-icon-lg">{{isPaused ? '▶' : '⏸'}}</text>
+      <image wx:if="{{isPaused}}" src="/images/icons/play.svg" class="action-icon-ctrl"/>
+      <image wx:else src="/images/icons/pause.svg" class="action-icon-ctrl"/>
     </view>
     <text class="action-label">{{isPaused ? '继续' : '暂停'}}</text>
   </view>
   <view class="bottom-action">
     <view class="action-circle action-stop" bindtap="endSession">
-      <text class="action-circle-icon">■</text>
+      <text class="action-circle-icon"><image src="/images/icons/stop.svg" class="action-icon"/></text>
     </view>
     <text class="action-label">结束训练</text>
   </view>

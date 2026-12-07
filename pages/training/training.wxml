@@ -2,7 +2,7 @@
 
   <!-- 顶部导航 -->
   <view class="training-nav" style="padding-top:{{statusBarHeight + 12}}px">
-    <view class="nav-back" bindtap="goBack">‹</view>
+    <view class="nav-back" bindtap="goBack">←</view>
     <text class="nav-title">训练</text>
     <view class="nav-placeholder"></view>
   </view>
@@ -19,7 +19,7 @@
       <text class="plan-meta-sep">·</text>
       <text class="plan-meta-item">{{planDifficulty}}</text>
       <text class="plan-meta-sep">·</text>
-      <text class="plan-meta-item">🔥 {{planCalories}}千卡</text>
+      <text class="plan-meta-item">按实际完成记录</text>
     </view>
     <view class="plan-start-btn" bindtap="startFreeTraining">
       <text class="plan-start-icon">▶</text>
@@ -32,77 +32,60 @@
     <text class="no-profile-txt">完善球员档案，获取专属训练推荐 →</text>
   </view>
 
-  <!-- 技术训练 -->
-  <view class="section-hd">
-    <text class="section-title">技术训练</text>
-    <text class="section-more" bindtap="startFreeTraining">查看全部 ›</text>
-  </view>
   <view class="skill-grid">
     <view wx:for="{{skillItems}}" wx:key="key" wx:for-item="item"
           class="skill-card {{item.isPriority ? 'skill-card-priority' : ''}} {{item.isStrength ? 'skill-card-strength' : ''}}"
           hover-class="skill-card-pressed" hover-stay-time="80"
           bindtap="startSkillTraining" data-key="{{item.key}}">
-      <view wx:if="{{item.isPriority}}" class="skill-priority-tag">重点</view>
-      <view wx:elif="{{item.isStrength}}" class="skill-strength-tag">优势</view>
-      <text class="skill-card-icon">{{item.icon}}</text>
+      <view wx:if="{{item.isPriority}}" class="skill-priority-tag">自报重点</view>
+      <view wx:elif="{{item.isStrength}}" class="skill-strength-tag">自报优势</view>
       <text class="skill-card-name">{{item.name}}</text>
-      <text class="skill-card-count">{{item.count > 0 ? item.count + '次训练' : '未训练'}}</text>
+      <text class="skill-card-count">进入专项训练</text>
     </view>
   </view>
 
 
-  <!-- 实战训练入口 -->
+  <!-- 实战训练 -->
   <view class="section-hd" style="margin-top:48rpx">
-    <text class="section-title">实战训练（组局比赛）</text>
-    <text class="section-more" bindtap="goSquare">查看更多 ›</text>
+    <text class="section-title">实战训练</text>
   </view>
 
-  <view class="match-entry-card" bindtap="goMyMatches">
-    <view class="match-entry-icon-wrap" style="background:rgba(43,182,115,0.15)">
-      <text class="match-entry-icon">👥</text>
+  <!-- 实战训练操作按钮：始终保持在球局卡片上方 -->
+  <view class="match-actions-row">
+    <view class="match-btn match-btn-quick" hover-class="match-btn-pressed" hover-stay-time="80" bindtap="goQuickMatch">
+      <text class="match-btn-icon">⚡</text>
+      <text class="match-btn-txt">立即比赛</text>
     </view>
-    <view class="match-entry-info">
-      <text class="match-entry-title">我的球局</text>
-      <text class="match-entry-sub">查看和管理我的球局</text>
+    <view class="match-btn match-btn-schedule" hover-class="match-btn-pressed" hover-stay-time="80" bindtap="goCreateSession">
+      <text class="match-btn-icon">📅</text>
+      <text class="match-btn-txt">预约球局</text>
     </view>
-    <text class="match-entry-arrow">›</text>
   </view>
 
-  <view class="match-entry-card" bindtap="goFindMatches">
-    <view class="match-entry-icon-wrap" style="background:rgba(166,255,51,0.1)">
-      <text class="match-entry-icon">🔍</text>
-    </view>
-    <view class="match-entry-info">
-      <text class="match-entry-title">发现球局</text>
-      <text class="match-entry-sub">匹配附近球友，加入球局</text>
-    </view>
-    <text class="match-entry-arrow">›</text>
-  </view>
-
-  <!-- 训练数据 -->
-  <view class="training-stats-card" wx:if="{{weeklyCount > 0 || swingTotal > 0}}">
-    <view class="training-stats-hd">
-      <text class="training-stats-title">训练数据</text>
-      <text class="training-stats-period">本周</text>
-    </view>
-    <view class="training-stats-grid">
-      <view class="training-stat-box">
-        <view class="training-stat-val">{{totalHours}}<text class="training-stat-unit">h</text></view>
-        <view class="training-stat-lbl">训练时长</view>
+  <!-- 待开始 / 进行中球局 -->
+  <view wx:if="{{mySessions.length > 0}}">
+    <view wx:for="{{mySessions}}" wx:key="_id" wx:for-item="s"
+          class="{{s.cardClass}}" hover-class="card-pressed" hover-stay-time="80"
+          bindtap="goSessionDetail" data-id="{{s._id}}">
+      <view class="card-status-row">
+        <view class="status-pill" style="background:{{s.gameStatus.bg}};color:{{s.gameStatus.color}}">
+          <view class="{{s.statusDotClass}}" style="background:{{s.gameStatus.color}}"></view>
+          {{s.gameStatus.label}}
+        </view>
+        <text wx:if="{{s.gameStatus.code === 'in-progress' && s.matchLabel}}" class="card-match-badge">{{s.matchLabel}}</text>
+        <view class="{{s.timeLabelClass}}">{{s.timeLabel}}</view>
       </view>
-      <view class="training-stat-box">
-        <view class="training-stat-val">{{weeklyCount}}</view>
-        <view class="training-stat-lbl">训练次数</view>
+      <!-- 球局位置 + 距离 -->
+      <view class="card-location">
+        {{s.location}}<text class="card-distance" wx:if="{{s.distanceText}}"> · {{s.distanceText}}</text>
       </view>
-      <view class="training-stat-box">
-        <view class="training-stat-val">{{swingTotal}}</view>
-        <view class="training-stat-lbl">挥拍次数</view>
-      </view>
-    </view>
-    <view class="training-week-dots">
-      <view wx:for="{{weeklyDays}}" wx:key="date" wx:for-item="day" class="week-dot-col">
-        <text class="week-dot-name">{{day.dayName}}</text>
-        <view class="week-dot {{day.hasGame ? 'week-dot-on' : 'week-dot-off'}}"></view>
+      <view class="card-bottom">
+        <view class="spots-wrap">
+          <text class="spots-sub">已加入 {{s.joined}} 人</text>
+        </view>
+        <view wx:if="{{s.gameStatus.code === 'starting-soon'}}" class="cta-btn cta-soon">快开始 🔥</view>
+        <view wx:elif="{{s.gameStatus.code === 'in-progress'}}" class="cta-btn cta-recruiting">进入 🎾</view>
+        <view wx:else class="cta-btn cta-recruiting">查看 ›</view>
       </view>
     </view>
   </view>

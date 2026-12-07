@@ -1,6 +1,4 @@
 {
-  "navigationBarBackgroundColor": "#0A1A10",
-  "navigationBarTitleText": "训练总结",
-  "navigationBarTextStyle": "white",
-  "backgroundColor": "#0A1A10"
+  "navigationStyle": "custom",
+  "backgroundColor": "#121C17"
 }

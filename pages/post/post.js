@@ -1,11 +1,5 @@
 const db = wx.cloud.database()
 
-const LEVEL_HINTS = {
-  beginner: '2.0-2.5 · 刚开始打，以拉球为主',
-  intermediate: '3.0-3.5 · 有一定基础，可以对打',
-  advanced: '4.0+ · 比赛级别，认真对打'
-}
-
 var SLOT_COLORS = ['#2BB673', '#4ECDC4', '#F7B731', '#A29BFE', '#FF6B6B']
 function slotColor(name) {
   if (!name) return '#CCCCCC'
@@ -14,7 +8,6 @@ function slotColor(name) {
 
 Page({
   data: {
-    step: 1,
     nickname: '',
     location: '',
     locationName: '',
@@ -24,39 +17,13 @@ Page({
     date: '',
     time: '',
     need: 4,
-    needOptions: [
-      { value: 2, selected: false }, { value: 3, selected: false },
-      { value: 4, selected: true }, { value: 5, selected: false },
-      { value: 6, selected: false }
-    ],
+    // 固定默认值（表单不再展示，提交时写入避免下游缺字段）
     estimatedDuration: 120,
-    durationOptions: [
-      { label: '1小时', value: 60, selected: false },
-      { label: '1.5小时', value: 90, selected: false },
-      { label: '2小时', value: 120, selected: true },
-      { label: '3小时', value: 180, selected: false }
-    ],
     level: 'intermediate',
-    levelHint: LEVEL_HINTS.intermediate,
     courtType: 'hard',
-    courtTypeOptions: [
-      { label: '硬地', value: 'hard', selected: true },
-      { label: '红土', value: 'clay', selected: false },
-      { label: '草地', value: 'grass', selected: false }
-    ],
     indoor: false,
     matchType: 'doubles',
-    matchTypeOptions: [
-      { label: '单打', value: 'singles', selected: false },
-      { label: '双打', value: 'doubles', selected: true },
-      { label: '随意', value: 'any', selected: false }
-    ],
     fee: 'free',
-    feeOptions: [
-      { label: '免费', value: 'free', selected: true },
-      { label: 'AA制', value: 'split', selected: false },
-      { label: '固定收费', value: 'fixed', selected: false }
-    ],
     contactInfo: '',
     note: '',
     dateMin: '',
@@ -78,13 +45,12 @@ Page({
     this.todayStr = todayStr
     if (options && options.note) this.setData({ note: decodeURIComponent(options.note) })
     if (options && options.autoTennisMode) this._autoTennisMode = true
+    // 预填对阵形式（单打/双打）；提交时按人数自动判定
     if (options && options.matchType) {
       var mt = options.matchType
       this.setData({
         matchType: mt,
-        matchTypeOptions: this.data.matchTypeOptions.map(function(o) {
-          return Object.assign({}, o, { selected: o.value === mt })
-        })
+        need: mt === 'singles' ? 2 : 4
       })
     }
     var player = getApp().globalData.player
@@ -115,12 +81,13 @@ Page({
   },
 
   onDenyPrivacy: function() {
+    var app = getApp()
+    if (app.globalData._privacyResolve) app.globalData._privacyResolve = null
     this.setData({ showPrivacy: false })
     wx.showToast({ title: '需要授权才能选择球场', icon: 'none' })
   },
 
   onShow: function() {
-    this.setData({ step: 1 })
     var update = {}
     var player = getApp().globalData.player
     update.nickname = (player && player.nickname) || wx.getStorageSync('nickname') || ''
@@ -142,18 +109,6 @@ Page({
     const t = new Date()
     return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')
   },
-
-
-  nextStep: function() {
-    const step = this.data.step
-    if (step === 1 && (!this.data.nickname.trim() || !this.data.locationName.trim() || !this.data.date || !this.data.time)) {
-      wx.showToast({ title: '请填写完整信息', icon: 'none' })
-      return
-    }
-    this.setData({ step: step + 1 })
-  },
-
-  prevStep: function() { this.setData({ step: this.data.step - 1 }) },
 
   onContactInput: function(e) { this.setData({ contactInfo: e.detail.value }) },
 
@@ -200,66 +155,6 @@ Page({
   },
 
   onTimeChange: function(e) { this.setData({ time: e.detail.value }) },
-
-  selectNeed: function(e) {
-    const val = e.currentTarget.dataset.value
-    this.setData({
-      need: val,
-      needOptions: this.data.needOptions.map(function(o) { return { value: o.value, selected: o.value === val } })
-    })
-    this._rebuildSlots()
-  },
-
-  selectDuration: function(e) {
-    const val = e.currentTarget.dataset.value
-    this.setData({
-      estimatedDuration: val,
-      durationOptions: this.data.durationOptions.map(function(o) {
-        return { label: o.label, value: o.value, selected: o.value === val }
-      })
-    })
-  },
-
-  selectLevel: function(e) {
-    const val = e.currentTarget.dataset.value
-    this.setData({ level: val, levelHint: LEVEL_HINTS[val] })
-  },
-
-  selectCourtType: function(e) {
-    const val = e.currentTarget.dataset.value
-    this.setData({
-      courtType: val,
-      courtTypeOptions: this.data.courtTypeOptions.map(function(o) {
-        return { label: o.label, value: o.value, selected: o.value === val }
-      })
-    })
-  },
-
-  setIndoor: function(e) { this.setData({ indoor: e.currentTarget.dataset.value === 'true' }) },
-
-  selectMatchType: function(e) {
-    const val = e.currentTarget.dataset.value
-    var defaultNeed = val === 'singles' ? 2 : val === 'doubles' ? 4 : this.data.need
-    this.setData({
-      matchType: val,
-      need: defaultNeed,
-      needOptions: [2, 3, 4, 5, 6].map(function(v) { return { value: v, selected: v === defaultNeed } }),
-      matchTypeOptions: this.data.matchTypeOptions.map(function(o) {
-        return { label: o.label, value: o.value, selected: o.value === val }
-      })
-    })
-    this._rebuildSlots()
-  },
-
-  selectFee: function(e) {
-    const val = e.currentTarget.dataset.value
-    this.setData({
-      fee: val,
-      feeOptions: this.data.feeOptions.map(function(o) {
-        return { label: o.label, value: o.value, selected: o.value === val }
-      })
-    })
-  },
 
   // ── 坑位管理 ──
 
@@ -360,6 +255,11 @@ Page({
     const data = this.data
     if (data.submitting) return
     if (!getApp().hasProfile()) { getApp().requireProfile(null); return }
+    // 单页表单校验
+    if (!data.locationName.trim() || !data.date || !data.time) {
+      wx.showToast({ title: '请选择球场和时间', icon: 'none' })
+      return
+    }
 
     this.setData({ submitting: true })
     try {
@@ -382,6 +282,9 @@ Page({
       var slots = data.slots.slice()
       if (slots.length > 0) slots[0] = { slotIndex: 0, status: 'CONFIRMED', nickname: nickname, avatarColor: slotColor(nickname) }
 
+      // 对阵形式按人数自动判定：2人 → 单打，其余 → 双打
+      var matchType = data.need === 2 ? 'singles' : 'doubles'
+
       var addRes = await db.collection('posts').add({
         data: {
           nickname: nickname,
@@ -397,7 +300,7 @@ Page({
           level: data.level,
           courtType: data.courtType,
           indoor: data.indoor,
-          matchType: data.matchType,
+          matchType: matchType,
           fee: data.fee,
           contactInfo: data.contactInfo,
           note: data.note,
@@ -425,7 +328,8 @@ Page({
         }
       })
 
-      wx.setStorageSync('nickname', data.nickname)
+      // 写最终生效的昵称（而非输入框值），保持 nickname 键与实际提交一致
+      wx.setStorageSync('nickname', nickname)
       getApp().globalData.activityStale = true
       if (this._autoTennisMode && addRes && addRes._id) {
         wx.showToast({ title: '开赛 🎾', icon: 'none' })

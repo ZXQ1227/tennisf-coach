@@ -22,10 +22,10 @@
 
       <view class="header-inner">
         <!-- 头像 -->
-        <image wx:if="{{player && player.avatarUrl}}" src="{{player.avatarUrl}}"
+        <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}"
                class="header-avatar-img" mode="aspectFill" />
         <view wx:else class="header-avatar" style="background:{{avatarColor}}">
-          {{nickname ? nickname.slice(-1) : '?'}}
+          {{nicknameInitial}}
         </view>
 
         <!-- 昵称 -->
@@ -82,7 +82,23 @@
 
     </view>
 
-    <!-- 2b. 为什么适合一起打 -->
+    <!-- 2b. 球员档案（雷达图 + 球技说明）-->
+    <view class="card pp-profile-card" wx:if="{{techScores && !notFound}}">
+      <view class="pp-profile-card-hd">
+        <text class="pp-profile-card-title">自报档案参考</text>
+      </view>
+      <view class="pp-profile-card-body">
+        <canvas id="pp-radar" type="2d" class="pp-radar-canvas {{radarImgSrc ? 'pp-radar-offscreen' : ''}}"></canvas>
+        <image wx:if="{{radarImgSrc}}" src="{{radarImgSrc}}" class="pp-radar-canvas" mode="aspectFill" />
+        <view class="pp-profile-insight">
+          <text class="pp-insight-line">{{insightLine1}}</text>
+          <text class="pp-insight-line">{{insightLine2}}</text>
+          <text class="pp-insight-line pp-insight-dim">历史画像仅作参考，未经专项测评</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2c. 为什么适合一起打 -->
     <view class="card compat-card" wx:if="{{!notFound}}">
       <view class="card-hd">
         <text class="card-ttl">适合一起打，因为</text>

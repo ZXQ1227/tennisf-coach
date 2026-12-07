@@ -1,20 +1,26 @@
 <scroll-view class="summary-page" scroll-y>
 
+  <!-- 顶部导航 -->
+  <view class="page-nav" style="top:{{navTopPx}}px">
+    <view class="page-nav-back" bindtap="goBack"><image src="/images/icons/arrow-left.svg" class="icon-arrow-l"/></view>
+    <text class="page-nav-title">训练总结</text>
+    <view class="page-nav-home" bindtap="goHome"><image src="/images/icons/home.svg" class="icon-home-s"/></view>
+  </view>
+  <view style="height:{{navBarHeight}}px"></view>
+
   <!-- 评分头部 -->
   <view class="score-header">
     <view class="score-hex-wrap">
       <view class="score-hex">
-        <text class="score-num">{{score}}</text>
+        <text class="score-num">{{score}}%</text>
       </view>
       <view class="score-ring"></view>
     </view>
     <text class="score-title">{{scoreTitle}}</text>
-    <text class="score-sub">完成 {{trainingName}}</text>
-    <view class="improve-badge" wx:if="{{improvement > 0}}">
-      <text class="improve-text">⬆ 进步明显 比上次提升 {{improvement}}%</text>
-    </view>
+    <text class="score-sub">完成 {{trainingName}} · 时长完成度</text>
   </view>
 
+  <view class="ai-review-card"><text class="ai-review-text">{{saveStatusText}}</text></view>
   <!-- 四项数据 -->
   <view class="stat-row">
     <view class="stat-item">
@@ -23,23 +29,13 @@
     </view>
     <view class="stat-divider"></view>
     <view class="stat-item">
-      <text class="stat-val">{{swingCount}}</text>
+      <text class="stat-val">{{swingCountText}}</text>
       <text class="stat-lbl">击球数</text>
-    </view>
-    <view class="stat-divider"></view>
-    <view class="stat-item">
-      <text class="stat-val">{{hitRate}}%</text>
-      <text class="stat-lbl">命中率</text>
-    </view>
-    <view class="stat-divider"></view>
-    <view class="stat-item">
-      <text class="stat-val">{{calories}}</text>
-      <text class="stat-lbl">消耗(kcal)</text>
     </view>
   </view>
 
   <!-- 心率图 -->
-  <view class="section">
+  <view class="section" wx:if="{{hasSensorData}}">
     <view class="section-hd">
       <text class="section-title">心率记录</text>
       <view class="hr-badges">
@@ -101,5 +97,17 @@
   </view>
   <view class="bottom-fill-btn" bindtap="trainAgain">
     <text>再来一练</text>
+  </view>
+</view>
+
+<!-- ══ 隐私授权弹窗：「复制链接」调用剪贴板隐私接口前必须先获得用户同意 ══ -->
+<view class="privacy-mask" wx:if="{{showPrivacy}}">
+  <view class="privacy-box">
+    <text class="privacy-title">需要剪贴板权限</text>
+    <text class="privacy-desc">复制教练助手链接需要写入你的剪贴板，仅用于粘贴到浏览器打开，不会读取或上传其他内容。</text>
+    <button id="summary-privacy-agree-btn" class="privacy-agree"
+            open-type="agreePrivacyAuthorization"
+            bindagreeprivacyauthorization="onAgreePrivacy">同意并复制</button>
+    <button class="privacy-deny" bindtap="onDenyPrivacy">不同意</button>
   </view>
 </view>

@@ -29,7 +29,7 @@
     <view class="step-hd">
       <view class="step-emoji">{{isEdit ? '👤' : '🎯'}}</view>
       <view class="step-title">{{isEdit ? '关于你' : '你的水平'}}</view>
-      <view class="step-sub">{{isEdit ? '更新你的球员信息' : '选择最接近你的 NTRP 等级'}}</view>
+      <view class="step-sub">{{isEdit ? '更新你的球员信息' : '选择最接近你的 NTRP 自评水平'}}</view>
     </view>
 
     <!-- 头像（仅编辑模式） -->

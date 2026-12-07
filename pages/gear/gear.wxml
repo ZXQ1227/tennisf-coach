@@ -1,5 +1,17 @@
 <view class="page">
 
+  <!-- 隐私授权弹窗：「复制授权码」调用剪贴板隐私接口前必须先获得用户同意 -->
+  <view wx:if="{{showPrivacy}}" class="privacy-mask">
+    <view class="privacy-box">
+      <text class="privacy-title">需要剪贴板权限</text>
+      <text class="privacy-desc">复制授权码需要写入你的剪贴板，仅用于把授权码粘贴到 TennisF 同步 App，不会读取或上传其他内容。</text>
+      <button id="gear-privacy-agree-btn" class="privacy-agree"
+              open-type="agreePrivacyAuthorization"
+              bindagreeprivacyauthorization="onAgreePrivacy">同意并复制</button>
+      <button class="privacy-deny" bindtap="onDenyPrivacy">不同意</button>
+    </view>
+  </view>
+
   <!-- ── Loading ── -->
   <view class="loading-wrap" wx:if="{{loading}}">
     <view class="loading-ring"></view>
@@ -124,6 +136,19 @@
       <view class="add-btn" bindtap="onAddDevice">
         <text class="add-btn-icon">+</text>
         <text class="add-btn-txt">绑定设备</text>
+      </view>
+      <view class="sync-health-btn" bindtap="onPrepareHealthSync">
+        <text class="sync-health-title">{{syncPreparing ? '准备中...' : '授权健康数据同步'}}</text>
+        <text class="sync-health-sub">Apple Health / Android Health Connect</text>
+      </view>
+      <view class="sync-token-panel" wx:if="{{syncToken}}">
+        <text class="sync-token-label">授权码（有效至 {{syncTokenExpiresText}}）</text>
+        <text class="sync-token-value" user-select="{{true}}" selectable="{{true}}">{{syncToken}}</text>
+        <text class="sync-token-hint">长按上方授权码可手动复制</text>
+        <view class="sync-token-copy {{copied ? 'sync-token-copy-ok' : ''}}" bindtap="onCopySyncToken">{{copied ? '已复制 ✓' : '复制授权码'}}</view>
+      </view>
+      <view class="health-sync-status" wx:if="{{healthConnection}}">
+        <text>最近同步：{{healthConnection.lastWorkoutAt || '未记录'}}</text>
       </view>
     </view>
 

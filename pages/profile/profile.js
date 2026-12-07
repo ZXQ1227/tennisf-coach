@@ -1,8 +1,17 @@
 var app = getApp()
+var playerData = require('../../utils/player-data')
 var db = wx.cloud.database()
 
 // ── 今日推荐计划逻辑 (与 training.js 共用同一套映射) ──────────
 var _WEAKNESS_PLAN = {
+  '正手不稳': { title: '正手稳定性训练', sub: '提升正手击球节奏与落点控制' },
+  '反手偏弱': { title: '反手稳定性训练', sub: '提升反手击球的稳定性和控制力' },
+  '发球不稳': { title: '发球专项训练', sub: '提升发球稳定性与落点控制' },
+  '二发太短': { title: '二发深度训练', sub: '提升二发落点深度与旋转' },
+  '网前不自信': { title: '网前截击训练', sub: '提升网前判断力与接触点控制' },
+  '步伐跟不上': { title: '步伐专项训练', sub: '提升移位速度与重心控制能力' },
+  '方向控制差': { title: '落点控制训练', sub: '提升击球方向与目标控制' },
+  '心理紧张': { title: '比赛专注训练', sub: '建立发球前与关键分的固定流程' },
   '双反':    { title: '双手反手稳定性训练', sub: '强化反手握拍与跟进击球节奏' },
   '单反':    { title: '单手反手技术训练',   sub: '提升单反引拍时机与发力链' },
   '反手':    { title: '反手稳定性训练',     sub: '提升反手击球的稳定性和控制力' },
@@ -19,6 +28,14 @@ var _WEAKNESS_PLAN = {
   '高压球':  { title: '高压球专项训练',     sub: '强化头顶球判断与发力节奏' },
 }
 var _GOAL_PLAN = {
+  '稳定对拍': { title: '底线稳定性训练', sub: '强化底线对拉节奏与容错率' },
+  '提升发球威胁': { title: '发球专项训练', sub: '提升发球速度与落点精准度' },
+  '加强正手': { title: '正手稳定性训练', sub: '提升正手击球节奏与落点控制' },
+  '改善反手': { title: '反手稳定性训练', sub: '提升反手击球的稳定性和控制力' },
+  '提升步伐': { title: '步伐灵活性训练', sub: '提升移步速度与重心稳定性' },
+  '学会上旋': { title: '上旋球技术训练', sub: '掌握正确的拉球动作与旋转发力' },
+  '建立网前攻击': { title: '上网攻击性训练', sub: '练习上网时机选择与截击手感' },
+  '提升比赛胜率': { title: '比赛策略训练', sub: '复盘关键分并建立可执行战术' },
   '稳定对拉': { title: '底线稳定性训练',  sub: '强化底线对拉节奏与容错率' },
   '发球提升': { title: '发球专项训练',    sub: '提升发球速度与落点精准度' },
   '上网截击': { title: '上网攻击性训练',  sub: '练习上网时机选择与截击手感' },
@@ -29,7 +46,7 @@ var _LEVEL_META = {
   '1.5': { label: '入门', duration: 20 }, '2.0': { label: '初级', duration: 25 },
   '2.5': { label: '初中级', duration: 30 }, '3.0': { label: '中级', duration: 35 },
   '3.5': { label: '中高级', duration: 40 }, '4.0': { label: '进阶', duration: 50 },
-  '4.5': { label: '高级', duration: 60 },
+  '4.5': { label: '高级', duration: 60 }, '5.0': { label: '竞技', duration: 70 },
 }
 
 // NTRP 等级对应的综合评分区间（用于计算成长进度）
@@ -40,11 +57,11 @@ var _NTRP_SCORE_RANGE = {
   '3.0': { min: 45, max: 58 },
   '3.5': { min: 58, max: 72 },
   '4.0': { min: 72, max: 85 },
-  '4.5': { min: 85, max: 99 },
+  '4.5': { min: 85, max: 92 }, '5.0': { min: 92, max: 99 },
 }
 
 // NTRP 等级顺序（用于确定下一级）
-var _NTRP_ORDER = ['1.5', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5']
+var _NTRP_ORDER = ['1.5', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5', '5.0']
 
 var LEVEL_MAP = {
   beginner: { label: '新手', range: '2.0-2.5', color: '#4ECDC4' },
@@ -60,6 +77,11 @@ var STYLE_LABEL = {
 Page({
   data: {
     player: null,
+    dynamicProfile: null,
+    dynamicPlan: null,
+    capabilityRows: [],
+    profileStatusText: '',
+    pendingSyncText: '',
     hasProfile: false,
     nickname: '',
     avatarUrl: '',
@@ -80,7 +102,6 @@ Page({
     growthMilestones: [],
     growthViewStart: 13,
     growthHasData: false,
-    growthSnapshotCount: 0,
     currentFocus: null,
     growthEventPopup: null,
     totalGames: 0,
@@ -110,6 +131,14 @@ Page({
     invites: [],
     inviteCount: 0,
     showInviteSheet: false,
+    quickRecordOpen: false,
+    qrFormat: 'singles',
+    qrScoreA: 6,
+    qrScoreB: 4,
+    qrOpponent: '',
+    qrPartner: '',
+    qrLocation: '',
+    qrSubmitting: false,
     swingStats: { fhTotal: 0, bhTotal: 0, svTotal: 0, vlTotal: 0, sessions: 0, lastSession: null },
     swingChartData: { series: [], labels: ['周日','周一','周二','周三','周四','周五','周六'], todayIdx: 0, maxVal: 100, hasData: false },
     statusBarHeight: 0,
@@ -118,14 +147,35 @@ Page({
     todayDateText: '',
     todayPlan: { title: '基础稳定性训练', sub: '全面提升击球基础', badge: '今日推荐', difficulty: '中级', duration: 30, calories: 240 },
     todaySessionInfo: null,
+    copied: false,
+    showPrivacy: false,
   },
 
   onLoad: function() {
-    var sysInfo = wx.getSystemInfoSync()
+    this._profileDisposed = false
+    var sysInfo = wx.getWindowInfo()
     this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 })
+    // 「复制链接」会调用剪贴板隐私接口，本页必须挂载隐私弹窗回调，
+    // 否则未授权时调用会一直 pending（无 success 也无 fail）→ 点了没反应
+    app.bindPrivacyPopup(this)
+    var self = this
+    this._networkHandler = function(status) {
+      if (status.isConnected && self._visible && self.data.hasProfile) self.refreshDynamicProfile()
+    }
+    wx.onNetworkStatusChange(this._networkHandler)
+  },
+
+  // ── 隐私授权弹窗 ──
+  onAgreePrivacy: function() {
+    app.resolvePrivacy(this, 'profile-privacy-agree-btn')
+  },
+
+  onDenyPrivacy: function() {
+    app.rejectPrivacy(this, '未授权剪贴板，无法自动复制')
   },
 
   onShow: function() {
+    this._visible = true
     var player = app.globalData.player
     var hasProfile = !!(player && player.nickname)
     var nickname = hasProfile ? player.nickname : ''
@@ -162,6 +212,7 @@ Page({
     }
     var now = Date.now()
     var stale = !this._lastLoadTs || (now - this._lastLoadTs) > 5000 || app.globalData.activityStale
+    if (hasProfile) this.refreshDynamicProfile()
     if (stale) {
       this._lastLoadTs = now
       if (hasProfile) {
@@ -173,6 +224,45 @@ Page({
     }
   },
 
+  loadDynamicProfile: async function() {
+    if (this._profileDisposed) return
+    this.setData({ profileStatusText: '正在同步动态档案…' })
+    try {
+      var result = await playerData.request('recommend', { options: {} })
+      if (this._profileDisposed) return
+      var labels = { serve: '发球', forehand: '正手', backhand: '反手', return: '接发', volley: '网前', footwork: '步伐', highball: '高压球' }
+      var rows = Object.keys(result.profile.capabilities).map(function(key) {
+        var capability = result.profile.capabilities[key]
+        var metric = capability.metrics[0]
+        return { key: key, name: labels[key] || key, detail: metric ? '同协议 ' + metric.numerator + '/' + metric.denominator + ' · ' + metric.sessions + '次' + (metric.freshness === 'stale' ? ' · 建议复测' : '') : '待建立质量记录' }
+      })
+      this.setData({ dynamicProfile: result.profile, dynamicPlan: result.plan, capabilityRows: rows, profileStatusText: '已按最新运动记录更新；技术等级保持自评' })
+    } catch (error) { if (!this._profileDisposed) this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [] }) }
+  },
+  /** Use a fresh profile identity to skip empty queues; refresh again after syncing actual drafts. */
+  refreshDynamicProfile: function() {
+    if (this._profileRefresh) return this._profileRefresh
+    var self = this
+    this._profileRefresh = (async function() {
+      await self.loadDynamicProfile()
+      if (self._profileDisposed || !self.data.dynamicProfile) return
+      var synced = 0
+      var syncError = ''
+      try { synced = await playerData.retryPending(self.data.dynamicProfile.playerId) }
+      catch (error) { syncError = '有训练尚未同步：' + error.message + '；联网或返回首页时会自动重试' }
+      if (self._profileDisposed) return
+      if (synced) await self.loadDynamicProfile()
+      if (self._profileDisposed) return
+      self.setData({ pendingSyncText: syncError })
+      if (synced) self.loadActivity()
+    })().finally(function() { self._profileRefresh = null })
+    return this._profileRefresh
+  },
+  onHide: function() { this._visible = false },
+  goEvidenceTraining: function() {
+    wx.navigateTo({ url: '/pages/training-prep/training-prep?type=free&name=' + encodeURIComponent('档案推荐训练') })
+  },
+
   goLogin: function() { wx.navigateTo({ url: '/pages/login/login' }) },
   goEdit: function() {
     if (!this.data.hasProfile) { wx.navigateTo({ url: '/pages/login/login' }); return }
@@ -182,6 +272,189 @@ Page({
     wx.navigateTo({ url: '/pages/training/training' })
   },
   goMatches: function() { wx.navigateTo({ url: '/pages/training/training' }) },
+  goGear: function() {
+    if (!this.data.hasProfile) { wx.navigateTo({ url: '/pages/login/login' }); return }
+    wx.navigateTo({ url: '/pages/gear/gear' })
+  },
+  goQuickMatch: async function() {
+    if (!app.requireAuth()) return
+    var player = app.globalData.player || {}
+    var nickname = player.nickname || wx.getStorageSync('nickname') || '球友'
+
+    wx.showLoading({ title: '创建比赛中...' })
+    try {
+      var now = new Date()
+      var pad = function(n) { return String(n).padStart(2, '0') }
+      var dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+      var timeStr = pad(now.getHours()) + ':' + pad(now.getMinutes())
+
+      var openidRes = await wx.cloud.callFunction({ name: 'getOpenId' }).catch(function() { return null })
+      var openid = (openidRes && openidRes.result && openidRes.result.openid) || ''
+
+      var addRes = await db.collection('posts').add({
+        data: {
+          nickname: nickname,
+          creatorNickname: nickname,
+          location: '快速比赛',
+          date: dateStr,
+          time: timeStr,
+          gameTimestamp: now.getTime(),
+          estimatedDuration: 120,
+          need: 2,
+          level: 'intermediate',
+          matchType: 'singles',
+          courtType: 'hard',
+          indoor: false,
+          fee: 'free',
+          joined: 1,
+          joiners: [nickname],
+          joinerOpenids: openid ? [openid] : [],
+          recruitingOpen: true,
+          cancelled: false,
+          createdAt: db.serverDate()
+        }
+      })
+      wx.hideLoading()
+      if (addRes && addRes._id) {
+        wx.navigateTo({ url: '/pages/tennis-mode/tennis-mode?id=' + addRes._id })
+      }
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: '创建失败，请重试', icon: 'none' })
+    }
+  },
+
+  openQuickRecord: function() {
+    if (!app.requireAuth()) return
+    this.setData({
+      quickRecordOpen: true,
+      qrFormat: 'singles',
+      qrScoreA: 6,
+      qrScoreB: 4,
+      qrOpponent: '',
+      qrPartner: '',
+      qrLocation: '',
+      qrSubmitting: false,
+    })
+  },
+  closeQuickRecord: function() {
+    if (this.data.qrSubmitting) return
+    this.setData({ quickRecordOpen: false })
+  },
+  setQrFormat: function(e) {
+    var fmt = e.currentTarget.dataset.format === 'doubles' ? 'doubles' : 'singles'
+    this.setData({ qrFormat: fmt })
+  },
+  stepQrScore: function(e) {
+    var side = e.currentTarget.dataset.side
+    var delta = Number(e.currentTarget.dataset.delta || 0)
+    var key = side === 'B' ? 'qrScoreB' : 'qrScoreA'
+    var next = Math.max(0, Math.min(7, (this.data[key] || 0) + delta))
+    var patch = {}
+    patch[key] = next
+    this.setData(patch)
+  },
+  onQrOpponentInput: function(e) { this.setData({ qrOpponent: e.detail.value }) },
+  onQrPartnerInput: function(e) { this.setData({ qrPartner: e.detail.value }) },
+  onQrLocationInput: function(e) { this.setData({ qrLocation: e.detail.value }) },
+  submitQuickRecord: async function() {
+    if (this.data.qrSubmitting) return
+    var scoreA = Number(this.data.qrScoreA)
+    var scoreB = Number(this.data.qrScoreB)
+    if (!Number.isInteger(scoreA) || !Number.isInteger(scoreB) || scoreA < 0 || scoreB < 0 || (scoreA === 0 && scoreB === 0)) {
+      wx.showToast({ title: '请输入有效局分', icon: 'none' })
+      return
+    }
+    var player = app.globalData.player || {}
+    var nickname = player.nickname || wx.getStorageSync('nickname') || '球友'
+    var fmt = this.data.qrFormat === 'doubles' ? 'doubles' : 'singles'
+    var opponent = (this.data.qrOpponent || '').trim() || '对手'
+    var partner = (this.data.qrPartner || '').trim() || '搭档'
+    var location = (this.data.qrLocation || '').trim() || '赛后补录'
+
+    this.setData({ qrSubmitting: true })
+    try {
+      var openidRes = await wx.cloud.callFunction({ name: 'getOpenId' })
+      var openid = (openidRes && openidRes.result && openidRes.result.openid) || ''
+      if (!openid) throw new Error('身份校验失败')
+
+      var now = Date.now()
+      var dt = new Date(now)
+      var pad = function(n) { return String(n).padStart(2, '0') }
+      var dateStr = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate())
+      var timeStr = pad(dt.getHours()) + ':' + pad(dt.getMinutes())
+
+      var teamA = fmt === 'doubles' ? [nickname, partner] : [nickname]
+      var teamB = fmt === 'doubles' ? [opponent, '对手2'] : [opponent]
+      var roster = fmt === 'doubles'
+        ? [{ name: nickname, openid: openid, accepted: true }, { name: partner, openid: '', accepted: false }, { name: opponent, openid: '', accepted: false }, { name: '对手2', openid: '', accepted: false }]
+        : [{ name: nickname, openid: openid, accepted: true }, { name: opponent, openid: '', accepted: false }]
+
+      var addRes = await db.collection('posts').add({
+        data: {
+          nickname: nickname,
+          creatorNickname: nickname,
+          location: location,
+          date: dateStr,
+          time: timeStr,
+          gameTimestamp: now - 30 * 60 * 1000,
+          estimatedDuration: 30,
+          need: fmt === 'doubles' ? 4 : 2,
+          level: player.level || 'intermediate',
+          matchType: fmt,
+          courtType: 'hard',
+          indoor: false,
+          fee: 'free',
+          joined: 1,
+          joiners: [nickname],
+          joinerOpenids: [openid],
+          recruitingOpen: false,
+          cancelled: false,
+          createdAt: db.serverDate()
+        }
+      })
+      if (!addRes || !addRes._id) throw new Error('创建比赛记录失败')
+
+      var winner = scoreA > scoreB ? 'A' : (scoreB > scoreA ? 'B' : null)
+      var liveScore = {
+        v: 1,
+        matchNo: 1,
+        format: fmt,
+        ruleMode: 'quick',
+        teamA: teamA,
+        teamB: teamB,
+        roster: roster,
+        gameA: 0,
+        gameB: 0,
+        sets: [{ gamesA: scoreA, gamesB: scoreB }],
+        winner: winner,
+        matchOver: true,
+        status: winner ? 'completed' : 'interrupted',
+        points: [],
+        pointLog: [],
+        perfRecords: [],
+        history: [],
+        pointCoverage: 'legacy',
+        startedAt: now - 30 * 60 * 1000,
+        matchEndedAt: now,
+        endedAt: now
+      }
+      var syncRes = await wx.cloud.callFunction({
+        name: 'updateLiveScore',
+        data: { postId: addRes._id, liveScore: liveScore, finalize: true }
+      })
+      if (syncRes && syncRes.result && syncRes.result.error) {
+        throw new Error(syncRes.result.error)
+      }
+      this.setData({ quickRecordOpen: false, qrSubmitting: false })
+      wx.showToast({ title: '比分已补录，档案已更新', icon: 'none' })
+      await this.loadDynamicProfile()
+      this.loadActivity()
+    } catch (e) {
+      this.setData({ qrSubmitting: false })
+      wx.showToast({ title: (e && e.message && e.message.length <= 24) ? e.message : '补录失败，请重试', icon: 'none' })
+    }
+  },
   goTrainingRecords: function() {
     if (!app.hasProfile()) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -190,22 +463,23 @@ Page({
     wx.navigateTo({ url: '/pages/training-records/training-records' })
   },
 
-  openAICoach: function() {
+  openAICoach: async function() {
     if (!this.data.hasProfile) { wx.navigateTo({ url: '/pages/login/login' }); return }
     var H5_BASE = 'https://zxq1227.github.io/tennisf-coach/coach.html'
-    var player = app.globalData.player || {}
-    var fields = {
-      nickname: player.nickname,
-      level: player.level,
-      ntrpLevel: player.ntrpLevel,
-      playStyle: player.playStyle,
-      strengths: player.strengths,
-      weaknesses: player.weaknesses,
-      goals: player.goals,
-      fitnessLevel: player.fitnessLevel,
-      injuries: player.injuries
+    var tokenRes
+    try {
+      wx.showLoading({ title: '生成安全链接...' })
+      tokenRes = await wx.cloud.callFunction({ name: 'generateAIToken' })
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: '链接生成失败，请重试', icon: 'none' })
+      return
     }
-    var url = H5_BASE + '?p=' + encodeURIComponent(JSON.stringify(fields))
+    wx.hideLoading()
+    var token = tokenRes && tokenRes.result && tokenRes.result.token
+    if (!token) { wx.showToast({ title: '链接生成失败，请重试', icon: 'none' }); return }
+    var url = H5_BASE + '?t=' + encodeURIComponent(token)
+    var self = this
     wx.showModal({
       title: '教练助手',
       content: '点击"复制链接"后，在手机浏览器粘贴即可访问教练助手',
@@ -213,19 +487,16 @@ Page({
       confirmText: '复制链接',
       success: function(res) {
         if (!res.confirm) return
-        wx.setClipboardData({
-          data: url,
-          success: function() {
-            wx.showToast({ title: '已复制', icon: 'success' })
-          }
-        })
+        app.copyText(self, url, '链接已复制')
       }
     })
   },
 
+  // ── 教学视频已整合进 coach.html（AI 教练页内），不再单独设入口 ──
+
   goDetailFromTimeline: function(e) {
     var id = e.currentTarget.dataset.id
-    if (id) wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
+    if (id) wx.navigateTo({ url: '/pages/tennis-mode/tennis-mode?id=' + id })
   },
 
   viewPartner: function(e) {
@@ -323,7 +594,8 @@ Page({
     var invites = this.data.invites.filter(function(i) { return i._id !== inviteId })
     this.setData({ invites: invites, inviteCount: invites.length, showInviteSheet: false })
     if (postId) {
-      wx.navigateTo({ url: '/pages/detail/detail?id=' + postId })
+      // 接受邀请后直接进入实况计分页（未加入时页面提供「加入球局」）
+      wx.navigateTo({ url: '/pages/tennis-mode/tennis-mode?id=' + postId })
     } else {
       wx.setStorageSync('postPrefillNote', '约 ' + fromNickname + ' 一起打')
       wx.setStorageSync('postPrefillPartner', fromNickname)
@@ -415,37 +687,96 @@ Page({
       }
 
       var lastActiveLabel = '暂无记录'
-      if (allRaw.length > 0 && allRaw[0].date) {
-        var diff = Math.floor((new Date(todayStr) - new Date(allRaw[0].date)) / 86400000)
+      // 按打球日期（date）而非创建时间（createdAt）取最近一次，且忽略未来日期的球局
+      var pastDates = allRaw.map(function(p) { return p.date }).filter(function(d) { return d && d <= todayStr })
+      if (pastDates.length > 0) {
+        pastDates.sort()
+        var lastDate = pastDates[pastDates.length - 1]
+        var diff = Math.floor((new Date(todayStr) - new Date(lastDate)) / 86400000)
         lastActiveLabel = diff === 0 ? '今天打球了 🎾' : diff === 1 ? '昨天打球' : diff + '天前打球'
       }
 
       var nickname = this.data.nickname
-      var partnerCounts = {}
+      // 球搭子统计：次数 + 最近同场日期 + openid（joiners 与 joinerOpenids 索引平行）
+      // 加入时可输入任意昵称，openid 是头像匹配的唯一可靠键
+      var partnerInfo = {}
       allRaw.forEach(function(p) {
-        ;(p.joiners || []).forEach(function(j) {
-          if (j !== nickname) partnerCounts[j] = (partnerCounts[j] || 0) + 1
+        var joiners = p.joiners || []
+        var openids = p.joinerOpenids || []
+        // 防御索引错位：joinerOpenids 与 joiners 平行成立的前提是 index 0 = 创建者。
+        // startNextMatch 等创建的 post 只把创建者 openid 放 index 0，若创建者名字不在 index 0
+        // （如创建者在 B 队），index 0 会被误配创建者 openid（他人继承创建者头像）。
+        // 该 post 的 openid 归因不可信 → 只统计次数/日期，不归因 openid
+        var aligned = !p.creatorNickname || joiners[0] === p.creatorNickname
+        joiners.forEach(function(j, i) {
+          // 跳过 null/空昵称（历史数据混入过空值），避免出现「null」球搭子
+          if (j === null || j === undefined) return
+          var jn = String(j).trim()
+          if (!jn || jn === nickname) return
+          var info = partnerInfo[jn] || { count: 0, openid: '', lastDate: '' }
+          info.count++
+          if (aligned && openids[i] && !info.openid) info.openid = openids[i]
+          if (p.date && p.date > info.lastDate) info.lastDate = p.date
+          partnerInfo[jn] = info
         })
       })
       var PCOLORS = ['#2BB673', '#4ECDC4', '#F7B731', '#A29BFE', '#FF6B6B', '#FD79A8']
-      var partnerKeys = Object.keys(partnerCounts).sort(function(a, b) { return partnerCounts[b] - partnerCounts[a] })
-      var partnerNames = partnerKeys.slice(0, 5)
-      var partners = partnerNames.map(function(name, i) {
-        return { name: name, count: partnerCounts[name], color: PCOLORS[i % PCOLORS.length], initial: name.slice(-1), avatarUrl: '' }
+      // 时间倒序：按最近同场日期排序（同日期按场次）
+      var partnerKeys = Object.keys(partnerInfo).sort(function(a, b) {
+        var da = partnerInfo[a].lastDate
+        var db_ = partnerInfo[b].lastDate
+        if (da !== db_) return da > db_ ? -1 : 1
+        return partnerInfo[b].count - partnerInfo[a].count
       })
 
-      // 同步批量查询球搭子真实头像（在同一 async 上下文中）
-      if (partnerNames.length > 0) {
-        try {
+      // 真实用户判定 + 头像获取：优先按 openid 精确匹配 players 档案（_id = openid），
+      // 昵称变体不影响匹配；临时昵称（无 openid / 无档案）不显示
+      var openidToName = {}
+      var openids = []
+      partnerKeys.forEach(function(n) {
+        var oid = partnerInfo[n].openid
+        if (oid && !openidToName[oid]) {
+          openidToName[oid] = n
+          openids.push(oid)
+        }
+      })
+      var realNames = {}
+      var avatarMap = {}
+      var partnerQueryOk = false
+      try {
+        if (openids.length > 0) {
           var avatarRes = await db.collection('players')
-            .where({ nickname: db.command.in(partnerNames) })
+            .where({ _id: db.command.in(openids.slice(0, 50)) })
             .field({ nickname: true, avatarUrl: true })
             .get()
-          var avatarMap = {}
-          ;(avatarRes.data || []).forEach(function(p) { avatarMap[p.nickname] = p.avatarUrl || '' })
-          partners = partners.map(function(p) { return Object.assign({}, p, { avatarUrl: avatarMap[p.name] || '' }) })
-        } catch(e) { console.error('[profile] loadActivity avatar query failed:', e) }
-      }
+          ;(avatarRes.data || []).forEach(function(p) {
+            var n = openidToName[p._id]
+            if (n) { realNames[n] = true; avatarMap[n] = p.avatarUrl || '' }
+          })
+        }
+        // 兜底：老数据 post 无 joinerOpenids 时按昵称精确匹配补全
+        if (Object.keys(realNames).length < partnerKeys.length) {
+          var missing = partnerKeys.filter(function(n) { return !realNames[n] }).slice(0, 20)
+          if (missing.length > 0) {
+            var nameRes = await db.collection('players')
+              .where({ nickname: db.command.in(missing) })
+              .field({ nickname: true, avatarUrl: true })
+              .get()
+            ;(nameRes.data || []).forEach(function(p) {
+              realNames[p.nickname] = true
+              avatarMap[p.nickname] = p.avatarUrl || ''
+            })
+          }
+        }
+        partnerQueryOk = true
+      } catch(e) { console.error('[profile] loadActivity avatar query failed:', e) }
+      // 查询失败时优雅降级：退回按昵称显示（无法区分真实/临时用户）
+      var partnerNames = partnerQueryOk
+        ? partnerKeys.filter(function(n) { return realNames[n] }).slice(0, 5)
+        : partnerKeys.slice(0, 5)
+      var partners = partnerNames.map(function(name, i) {
+        return { name: name, count: partnerInfo[name].count, color: PCOLORS[i % PCOLORS.length], initial: name.slice(-1), avatarUrl: avatarMap[name] || '' }
+      })
 
       // Per-day data for heatmap + total hours
       var dayMatchData = {}
@@ -641,19 +972,19 @@ Page({
         var isNight = hour >= 18
         var isDoubles = p.matchType === 'doubles'
         ;(p.joiners || []).forEach(function(j) {
-          if (j !== nickname) {
-            if (!partnerLastGame[j] || p.date > partnerLastGame[j]) partnerLastGame[j] = p.date
-            if (p.location) {
-              if (!partnerCourts[j]) partnerCourts[j] = {}
-              partnerCourts[j][p.location] = (partnerCourts[j][p.location] || 0) + 1
-            }
-            if (!partnerNight[j]) partnerNight[j] = { night: 0, total: 0 }
-            partnerNight[j].total++
-            if (isNight) partnerNight[j].night++
-            if (!partnerDoubles[j]) partnerDoubles[j] = { doubles: 0, total: 0 }
-            partnerDoubles[j].total++
-            if (isDoubles) partnerDoubles[j].doubles++
+          // 跳过 null/空昵称（与上方球搭子统计一致）
+          if (j === null || j === undefined || !String(j).trim() || j === nickname) return
+          if (!partnerLastGame[j] || p.date > partnerLastGame[j]) partnerLastGame[j] = p.date
+          if (p.location) {
+            if (!partnerCourts[j]) partnerCourts[j] = {}
+            partnerCourts[j][p.location] = (partnerCourts[j][p.location] || 0) + 1
           }
+          if (!partnerNight[j]) partnerNight[j] = { night: 0, total: 0 }
+          partnerNight[j].total++
+          if (isNight) partnerNight[j].night++
+          if (!partnerDoubles[j]) partnerDoubles[j] = { doubles: 0, total: 0 }
+          partnerDoubles[j].total++
+          if (isDoubles) partnerDoubles[j].doubles++
         })
       })
 
@@ -871,7 +1202,7 @@ Page({
 
   _computeTechScores: function(player) {
     if (player.techScores && player.techScores.forehand) return player.techScores
-    var NTRP_BASE = { '1.5': 20, '2.0': 30, '2.5': 38, '3.0': 52, '3.5': 63, '4.0': 75, '4.5': 85 }
+    var NTRP_BASE = { '1.5': 20, '2.0': 30, '2.5': 38, '3.0': 52, '3.5': 63, '4.0': 75, '4.5': 85, '5.0': 92 }
     var base = NTRP_BASE[player.ntrpLevel] || 40
     var s = { forehand: base, backhand: base, serve: base, footwork: base, volley: base }
     var strengthMap = { '正手': 'forehand', '反手': 'backhand', '发球': 'serve', '截击': 'volley', '步伐': 'footwork' }
@@ -1081,13 +1412,31 @@ Page({
     this._growthTouchStartY = e.touches[0].clientY
     this._growthViewStartBase = this.data.growthViewStart
     this._growthCurrentViewStart = this.data.growthViewStart
+    this._growthPanActive = false
+    this._growthPanBaseDx = 0
+    // 页面滚动后缓存的 rect 已过期，重新获取，保证里程碑轻点命中检测坐标正确
+    var self = this
+    wx.createSelectorQuery().in(self).select('#growthChart').fields({ rect: true }).exec(function(res) {
+      if (res && res[0] && res[0].top !== undefined) {
+        self._growthCanvasRect = { top: res[0].top, left: res[0].left || 0 }
+      }
+    })
   },
 
   onGrowthTouchMove: function(e) {
-    var dx = e.touches[0].clientX - this._growthTouchStartX
+    var t = e.touches[0]
+    var dx = t.clientX - this._growthTouchStartX
+    var dy = t.clientY - this._growthTouchStartY
+    // 手指在 canvas 上滚动页面时 touchmove 同样会触发：纵向主导的手势（滚动）绝不平移，
+    // 只有横向主导且超过死区才启用平移，避免滚动时曲线随手指晃动而漂移
+    if (!this._growthPanActive) {
+      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 8) return
+      this._growthPanActive = true
+      this._growthPanBaseDx = dx
+    }
     var chartW = this._growthCanvasW || 260
     var pixPerPt = chartW / 7  // VISIBLE=8，7 个间距
-    var shift = Math.round(-dx / pixPerPt)
+    var shift = Math.round(-(dx - this._growthPanBaseDx) / pixPerPt)
     var maxStart = Math.max(0, (this.data.growthPoints.length || 0) - 8)
     var newStart = Math.max(0, Math.min(maxStart, (this._growthViewStartBase || 0) + shift))
     if (newStart !== this._growthCurrentViewStart) {
@@ -1097,6 +1446,7 @@ Page({
   },
 
   onGrowthTouchEnd: function(e) {
+    this._growthPanActive = false
     var t = e.changedTouches[0]
     var dx = t.clientX - (this._growthTouchStartX || t.clientX)
     var dy = t.clientY - (this._growthTouchStartY || t.clientY)
@@ -1143,6 +1493,7 @@ Page({
 
   goSkillFocus: function() {
     var app = getApp()
+var playerData = require('../../utils/player-data')
     if (!app.requireAuth()) return
     wx.navigateTo({ url: '/pages/training/training' })
   },
@@ -1383,7 +1734,19 @@ Page({
   _loadSwingChart: function() {
     var self = this
     // 等 refreshPlayer (t=1.5s) 完成后读缓存；若缓存仍无 swingHistory 再兜底调云函数
-    setTimeout(function() { self._drawSwingChartFromCache() }, 2000)
+    // 保存定时器句柄，页面卸载时清理，防止已卸载页面执行绘图
+    this._swingChartTimer = setTimeout(function() {
+      self._swingChartTimer = null
+      self._drawSwingChartFromCache()
+    }, 2000)
+  },
+
+  onUnload: function() {
+    this._profileDisposed = true
+    this._visible = false
+    wx.offNetworkStatusChange(this._networkHandler)
+    if (this._swingChartTimer) { clearTimeout(this._swingChartTimer); this._swingChartTimer = null }
+    app.unbindPrivacyPopup(this)
   },
 
   _drawSwingChartFromCache: async function() {

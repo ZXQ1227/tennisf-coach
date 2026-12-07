@@ -1,139 +1,100 @@
 var app = getApp()
 
-var SCORE_LABELS = [
-  { min: 90, title: '完美表现！' },
-  { min: 80, title: '太棒了！' },
-  { min: 70, title: '很好！继续加油' },
-  { min: 60, title: '不错的训练' },
-  { min: 0, title: '完成训练！' },
-]
-
-function getScoreTitle(score) {
-  for (var i = 0; i < SCORE_LABELS.length; i++) {
-    if (score >= SCORE_LABELS[i].min) return SCORE_LABELS[i].title
-  }
-  return '完成训练！'
-}
-
 Page({
   data: {
     trainingName: '训练',
     score: 0,
     scoreTitle: '完成训练！',
-    improvement: 0,
     elapsedText: '00:00',
     swingCount: 0,
     hitRate: 0,
     calories: 0,
     avgHeartRate: 0,
     maxHeartRate: 0,
+    hasSensorData: false,
     aiReview: '',
     goalResults: [],
+    swingCountText: '--',
+    hitRateText: '--',
+    caloriesText: '--',
+    statusBarHeight: 0,
+    navTopPx: 44,
+    navBarHeight: 88,
+    copied: false,
+    showPrivacy: false,
+    saveStatusText: '',
   },
 
   onLoad: function() {
+    // 「复制链接」会调用剪贴板隐私接口，本页必须挂载隐私弹窗回调，
+    // 否则未授权时调用会一直 pending（无 success 也无 fail）→ 点了没反应
+    app.bindPrivacyPopup(this)
     var session = app.globalData.lastTrainingSession || {}
     var score = session.score || 0
-    var improvement = Math.round(Math.random() * 18 + 3)
-
+    // 没有同类训练的真实基线时不展示“较上次提升”。
+    var info = wx.getWindowInfo()
+    var menu = wx.getMenuButtonBoundingClientRect()
+    var navTopPx = menu.top
+    var navBarHeight = menu.top + menu.height + 8
     this.setData({
+      statusBarHeight: info.statusBarHeight || 44,
+      navTopPx: navTopPx,
+      navBarHeight: navBarHeight,
       trainingName: session.name || '训练',
       score: score,
-      scoreTitle: getScoreTitle(score),
-      improvement: improvement,
+      saveStatusText: session.saved ? (session.profileStatus === 'ready' ? '训练已保存，档案已更新' : '训练已保存，档案正在更新') : '未发现已保存训练，请返回确认',
+      scoreTitle: '本次训练已记录',
       elapsedText: session.elapsedText || '00:00',
-      swingCount: session.swingCount || 0,
-      hitRate: session.hitRate || 0,
-      calories: session.calories || 0,
-      avgHeartRate: session.avgHeartRate || 0,
-      maxHeartRate: session.maxHeartRate || 0,
+      swingCount: session.swingCount == null ? null : session.swingCount,
+      hitRate: session.hitRate == null ? null : session.hitRate,
+      calories: session.calories == null ? null : session.calories,
+      swingCountText: session.swingCount == null ? '--' : String(session.swingCount),
+      hitRateText: session.hitRate == null ? '--' : String(session.hitRate) + '%',
+      caloriesText: session.calories == null ? '--' : String(session.calories),
+      avgHeartRate: session.avgHeartRate == null ? null : session.avgHeartRate,
+      maxHeartRate: session.maxHeartRate == null ? null : session.maxHeartRate,
+      hasSensorData: !!session.hasSensorData,
       aiReview: session.aiReview || '训练完成！继续保持这个好的训练习惯。',
       goalResults: session.goalResults || [],
     })
 
     var self = this
-    setTimeout(function() { self._drawHRChart(session) }, 300)
+    if (session.hasSensorData) setTimeout(function() { self._drawHRChart(session) }, 300)
+
+    // 保存成长快照（异步，不阻塞页面）
+    // The session API commits records before navigation; opening this page must not save twice.
   },
 
-  _drawHRChart: function(session) {
-    var query = wx.createSelectorQuery()
-    query.select('#hrCanvas').fields({ node: true, size: true }).exec(function(res) {
-      // fallback to canvas-id if node API not available
-    })
-
-    var ctx = wx.createCanvasContext('hrCanvas', this)
-    var w = 700
-    var h = 200
-    var avgHR = session.avgHeartRate || 130
-    var maxHR = session.maxHeartRate || 160
-    var elapsed = session.elapsed || 1800
-    var pts = 24
-    var step = w / (pts - 1)
-
-    // Generate simulated HR curve
-    var hrPoints = []
-    for (var i = 0; i < pts; i++) {
-      var t = i / (pts - 1)
-      var warmupPct = Math.min(1, t * 3)
-      var base = avgHR * 0.75 + avgHR * 0.25 * warmupPct
-      var variation = Math.sin(t * 6.28 * 2) * 10
-      var noise = (Math.random() - 0.5) * 8
-      hrPoints.push(Math.min(maxHR, Math.max(avgHR * 0.7, base + variation + noise)))
-    }
-
-    var minHR = avgHR * 0.68
-    var hrRange = maxHR - minHR
-    var padT = 16, padB = 16
-
-    // Draw gradient fill
-    ctx.beginPath()
-    ctx.moveTo(0, h)
-    for (var j = 0; j < pts; j++) {
-      var x = j * step
-      var y = padT + (1 - (hrPoints[j] - minHR) / hrRange) * (h - padT - padB)
-      if (j === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.lineTo((pts - 1) * step, h)
-    ctx.lineTo(0, h)
-    ctx.closePath()
-    ctx.setFillStyle('rgba(178,255,51,0.08)')
-    ctx.fill()
-
-    // Draw line
-    ctx.beginPath()
-    ctx.setStrokeStyle('#B2FF33')
-    ctx.setLineWidth(3)
-    for (var k = 0; k < pts; k++) {
-      var lx = k * step
-      var ly = padT + (1 - (hrPoints[k] - minHR) / hrRange) * (h - padT - padB)
-      if (k === 0) ctx.moveTo(lx, ly)
-      else ctx.lineTo(lx, ly)
-    }
-    ctx.stroke()
-
-    ctx.draw()
+  _drawHRChart: function() {
+    // Real device samples are displayed in the workout history; no synthetic curve is drawn here.
+    this.setData({ hasSensorData: false })
   },
 
-  goCoachChat: function() {
+  goCoachChat: async function() {
     var session = app.globalData.lastTrainingSession || {}
-    var player = app.globalData.player || {}
     var H5_BASE = 'https://zxq1227.github.io/tennisf-coach/coach.html'
-    var fields = {
-      nickname: player.nickname,
-      level: player.level,
-      ntrpLevel: player.ntrpLevel,
-      playStyle: player.playStyle,
-      strengths: player.strengths,
-      weaknesses: player.weaknesses,
-      goals: player.goals,
-      fitnessLevel: player.fitnessLevel,
-      injuries: player.injuries
-    }
+    var swingText = session.swingCount == null ? '击球数未记录' : '击球' + session.swingCount + '次'
+    var hitRateText = session.hitRate == null ? '命中率未记录' : '命中率' + session.hitRate + '%'
     var q = '我刚完成了一次' + (session.name || '训练') + '，训练时长' + (session.elapsedText || '') +
-            '，击球' + (session.swingCount || 0) + '次，命中率' + (session.hitRate || 0) + '%，得分' +
-            (session.score || 0) + '分。请给我一个训练复盘和下次的训练建议。'
-    var url = H5_BASE + '?p=' + encodeURIComponent(JSON.stringify(fields)) + '&q=' + encodeURIComponent(q)
+            '，' + swingText + '，' + hitRateText + '，时长目标完成度' +
+            (session.score || 0) + '%。请给我一个训练复盘和下次的训练建议。'
+    var tokenRes
+    try {
+      wx.showLoading({ title: '生成安全链接...' })
+      tokenRes = await wx.cloud.callFunction({
+        name: 'generateAIToken',
+        data: { initialQuestion: q }
+      })
+    } catch (e) {
+      wx.hideLoading()
+      wx.showToast({ title: '链接生成失败，请重试', icon: 'none' })
+      return
+    }
+    wx.hideLoading()
+    var token = tokenRes && tokenRes.result && tokenRes.result.token
+    if (!token) { wx.showToast({ title: '链接生成失败，请重试', icon: 'none' }); return }
+    var url = H5_BASE + '?t=' + encodeURIComponent(token)
+    var self = this
     wx.showModal({
       title: '教练助手',
       content: '点击"复制链接"后，在手机浏览器粘贴即可访问教练助手',
@@ -141,14 +102,22 @@ Page({
       confirmText: '复制链接',
       success: function(res) {
         if (!res.confirm) return
-        wx.setClipboardData({
-          data: url,
-          success: function() {
-            wx.showToast({ title: '已复制', icon: 'success' })
-          }
-        })
+        app.copyText(self, url, '链接已复制')
       }
     })
+  },
+
+  // ── 隐私授权弹窗 ──
+  onAgreePrivacy: function() {
+    app.resolvePrivacy(this, 'summary-privacy-agree-btn')
+  },
+
+  onDenyPrivacy: function() {
+    app.rejectPrivacy(this, '未授权剪贴板，无法自动复制')
+  },
+
+  onUnload: function() {
+    app.unbindPrivacyPopup(this)
   },
 
   goRecords: function() {
@@ -161,6 +130,9 @@ Page({
   },
 
   trainAgain: function() {
-    wx.navigateBack({ delta: 2 })
+    wx.redirectTo({ url: '/pages/training-prep/training-prep?type=free&name=' + encodeURIComponent('档案推荐训练') })
   },
+
+  goBack: function() { wx.navigateBack() },
+  goHome: function() { wx.reLaunch({ url: '/pages/profile/profile' }) },
 })

@@ -76,10 +76,23 @@
 .session-type-dot {
   width: 16rpx; height: 16rpx; border-radius: 50%; background: #B2FF33; flex-shrink: 0;
 }
+.session-dot-game { background: #B2FF33; }
+.session-dot-training { background: #4ECDC4; }
+.session-dot-swing { background: #A29BFE; }
 .session-info { display: flex; flex-direction: column; gap: 6rpx; }
 .session-location { font-size: 28rpx; font-weight: 600; color: rgba(255,255,255,0.9); }
 .session-meta { font-size: 22rpx; color: rgba(255,255,255,0.4); }
 .session-cancelled { font-size: 22rpx; color: rgba(255,80,80,0.7); flex-shrink: 0; }
+.session-score-badge {
+  font-size: 24rpx; font-weight: 700; color: #4ECDC4;
+  background: rgba(78,205,196,0.12); padding: 6rpx 16rpx;
+  border-radius: 20rpx; flex-shrink: 0;
+}
+.session-swing-total {
+  font-size: 24rpx; font-weight: 700; color: #A29BFE;
+  background: rgba(162,155,254,0.12); padding: 6rpx 16rpx;
+  border-radius: 20rpx; flex-shrink: 0;
+}
 .records-loading { display: flex; justify-content: center; padding: 80rpx 0; }
 .load-spin {
   width: 48rpx; height: 48rpx; border: 4rpx solid rgba(255,255,255,0.1);
@@ -93,3 +106,78 @@
   padding: 60rpx;
 }
 .empty-day-txt { font-size: 26rpx; color: rgba(255,255,255,0.25); }
+
+/* ── 当日球报（内嵌，UI 与独立球报页一致） ── */
+.gr-card {
+  background: rgba(255,255,255,0.04);
+  border: 1rpx solid rgba(255,255,255,0.06);
+  border-radius: 20rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 16rpx;
+}
+.gr-card-title { font-size: 24rpx; font-weight: 700; color: rgba(255,255,255,0.35); margin-bottom: 16rpx; letter-spacing: 1rpx; }
+.gr-card-main { text-align: center; padding: 32rpx 24rpx; border-color: rgba(166,255,51,0.12); }
+.gr-card-mvp { border-color: rgba(255,159,67,0.15); background: rgba(255,159,67,0.03); }
+
+.gr-result-row { display: flex; justify-content: center; align-items: center; gap: 40rpx; margin-bottom: 20rpx; }
+.gr-result-item { text-align: center; }
+.gr-result-big { font-size: 72rpx; font-weight: 900; color: #A6FF33; line-height: 1; }
+.gr-result-unit { font-size: 32rpx; color: rgba(166,255,51,0.4); font-weight: 400; margin-left: 4rpx; }
+.gr-result-divider { width: 2rpx; height: 60rpx; background: rgba(255,255,255,0.08); }
+
+.gr-stats-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; }
+.gr-stat { font-size: 26rpx; color: rgba(255,255,255,0.45); }
+.gr-stat-sep { font-size: 22rpx; color: rgba(255,255,255,0.15); margin: 0 16rpx; }
+
+.gr-mvp-name { font-size: 44rpx; font-weight: 900; color: #FF9F43; display: block; text-align: center; margin-bottom: 20rpx; }
+.gr-mvp-stats { display: flex; justify-content: space-around; }
+.gr-mvp-stat { text-align: center; }
+.gr-mvp-val { font-size: 36rpx; font-weight: 800; color: #FFFFFF; display: block; }
+.gr-mvp-lbl { font-size: 22rpx; color: rgba(255,255,255,0.3); }
+
+.gr-match-row { padding: 16rpx 0; border-bottom: 1rpx solid rgba(255,255,255,0.04); display: flex; align-items: center; gap: 12rpx; }
+.gr-match-row:last-child { border-bottom: none; }
+.gr-match-teams { flex: 1; display: flex; align-items: center; gap: 8rpx; }
+.gr-match-team { font-size: 26rpx; color: rgba(255,255,255,0.7); font-weight: 600; max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-match-vs { font-size: 20rpx; color: rgba(255,255,255,0.2); }
+.gr-match-result { font-size: 24rpx; font-weight: 700; color: rgba(255,255,255,0.4); }
+.gr-match-win { color: #A6FF33; }
+.gr-match-venue { font-size: 22rpx; color: rgba(255,255,255,0.25); max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; flex-shrink: 0; }
+
+/* 空球报 */
+.report-empty { text-align: center; padding: 32rpx 0; }
+.report-empty-txt { font-size: 24rpx; color: rgba(255,255,255,0.3); }
+
+/* 教练总结 + 成长（同独立球报页） */
+.gr-card-ai { border-color: rgba(166,255,51,0.1); }
+.gr-ai-headline { font-size: 28rpx; font-weight: 700; color: #A6FF33; display: block; margin-bottom: 16rpx; line-height: 1.5; }
+.gr-ai-grid { display: flex; gap: 24rpx; }
+.gr-ai-col { flex: 1; }
+.gr-ai-label { font-size: 22rpx; color: rgba(255,255,255,0.3); display: block; margin-bottom: 8rpx; }
+.gr-ai-item { font-size: 26rpx; color: rgba(255,255,255,0.6); display: block; padding: 6rpx 0; }
+
+.gr-growth-row { text-align: center; }
+.gr-growth-big { font-size: 56rpx; font-weight: 900; color: #A6FF33; display: block; }
+.gr-growth-sub { font-size: 26rpx; color: rgba(255,255,255,0.3); }
+
+/* 今日球报大标题 */
+.day-report-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 20rpx;
+}
+
+.day-report-title {
+  font-size: 48rpx;
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 2rpx;
+}
+
+.day-report-sub {
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.45);
+}
+.gr-workout-row { display: flex; flex-wrap: wrap; gap: 12rpx; padding: 16rpx 0; border-bottom: 1rpx solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.68); font-size: 22rpx; }
