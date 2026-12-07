@@ -77,76 +77,63 @@
     </view>
 
     <view wx:if="{{hasProfile}}" class="home-card evidence-card">
-      <view class="growth-title">动态运动档案</view>
+      <view class="evidence-hd">
+        <view class="growth-title evidence-title">动态运动档案</view>
+        <view wx:if="{{capabilityRows.length > 0}}" class="evidence-toggle" bindtap="toggleCapabilities">
+          <text>{{capabilitiesExpanded ? '收起' : '全部6项 ›'}}</text>
+        </view>
+      </view>
       <text class="evidence-status">{{profileStatusText}}</text>
       <view wx:if="{{dynamicProfile}}" class="evidence-summary">
         <text>近28天 · {{dynamicProfile.activity.trainingSessions28d}}次训练 · {{dynamicProfile.activity.trainingMinutes28d}}分钟</text>
         <text>完成单打 {{dynamicProfile.activity.singles28d}}场 · 双打 {{dynamicProfile.activity.doubles28d}}场 · 提前结束 {{dynamicProfile.activity.interruptedMatches28d}}场</text>
       </view>
-      <view wx:for="{{capabilityRows}}" wx:key="key" class="evidence-row">
-        <text>{{item.name}}</text><text>{{item.detail}}</text>
+      <view wx:if="{{visibleCapabilityRows.length > 0}}">
+        <view wx:for="{{visibleCapabilityRows}}" wx:key="key" class="evidence-row">
+          <text>{{item.name}}</text><text>{{item.detail}}</text>
+        </view>
       </view>
+      <text wx:elif="{{capabilityRows.length > 0 && !capabilitiesExpanded}}" class="evidence-empty-tip">尚无专项质量观测，完成一次专项训练即可建立基线。</text>
       <text class="evidence-status">训练投入、专项观测和NTRP自评分开展示。{{dynamicProfile.historyScope}}</text>
       <text wx:if="{{pendingSyncText}}" class="evidence-status">{{pendingSyncText}}</text>
     </view>
 
-    <!-- 三栏行：重点提升 + 开始训练 + AI教练 -->
-    <view wx:if="{{hasProfile}}" class="action-row">
-
-      <!-- 当前重点提升 -->
-      <view class="action-col afc-col" hover-class="action-pressed" bindtap="goEvidenceTraining">
-        <view class="afc-hd">
-          <text class="afc-icon">⊙</text>
-          <text class="afc-title">当前重点提升</text>
+    <!-- 主行动区：双主入口（开始训练 + 实战比赛） -->
+    <view wx:if="{{hasProfile}}" class="primary-cta-row">
+      <view class="primary-cta-card primary-cta-train" hover-class="action-pressed" bindtap="goEvidenceTraining">
+        <view class="pct-hd">
+          <text class="pct-badge">推荐训练</text>
         </view>
-        <view class="afc-body">
-          <view class="afc-content">
-            <text class="afc-skill-name">{{dynamicPlan ? dynamicPlan.title : '读取档案后生成建议'}}</text>
-            <text class="afc-desc">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
-          </view>
-        </view>
-        <view class="afc-arrow">→</view>
+        <text class="pct-title">开始训练</text>
+        <text class="pct-focus">{{dynamicPlan ? dynamicPlan.title : '按档案生成建议'}}</text>
+        <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
+        <view class="pct-arrow">→</view>
       </view>
 
-      <!-- AI 教练（复用已有卡片） -->
-      <view class="cta-card-coach" hover-class="cta-pressed" hover-stay-time="100" bindtap="openAICoach">
-        <view class="cta-coach-glow"></view>
-        <image class="cta-coach-brain" src="/images/ai-brain.svg" mode="aspectFit"></image>
-        <view class="cta-coach-content">
-          <view class="cta-coach-title-row">
-            <text class="cta-coach-title">教练</text>
-            <view class="cta-coach-beta">Beta</view>
-          </view>
-          <text class="cta-coach-sub">分析你的表现</text>
-          <text class="cta-coach-sub">给出专业建议</text>
+      <view class="primary-cta-card primary-cta-match" hover-class="action-pressed" bindtap="goQuickMatch">
+        <view class="pct-hd">
+          <text class="pct-badge pct-badge-match">实况计分</text>
         </view>
-        <view class="cta-coach-arrow">→</view>
+        <text class="pct-title">立即比赛</text>
+        <text class="pct-focus">2 秒开启计分板</text>
+        <text class="pct-sub">单双打规则 · 赛后自动出球报</text>
+        <view class="pct-arrow pct-arrow-match">→</view>
       </view>
-
     </view>
 
-    <!-- 实战比赛一级入口（已登录） -->
-    <view wx:if="{{hasProfile}}" class="match-entry-row">
-      <view class="match-entry-btn match-entry-primary" hover-class="action-pressed" bindtap="goQuickMatch">
-        <text class="match-entry-icon">⚡</text>
-        <view class="match-entry-body">
-          <text class="match-entry-title">立即比赛</text>
-          <text class="match-entry-sub">实况计分</text>
-        </view>
+    <!-- 快捷辅助入口条：补录比分 + 预约球局 + 教练助手 -->
+    <view wx:if="{{hasProfile}}" class="quick-tools-row">
+      <view class="quick-tool-btn" hover-class="action-pressed" bindtap="openQuickRecord">
+        <text class="quick-tool-icon">📝</text>
+        <text class="quick-tool-txt">补录比分</text>
       </view>
-      <view class="match-entry-btn match-entry-secondary" hover-class="action-pressed" bindtap="openQuickRecord">
-        <text class="match-entry-icon">📝</text>
-        <view class="match-entry-body">
-          <text class="match-entry-title">补录比分</text>
-          <text class="match-entry-sub">赛后速记</text>
-        </view>
+      <view class="quick-tool-btn" hover-class="action-pressed" bindtap="goMatches">
+        <text class="quick-tool-icon">📅</text>
+        <text class="quick-tool-txt">预约球局</text>
       </view>
-      <view class="match-entry-btn match-entry-secondary" hover-class="action-pressed" bindtap="goMatches">
-        <text class="match-entry-icon">🎾</text>
-        <view class="match-entry-body">
-          <text class="match-entry-title">球局训练</text>
-          <text class="match-entry-sub">预约与专项</text>
-        </view>
+      <view class="quick-tool-btn quick-tool-coach" hover-class="action-pressed" bindtap="openAICoach">
+        <text class="quick-tool-icon">🧠</text>
+        <text class="quick-tool-txt">教练助手</text>
       </view>
     </view>
 

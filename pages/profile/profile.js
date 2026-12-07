@@ -80,6 +80,8 @@ Page({
     dynamicProfile: null,
     dynamicPlan: null,
     capabilityRows: [],
+    visibleCapabilityRows: [],
+    capabilitiesExpanded: false,
     profileStatusText: '',
     pendingSyncText: '',
     hasProfile: false,
@@ -234,10 +236,33 @@ Page({
       var rows = Object.keys(result.profile.capabilities).map(function(key) {
         var capability = result.profile.capabilities[key]
         var metric = capability.metrics[0]
-        return { key: key, name: labels[key] || key, detail: metric ? '同协议 ' + metric.numerator + '/' + metric.denominator + ' · ' + metric.sessions + '次' + (metric.freshness === 'stale' ? ' · 建议复测' : '') : '待建立质量记录' }
+        return {
+          key: key,
+          name: labels[key] || key,
+          hasMetric: !!metric,
+          detail: metric ? '同协议 ' + metric.numerator + '/' + metric.denominator + ' · ' + metric.sessions + '次' + (metric.freshness === 'stale' ? ' · 建议复测' : '') : '待建立质量记录'
+        }
       })
-      this.setData({ dynamicProfile: result.profile, dynamicPlan: result.plan, capabilityRows: rows, profileStatusText: '已按最新运动记录更新；技术等级保持自评' })
-    } catch (error) { if (!this._profileDisposed) this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [] }) }
+      this.setData({
+        dynamicProfile: result.profile,
+        dynamicPlan: result.plan,
+        capabilityRows: rows,
+        visibleCapabilityRows: this._visibleCapabilities(rows, this.data.capabilitiesExpanded),
+        profileStatusText: '已按最新运动记录更新；技术等级保持自评'
+      })
+    } catch (error) { if (!this._profileDisposed) this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [], visibleCapabilityRows: [] }) }
+  },
+  _visibleCapabilities: function(rows, expanded) {
+    if (!Array.isArray(rows) || !rows.length) return []
+    if (expanded) return rows
+    return rows.filter(function(item) { return item.hasMetric }).slice(0, 3)
+  },
+  toggleCapabilities: function() {
+    var next = !this.data.capabilitiesExpanded
+    this.setData({
+      capabilitiesExpanded: next,
+      visibleCapabilityRows: this._visibleCapabilities(this.data.capabilityRows, next)
+    })
   },
   /** Use a fresh profile identity to skip empty queues; refresh again after syncing actual drafts. */
   refreshDynamicProfile: function() {
