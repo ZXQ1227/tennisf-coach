@@ -117,8 +117,7 @@ function defaultCallModel(messages) {
       model: ANALYSIS.model,
       messages,
       temperature: 0.2,
-      max_tokens: 1600,
-      response_format: { type: 'json_object' }
+      max_tokens: 1600
     })
     const target = new URL(ANALYSIS.url)
     const req = https.request({
