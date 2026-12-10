@@ -21,14 +21,15 @@
 cd /Users/ziqly/tennis-match
 tcb fn deploy h5VideoAsset --env cloud1-d0g1q4d5p6fc28083
 tcb fn deploy preprocessVideo --env cloud1-d0g1q4d5p6fc28083
+tcb fn deploy tennisServeMotionAnalysis --env cloud1-d0g1q4d5p6fc28083
 tcb fn deploy initCollections --env cloud1-d0g1q4d5p6fc28083
 ```
 
-`cloudbaserc.json` 已注册 `h5VideoAsset`（Nodejs18.15 / 30s）与 `preprocessVideo`（60s）。部署后在云开发控制台确认函数状态为「正常」。
+`cloudbaserc.json` 已注册 `h5VideoAsset`（30s）、`preprocessVideo`（60s）、`tennisServeMotionAnalysis`（60s）。部署后在云开发控制台确认函数状态为「正常」。
 
 ### 数据库集合
 
-`initCollections` 已加入 `video_assets`、`frame_sets`、`evidence_frames`。以管理员 OPENID 调用一次：
+`initCollections` 已加入 `video_assets`、`frame_sets`、`evidence_frames`、`motion_analyses`。以管理员 OPENID 调用一次：
 
 ```bash
 tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
@@ -38,6 +39,7 @@ tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
 - `video_assets`：`openId` + `createdAt`（desc）列表查询；`openId` + `clientRequestId` 幂等去重
 - `frame_sets`：`assetId` + `openId` + `strategyVersion` 幂等复用
 - `evidence_frames`：`frameSetId` + `timestampMs` 证据定位
+- `motion_analyses`：`openId` + `assetId` + `frameSetId` 报告复用
 
 ---
 
@@ -59,6 +61,18 @@ docker build -t tennisf-frame-extractor:v1 .
 |---|---|---|
 | `FRAME_EXTRACTOR_URL` | `http://<云托管服务>/extract` | 容器服务地址；未配置时 `startPreprocess` 返回 503 |
 | `COS_BUCKET/REGION/SECRET_ID/SECRET_KEY` | 同上 | 与上传函数一致 |
+
+云函数 `tennisServeMotionAnalysis` 环境变量（Phase 3）：
+
+| 变量 | 示例 | 说明 |
+|---|---|---|
+| `ANALYSIS_API_URL` | `https://<兼容 OpenAI 的视觉模型>/chat/completions` | 必须支持 `image_url` 与 JSON 输出；未配置时 `analyze` 返回降级报告 |
+| `ANALYSIS_API_KEY` | — | 模型密钥 |
+| `ANALYSIS_MODEL` | `gpt-4o` 或等价视觉模型 | 不得使用无视觉能力的纯文本模型 |
+| `MAX_ANALYSIS_FRAMES` | `24` | 单次送入模型的证据帧上限（1–60） |
+| `COS_BUCKET/REGION/SECRET_ID/SECRET_KEY` | 同上 | 服务端读取证据帧并转 base64，不向模型暴露私有 URL |
+
+模型只见证据帧 base64，不见原始视频 URL；仍需确认第三方模型服务的数据处理合规性。
 
 容器验证（部署后必须做）：
 
@@ -118,6 +132,7 @@ curl -X POST 'http://<容器>/extract' -H 'Content-Type: application/json' \
 
 - 路径：`/video` → 目标云函数：`h5VideoAsset`
 - 路径：`/preprocess` → 目标云函数：`preprocessVideo`
+- 路径：`/analyze` → 目标云函数：`tennisServeMotionAnalysis`
 - 方法：POST（OIDC 鉴权关闭，由函数内 Bearer sessionToken 鉴权）
 - Origin：仅 `https://zxq1227.github.io`（函数内已校验）
 
@@ -162,11 +177,24 @@ curl -i -X POST 'https://<网关>/preprocess' \
 
 预期：`200`，`frames[]` 每项含 `evidenceId/timestampMs/storageKey`，时间戳不超过视频时长；COS `serve-videos/<openId>/<assetId>/frames/` 下有对应 jpg。再调用一次应返回 `reused:true`。失败时资产 `preprocessStatus=failed`，不得有帧记录。
 
-### 6.4 回归
+### 6.4 分析冒烟（Phase 3）
+
+```bash
+curl -i -X POST 'https://<网关>/analyze' \
+  -H 'Origin: https://zxq1227.github.io' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <sessionToken>' \
+  -d '{"action":"analyze","assetId":"<资产ID>"}'
+```
+
+预期：`200`，`report.schemaVersion=serve-analysis.v1`、`capability=tennis_serve_motion_analysis`，每条 observation 的 `evidenceRefs` 均指向已落库证据帧；模型返回速度/旋转/角度数值或无效证据时必须变为 `status=partial` 且 `observations=[]`。模型未配置时返回部分报告并标注调用失败，**不得有编造结论**。
+
+### 6.5 回归
 
 ```bash
 node tests/video-asset.test.js
 node tests/preprocess.test.js
+node tests/serve-analysis.test.js
 node tools/verify-profile.js
 ```
 
@@ -174,8 +202,8 @@ node tools/verify-profile.js
 
 ## 7. 运维与监控
 
-- 日志：`[h5VideoAsset]` / `[preprocessVideo]` 前缀的 `console.error`，在云函数日志中检索。
-- 限流：上传 API 20 次/分、预处理 API 10 次/分/openId，超限返回 429。
+- 日志：`[h5VideoAsset]` / `[preprocessVideo]` / `[tennisServeMotionAnalysis]` 前缀的 `console.error`，在云函数日志中检索。
+- 限流：上传 20 次/分、预处理 10 次/分、分析 5 次/分/openId，超限返回 429。
 - 失败处理：上传失败前端显示原因并可重试；`clientRequestId` 保证重试不产生重复资产。
 - 成本监控：COS 存储与请求量、云函数调用次数、后续阶段的 AI token 消耗。
 - 回滚：云函数控制台回滚上一版本；H5 回滚 `coach.html` / `h5/coach.html` 至前一版本。删除集合字段不影响旧版本读取（旧版本忽略新集合）。
