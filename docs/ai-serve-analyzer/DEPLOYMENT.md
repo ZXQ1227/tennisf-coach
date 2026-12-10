@@ -1,0 +1,155 @@
+# AI Serve Analyzer · 部署与配置说明（Phase 1）
+
+- 适用版本：`feature/ai-serve-analyzer`（Phase 0 + Phase 1）
+- 环境：TCB env `cloud1-d0g1q4d5p6fc28083`
+- 状态：配置步骤待负责人执行；本文不触发部署
+
+---
+
+## 1. 前置条件
+
+1. 已安装并登录腾讯云开发 CLI：`npm i -g @cloudbase/cli`，`tcb login`。
+2. 拥有该环境的云函数部署权限与云存储/数据库管理权限。
+3. 已准备专用 COS 子账号密钥（见 §3），不要使用主账号密钥。
+4. 已有可用的 H5 sessionToken（由小程序 `generateAIToken` 签发后经 `/coach` bootstrap 兑换）。
+
+---
+
+## 2. 云函数部署
+
+```bash
+cd /Users/ziqly/tennis-match
+tcb fn deploy h5VideoAsset --env cloud1-d0g1q4d5p6fc28083
+tcb fn deploy initCollections --env cloud1-d0g1q4d5p6fc28083
+```
+
+`cloudbaserc.json` 已注册 `h5VideoAsset`（Nodejs18.15 / 30s）。部署后在云开发控制台确认函数状态为「正常」。
+
+### 数据库集合
+
+`initCollections` 已加入 `video_assets`。以管理员 OPENID 调用一次：
+
+```bash
+tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
+```
+
+建议索引（`video_assets`）：
+- `openId` + `createdAt`（desc）—— 列表查询
+- `openId` + `clientRequestId` —— 幂等去重
+
+---
+
+## 3. 环境变量（云函数 `h5VideoAsset`）
+
+在云开发控制台 → 云函数 → `h5VideoAsset` → 配置 → 环境变量中设置：
+
+| 变量 | 示例 | 说明 |
+|---|---|---|
+| `COS_BUCKET` | `cloud1-d0g1q4d5p6fc28083-1300000000` | COS 桶名（含 AppId） |
+| `COS_REGION` | `ap-shanghai` | 桶所在地域 |
+| `COS_SECRET_ID` | — | 专用子账号 SecretId |
+| `COS_SECRET_KEY` | — | 专用子账号 SecretKey |
+| `VIDEO_MAX_BYTES` | `209715200` | 200MB，需与 H5 一致 |
+| `VIDEO_MAX_DURATION_SEC` | `60` | 需与 H5 一致 |
+
+最小权限建议：子账号 CAM 策略仅允许 `cos:PutObject`、`cos:DeleteObject`、`cos:HeadObject`，资源限定为
+`qcs::cos:ap-shanghai:uid/<AppId>:<bucket>/serve-videos/*`。
+
+未配置 COS 变量时，`prepareUpload` 返回 HTTP 503 且不签发票据（不会伪造成功）。
+
+---
+
+## 4. COS 桶配置
+
+1. **私有读写**：禁止公有读；原始视频不得通过公开 URL 访问。
+2. **CORS**（跨源来自 `https://zxq1227.github.io`）：
+
+```json
+[
+  {
+    "Origins": ["https://zxq1227.github.io"],
+    "Methods": ["PUT", "DELETE", "GET", "HEAD"],
+    "Headers": ["authorization", "content-type", "x-cos-*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+3. **生命周期**（可选）：可对 `serve-videos/` 设置未完成 multipart 清理；删除由应用 `deleteAsset` 主动执行，不依赖桶自动过期。
+
+---
+
+## 5. HTTP 访问服务
+
+现有 `/coach` → `h5AskCoach` 已在控制台配置（地址硬编码于 `coach.html:516`）。新增：
+
+- 路径：`/video`
+- 目标云函数：`h5VideoAsset`
+- 方法：POST（OIDC 鉴权关闭，由函数内 Bearer sessionToken 鉴权）
+- Origin：仅 `https://zxq1227.github.io`（函数内已校验）
+
+配置后确认公网地址形如：
+`https://cloud1-d0g1q4d5p6fc28083-<id>.ap-shanghai.app.tcloudbase.com/video`
+
+若地址后缀与现有 `/coach` 不同，需同步修改 `coach.html` 与 `h5/coach.html` 的 `VIDEO_API` 常量。
+
+---
+
+## 6. 部署后验证清单
+
+### 6.1 函数健康
+
+```bash
+curl -i -X POST 'https://<网关>/video' \
+  -H 'Origin: https://zxq1227.github.io' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <sessionToken>' \
+  -d '{"action":"health"}'
+```
+
+预期：`200`，`cosConfigured: true`。无 Origin 返回 403；无 Bearer 返回 401。
+
+### 6.2 真实上传冒烟（必须做）
+
+1. 打开 `https://zxq1227.github.io/tennisf-coach/coach.html`（带 launch token）。
+2. 首页「发球视频分析」→ 上传一段 ≤60s 的 mp4。
+3. 观察状态依次：创建资产 → 上传视频 → 确认上传 → 完成并给出资产 ID。
+4. 在 COS 控制台确认对象位于 `serve-videos/<openId>/<assetId>/`。
+5. 调用 `deleteAsset` 后确认 COS 对象被删除、资产从列表消失。
+
+### 6.3 回归
+
+```bash
+node tests/video-asset.test.js
+node tools/verify-profile.js
+```
+
+---
+
+## 7. 运维与监控
+
+- 日志：`[h5VideoAsset]` 前缀的 `console.error`，在云函数日志中检索。
+- 限流：视频 API 20 次/分/openId，超限返回 429。
+- 失败处理：上传失败前端显示原因并可重试；`clientRequestId` 保证重试不产生重复资产。
+- 成本监控：COS 存储与请求量、云函数调用次数、后续阶段的 AI token 消耗。
+- 回滚：云函数控制台回滚上一版本；H5 回滚 `coach.html` / `h5/coach.html` 至前一版本。删除集合字段不影响旧版本读取（旧版本忽略新集合）。
+
+---
+
+## 8. 用户数据删除说明
+
+用户发起删除时调用 `deleteAsset`：
+
+1. 服务端按 openId 校验资产归属；
+2. 用 COS 签名 DELETE 删除对象；
+3. 数据库 `video_assets` 标记 `status=deleted`、`deletedAt`，清空 `fileId`；
+4. 返回需级联清理的关联集合清单：`frame_sets`、`evidence_frames`、`motion_analyses`、`coach_conversations`、`coach_messages`、`analysis_events`。
+
+**Phase 1 时这些集合尚不存在**，故只完成 1–3；Phase 2 起必须在删除函数中实现全部级联清理，不得留下可恢复的视频帧或报告。原始视频文件不做软删除，存储层删除后不可恢复。
+
+---
+
+## 9. 发布确认
+
+本文件仅为配置说明。实际部署、网关变更与 H5 发布需负责人单独确认后执行。

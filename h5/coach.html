@@ -412,6 +412,20 @@ html, body { height: 100%; background: #1a1a1a; font-family: -apple-system, 'Pin
       <div class="lesson-note" id="lessonNote">B 站公开免费教学 · 官方播放器内嵌 · 版权归各 UP 主所有</div>
     </div>
 
+    <!-- 发球视频分析：Phase 1 仅提供受控上传，分析能力在后续阶段接入 -->
+    <div class="section-wrap" id="serveUploadSection">
+      <div class="section-hd">
+        <span class="section-hd-left">发球视频分析</span>
+        <span class="section-hd-right" onclick="document.getElementById('serveVideoFile').click()">上传视频</span>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:14px;">
+        <div style="font-size:13px;color:var(--text-dim);line-height:1.6;">上传一段发球视频（mp4/mov，≤200MB，≤60 秒）。视频由服务端私有存储，仅你本人可访问。</div>
+        <input type="file" id="serveVideoFile" accept="video/mp4,video/quicktime,.mp4,.mov" style="display:none;" onchange="onServeVideoSelected(event)">
+        <button class="v-btn-ghost" id="serveUploadBtn" style="margin-top:12px;width:100%;display:none;" onclick="uploadServeVideo()">确认上传</button>
+        <div id="serveUploadStatus" style="font-size:13px;margin-top:10px;color:var(--text-dim);"></div>
+      </div>
+    </div>
+
     <!-- 你可能想问 -->
     <div class="section-wrap">
       <div class="section-hd">
@@ -514,6 +528,7 @@ html, body { height: 100%; background: #1a1a1a; font-family: -apple-system, 'Pin
 
 <script>
 var COACH_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/coach'
+var VIDEO_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/video'
 var LEVEL_LABEL = { beginner:'新手 2.0-2.5', intermediate:'进阶 3.0-3.5', advanced:'竞技 4.0+' }
 var STATE = { player: null, history: [], thinking: false, sessionToken: '', launchQuestion: '', wantLessons: false, lessonsPushed: false }
 
@@ -937,6 +952,99 @@ function doSend(text) {
   })
 }
 
+
+// ---- Phase 1：发球视频受控上传 ----
+var SERVE_UPLOAD = { file: null, meta: null, assetId: '', requestId: '' }
+
+function makeRequestId() {
+  var s = ''
+  for (var i = 0; i < 16; i++) s += Math.floor(Math.random() * 16).toString(16)
+  return 'v' + s
+}
+
+function serveUploadStatus(text) {
+  var el = document.getElementById('serveUploadStatus')
+  if (el) el.textContent = text || ''
+}
+
+function onServeVideoSelected(event) {
+  var file = event && event.target && event.target.files && event.target.files[0]
+  if (!file) return
+  var ext = (file.name.split('.').pop() || '').toLowerCase()
+  var mime = /^video\/(mp4|quicktime)$/i.test(file.type)
+    ? file.type
+    : (ext === 'mov' ? 'video/quicktime' : (ext === 'mp4' ? 'video/mp4' : ''))
+  if (!mime) { serveUploadStatus('仅支持 mp4 / mov 视频'); SERVE_UPLOAD.file = null; return }
+  if (file.size > 200 * 1024 * 1024) { serveUploadStatus('视频超过 200MB，请压缩后再上传'); SERVE_UPLOAD.file = null; return }
+
+  var probe = document.createElement('video')
+  probe.preload = 'metadata'
+  probe.onloadedmetadata = function() {
+    if (!isFinite(probe.duration) || probe.duration <= 0 || probe.duration > 60) {
+      serveUploadStatus('视频时长需在 60 秒以内'); SERVE_UPLOAD.file = null; return
+    }
+    SERVE_UPLOAD.file = file
+    SERVE_UPLOAD.requestId = makeRequestId()
+    SERVE_UPLOAD.meta = {
+      filename: file.name,
+      mime: mime,
+      size: file.size,
+      durationSec: Math.round(probe.duration * 100) / 100
+    }
+    serveUploadStatus('已选择：' + file.name + '（' + Math.round(probe.duration) + ' 秒）')
+    var btn = document.getElementById('serveUploadBtn')
+    if (btn) btn.style.display = 'block'
+  }
+  probe.onerror = function() { serveUploadStatus('无法读取视频元信息'); SERVE_UPLOAD.file = null }
+  probe.src = URL.createObjectURL(file)
+}
+
+function videoApiPost(action, payload) {
+  if (!STATE.sessionToken) return Promise.reject(new Error('会话已过期，请重新打开链接'))
+  return fetch(VIDEO_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + STATE.sessionToken },
+    body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+  }).then(function(r) {
+    return r.json().then(function(data) {
+      if (!r.ok) throw new Error(data.error || '请求失败')
+      return data
+    })
+  })
+}
+
+function uploadServeVideo() {
+  if (!SERVE_UPLOAD.file || !STATE.sessionToken) return
+  var btn = document.getElementById('serveUploadBtn')
+  if (btn) btn.disabled = true
+  serveUploadStatus('正在创建视频资产…')
+  videoApiPost('prepareUpload', Object.assign({}, SERVE_UPLOAD.meta, { clientRequestId: SERVE_UPLOAD.requestId }))
+    .then(function(data) {
+      SERVE_UPLOAD.assetId = data.asset.assetId
+      serveUploadStatus('正在上传视频…')
+      return fetch(data.upload.url, {
+        method: data.upload.method,
+        headers: data.upload.headers,
+        body: SERVE_UPLOAD.file
+      }).then(function(r) {
+        if (!r.ok) throw new Error('对象存储上传失败（' + r.status + '）')
+        return data
+      })
+    })
+    .then(function() {
+      serveUploadStatus('正在确认上传…')
+      return videoApiPost('confirmUpload', { assetId: SERVE_UPLOAD.assetId, size: SERVE_UPLOAD.meta.size })
+    })
+    .then(function() {
+      serveUploadStatus('上传完成，资产 ID：' + SERVE_UPLOAD.assetId + '。动作分析将在后续阶段接入。')
+      var input = document.getElementById('serveVideoFile')
+      if (input) input.value = ''
+      SERVE_UPLOAD.file = null
+      if (btn) btn.style.display = 'none'
+    })
+    .catch(function(e) { serveUploadStatus('上传失败：' + (e && e.message ? e.message : '网络错误')) })
+    .then(function() { if (btn) btn.disabled = false })
+}
 
 function showErr(title, sub) {
   document.getElementById('errTitle').textContent = title
