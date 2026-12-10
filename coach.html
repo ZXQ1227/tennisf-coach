@@ -423,6 +423,7 @@ html, body { height: 100%; background: #1a1a1a; font-family: -apple-system, 'Pin
         <input type="file" id="serveVideoFile" accept="video/mp4,video/quicktime,.mp4,.mov" style="display:none;" onchange="onServeVideoSelected(event)">
         <button class="v-btn-ghost" id="serveUploadBtn" style="margin-top:12px;width:100%;display:none;" onclick="uploadServeVideo()">确认上传</button>
         <div id="serveUploadStatus" style="font-size:13px;margin-top:10px;color:var(--text-dim);"></div>
+        <button class="v-btn-ghost" id="viewReportBtn" style="margin-top:10px;width:100%;display:none;" onclick="openServeReport()">查看分析报告</button>
       </div>
     </div>
 
@@ -510,6 +511,19 @@ html, body { height: 100%; background: #1a1a1a; font-family: -apple-system, 'Pin
   </div>
 </div>
 
+<!-- 发球分析报告视图 -->
+<div class="view" id="reportView" style="display:none;">
+  <div class="top-bar" style="border-bottom:1px solid var(--card-border);">
+    <button class="icon-btn" onclick="backToHome()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span class="top-bar-title">发球分析报告</span>
+  </div>
+  <div class="scroll-content" id="reportBody" style="padding:14px;">
+    <div style="font-size:13px;color:var(--text-dim);">正在加载报告…</div>
+  </div>
+</div>
+
 <!-- 播放器弹层（覆盖整个 app，首页与子视图共用） -->
 <div class="v-overlay" id="vOverlay">
   <button class="v-close" onclick="closePlayer()">✕</button>
@@ -529,6 +543,8 @@ html, body { height: 100%; background: #1a1a1a; font-family: -apple-system, 'Pin
 <script>
 var COACH_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/coach'
 var VIDEO_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/video'
+var PREPROCESS_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/preprocess'
+var ANALYSIS_API = 'https://cloud1-d0g1q4d5p6fc28083-1439672136.ap-shanghai.app.tcloudbase.com/analyze'
 var LEVEL_LABEL = { beginner:'新手 2.0-2.5', intermediate:'进阶 3.0-3.5', advanced:'竞技 4.0+' }
 var STATE = { player: null, history: [], thinking: false, sessionToken: '', launchQuestion: '', wantLessons: false, lessonsPushed: false }
 
@@ -710,7 +726,7 @@ function renderLessonStrip() {
 
 /* ── 视图路由：任意时刻只显示一个 view，杜绝一级/二级页面元素叠加 ── */
 function showView(name) {
-  var map = { home: 'homeView', chat: 'chatView', lessons: 'lessonsView' }
+  var map = { home: 'homeView', chat: 'chatView', lessons: 'lessonsView', report: 'reportView' }
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue
     var el = document.getElementById(map[k])
@@ -999,9 +1015,9 @@ function onServeVideoSelected(event) {
   probe.src = URL.createObjectURL(file)
 }
 
-function videoApiPost(action, payload) {
+function apiPost(endpoint, action, payload) {
   if (!STATE.sessionToken) return Promise.reject(new Error('会话已过期，请重新打开链接'))
-  return fetch(VIDEO_API, {
+  return fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + STATE.sessionToken },
     body: JSON.stringify(Object.assign({ action: action }, payload || {}))
@@ -1012,6 +1028,8 @@ function videoApiPost(action, payload) {
     })
   })
 }
+
+function videoApiPost(action, payload) { return apiPost(VIDEO_API, action, payload) }
 
 function uploadServeVideo() {
   if (!SERVE_UPLOAD.file || !STATE.sessionToken) return
@@ -1036,7 +1054,9 @@ function uploadServeVideo() {
       return videoApiPost('confirmUpload', { assetId: SERVE_UPLOAD.assetId, size: SERVE_UPLOAD.meta.size })
     })
     .then(function() {
-      serveUploadStatus('上传完成，资产 ID：' + SERVE_UPLOAD.assetId + '。动作分析将在后续阶段接入。')
+      serveUploadStatus('上传完成，资产 ID：' + SERVE_UPLOAD.assetId + '。')
+      var viewBtn = document.getElementById('viewReportBtn')
+      if (viewBtn) viewBtn.style.display = 'block'
       var input = document.getElementById('serveVideoFile')
       if (input) input.value = ''
       SERVE_UPLOAD.file = null
@@ -1044,6 +1064,104 @@ function uploadServeVideo() {
     })
     .catch(function(e) { serveUploadStatus('上传失败：' + (e && e.message ? e.message : '网络错误')) })
     .then(function() { if (btn) btn.disabled = false })
+}
+
+// ---- Phase 4：异步任务与结构化报告页 ----
+function reportBody() { return document.getElementById('reportBody') }
+
+function reportText(text) {
+  var el = reportBody()
+  if (el) el.innerHTML = '<div style="font-size:13px;color:var(--text-dim);line-height:1.7;">' + esc(text) + '</div>'
+}
+
+function reportCard(title, html) {
+  return '<div style="background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">'
+    + '<div style="font-size:15px;font-weight:700;margin-bottom:8px;">' + esc(title) + '</div>' + html + '</div>'
+}
+
+function pollTaskUntil(assetId, predicate, attempts) {
+  return apiPost(ANALYSIS_API, 'getTask', { assetId: assetId }).then(function(task) {
+    if (predicate(task)) return task
+    if (attempts <= 0) throw new Error('任务超时，请稍后重试')
+    return new Promise(function(r) { setTimeout(r, 1500) }).then(function() { return pollTaskUntil(assetId, predicate, attempts - 1) })
+  })
+}
+
+function openServeReport() {
+  var assetId = SERVE_UPLOAD.assetId
+  if (!assetId) { showView('report'); reportText('请先上传视频'); return }
+  showView('report')
+  reportText('正在准备抽帧并生成报告，请稍候…')
+  apiPost(PREPROCESS_API, 'startPreprocess', { assetId: assetId }).catch(function() { return null })
+    .then(function() { return pollTaskUntil(assetId, function(t) { return t.preprocessStatus === 'completed' || t.status === 'failed' }, 80) })
+    .then(function(task) {
+      if (task.status === 'failed') throw new Error(task.error || '抽帧失败')
+      reportText('抽帧完成，正在生成结构化报告…')
+      return apiPost(ANALYSIS_API, 'analyze', { assetId: assetId })
+    })
+    .then(function() { return pollTaskUntil(assetId, function(t) { return ['completed', 'partial', 'failed'].indexOf(t.status) !== -1 }, 80) })
+    .then(function(task) {
+      if (task.status === 'failed') throw new Error(task.error || '分析失败')
+      return apiPost(ANALYSIS_API, 'getAnalysis', { assetId: assetId }).then(function(data) { renderServeReport(data.report, data.degraded) })
+    })
+    .catch(function(e) {
+      var el = reportBody()
+      if (el) el.innerHTML = '<div style="font-size:13px;color:var(--text-dim);line-height:1.7;">报告生成失败：' + esc(e && e.message ? e.message : '未知错误')
+        + '<br><button class="v-btn-ghost" style="margin-top:12px;" onclick="retryServeReport()">重试</button></div>'
+    })
+}
+
+function retryServeReport() {
+  var assetId = SERVE_UPLOAD.assetId
+  if (!assetId) return
+  reportText('正在重试…')
+  apiPost(ANALYSIS_API, 'retryTask', { assetId: assetId })
+    .then(function() { return openServeReport() })
+    .catch(function(e) { reportText('重试失败：' + (e && e.message ? e.message : '未知错误')) })
+}
+
+function renderServeReport(report, degraded) {
+  if (!report) { reportText('报告不存在'); return }
+  var isServe = report.isServe === null || report.isServe === undefined ? '无法确定' : (report.isServe ? '识别为发球动作' : '非发球视频')
+  var html = ''
+  html += reportCard('分析概览', '<div style="font-size:14px;line-height:1.8;">识别：' + esc(isServe)
+    + '<br>报告状态：' + esc(report.status === 'partial' ? '部分完成（证据不足）' : '已完成')
+    + (degraded ? '<br>模型降级：本次未生成动作结论' : '') + '</div>')
+  var stages = report.stages || []
+  html += reportCard('动作阶段', stages.length ? stages.map(function(s) {
+    return '<div style="font-size:13px;line-height:1.8;">' + esc(s.stageId) + ' · ' + (Number(s.timestampMs || 0) / 1000).toFixed(2) + 's · 置信度 ' + Number(s.confidence || 0).toFixed(2) + '</div>'
+  }).join('') : '<div style="font-size:13px;color:var(--text-dim);">未观察到可确认的阶段</div>')
+  var obs = report.observations || []
+  var refs = []
+  obs.forEach(function(o) { (o.evidenceRefs || []).forEach(function(id) { if (refs.indexOf(id) === -1) refs.push(id) }) })
+  html += reportCard('技术观察', obs.length ? obs.map(function(o) {
+    return '<div style="font-size:13px;line-height:1.7;margin-bottom:8px;">• ' + esc(o.text) + ' <span style="color:var(--text-dim);">(' + Number(o.confidence || 0).toFixed(2) + ')</span></div>'
+  }).join('') : '<div style="font-size:13px;color:var(--text-dim);">无可确认的技术观察</div>')
+  html += reportCard('问题解释', (report.explanations || []).map(function(e) {
+    return '<div style="font-size:13px;line-height:1.7;margin-bottom:8px;">• ' + esc(e.text) + '</div>'
+  }).join('') || '<div style="font-size:13px;color:var(--text-dim);">无</div>')
+  html += reportCard('训练建议', (report.suggestions || []).map(function(s) {
+    return '<div style="font-size:13px;line-height:1.7;margin-bottom:8px;">• ' + esc(s.text) + '</div>'
+  }).join('') || '<div style="font-size:13px;color:var(--text-dim);">无</div>')
+  html += reportCard('不确定与证据缺口', (report.uncertainties || []).map(function(u) {
+    return '<div style="font-size:13px;line-height:1.7;margin-bottom:8px;">• ' + esc(u.reason) + '</div>'
+  }).join('') || '<div style="font-size:13px;color:var(--text-dim);">无</div>')
+  html += '<div id="reportEvidence" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;"></div>'
+  var el = reportBody()
+  if (el) el.innerHTML = html
+  if (refs.length) loadEvidenceImages(refs)
+}
+
+function loadEvidenceImages(refs) {
+  var box = document.getElementById('reportEvidence')
+  if (!box) return
+  apiPost(ANALYSIS_API, 'getFrameUrls', { assetId: SERVE_UPLOAD.assetId, evidenceIds: refs })
+    .then(function(data) {
+      box.innerHTML = (data.urls || []).map(function(u) {
+        return '<div style="flex:0 0 auto;text-align:center;"><img src="' + esc(u.url) + '" style="width:84px;height:56px;object-fit:cover;border-radius:6px;"><div style="font-size:10px;color:var(--text-dim);">' + (Number(u.timestampMs || 0) / 1000).toFixed(2) + 's</div></div>'
+      }).join('')
+    })
+    .catch(function() { box.innerHTML = '<div style="font-size:12px;color:var(--text-dim);">证据帧链接已过期，请重新打开报告</div>' })
 }
 
 function showErr(title, sub) {

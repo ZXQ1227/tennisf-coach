@@ -7,6 +7,7 @@ const { signRequest } = require('./cos-sign')
 const { buildMessages, selectFrames } = require('./prompt')
 const { buildReport } = require('./degrade')
 const { SCHEMA_VERSION, CAPABILITY } = require('./schema')
+const task = require('./task')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -232,6 +233,55 @@ exports.main = async function(event, runtime) {
       return reply(event, 200, { ok: true, serviceVersion: '2026-12-10-phase3', modelConfigured: !!(ANALYSIS.url && ANALYSIS.key && ANALYSIS.model), cosConfigured: !!(COS.bucket && COS.secretId) })
     }
 
+    if (action === 'getTask') {
+      const asset = await core.getAsset(db, session.openId, body.assetId)
+      if (!asset) return reply(event, 404, { error: 'video asset not found' })
+      let row = null
+      try { row = (await db.collection('analysis_tasks').doc(asset._id).get()).data } catch (error) { row = null }
+      if (!row || row.openId !== session.openId) return reply(event, 404, { error: 'task not found' })
+      return reply(event, 200, {
+        assetId: asset._id,
+        status: row.status,
+        reportStatus: row.reportStatus || null,
+        preprocessStatus: asset.preprocessStatus || null,
+        error: row.error || null,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt
+      })
+    }
+
+    if (action === 'retryTask') {
+      const asset = await core.getAsset(db, session.openId, body.assetId)
+      if (!asset) return reply(event, 404, { error: 'video asset not found' })
+      let row = null
+      try { row = (await db.collection('analysis_tasks').doc(asset._id).get()).data } catch (error) { row = null }
+      if (!row || row.openId !== session.openId) return reply(event, 404, { error: 'task not found' })
+      if (!['failed', 'partial'].includes(row.status)) return reply(event, 400, { error: '当前状态不可重试' })
+      await db.collection('motion_analyses').where({ assetId: asset._id, openId: session.openId }).remove()
+      await db.collection('video_assets').doc(asset._id).update({ data: { preprocessStatus: null, preprocessedAt: null, preprocessError: null } })
+      await task.touch(db, asset._id, { status: 'uploaded', reportStatus: null, error: null, analysisId: null, completedAt: null })
+      return reply(event, 200, { ok: true, retried: true })
+    }
+
+    if (action === 'getFrameUrls') {
+      const asset = await core.getAsset(db, session.openId, body.assetId)
+      if (!asset) return reply(event, 404, { error: 'video asset not found' })
+      const frameSet = await latestFrameSet(session.openId, asset._id)
+      if (!frameSet) return reply(event, 404, { error: 'frame set not found' })
+      const requested = Array.isArray(body.evidenceIds) ? body.evidenceIds.slice(0, 20) : []
+      if (requested.length === 0) return reply(event, 400, { error: '未提供证据帧 ID' })
+      if (!COS.bucket || !COS.secretId) return reply(event, 503, { error: '对象存储未配置' })
+      const frames = await loadFrames(frameSet._id)
+      const urls = []
+      for (const frame of frames) {
+        if (requested.indexOf(frame._id) === -1) continue
+        const signed = signRequest('get', Object.assign({ key: frame.storageKey }, COS))
+        urls.push({ evidenceId: frame._id, timestampMs: frame.timestampMs, url: signed.url, expiresAt: signed.expiresAt })
+        if (urls.length >= 20) break
+      }
+      return reply(event, 200, { urls, expiresAt: urls.length ? urls[0].expiresAt : null })
+    }
+
     if (action === 'getAnalysis') {
       let row = null
       if (body.analysisId) {
@@ -290,6 +340,7 @@ exports.main = async function(event, runtime) {
       if (selected.length === 0) return reply(event, 502, { error: '证据帧均不可读取，拒绝生成分析结论' })
 
       const messages = buildMessages(Object.assign({}, context, { frames: selected, maxFrames: ANALYSIS.maxFrames }))
+      await task.touch(db, asset._id, { status: 'analyzing', step: 'analysis' })
 
       let raw = null
       let degraded = false
@@ -303,6 +354,12 @@ exports.main = async function(event, runtime) {
       const report = buildReport(raw && typeof raw === 'object' ? raw : null, context)
       if (degraded) report.uncertainties.push({ reason: '视觉模型调用失败，本次未生成任何动作结论' })
       const stored = await persist(analysisId, session.openId, asset._id, frameSet._id, report)
+      await task.touch(db, asset._id, {
+        status: report.status === 'completed' ? 'completed' : 'partial',
+        reportStatus: report.status,
+        analysisId,
+        completedAt: Date.now()
+      })
       return reply(event, 200, publicResult(stored, degraded))
     }
 

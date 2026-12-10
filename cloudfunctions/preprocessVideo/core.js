@@ -1,12 +1,13 @@
 'use strict'
 const crypto = require('crypto')
 const { signRequest } = require('./cos-sign')
+const task = require('./task')
 
 const DEFAULT_MAX_SIZE = 200 * 1024 * 1024
 const DEFAULT_MAX_DURATION = 60
 const ALLOWED_MIME = new Set(['video/mp4', 'video/quicktime'])
 const ALLOWED_EXT = new Set(['.mp4', '.mov'])
-const RELATED_COLLECTIONS = ['frame_sets', 'evidence_frames', 'motion_analyses', 'coach_conversations', 'coach_messages', 'analysis_events']
+const RELATED_COLLECTIONS = ['frame_sets', 'evidence_frames', 'motion_analyses', 'analysis_tasks', 'coach_conversations', 'coach_messages', 'analysis_events']
 
 function newId() {
   return crypto.randomBytes(16).toString('hex')
@@ -92,6 +93,20 @@ async function createAsset(db, openId, meta, options) {
   const stored = Object.assign({}, asset)
   delete stored._id
   await db.collection('video_assets').doc(assetId).set({ data: stored })
+  const taskRow = {
+    _id: assetId,
+    assetId,
+    openId,
+    status: 'created',
+    reportStatus: null,
+    steps: [],
+    error: null,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  }
+  const storedTask = Object.assign({}, taskRow)
+  delete storedTask._id
+  await db.collection('analysis_tasks').doc(assetId).set({ data: storedTask })
   return { ok: true, asset, reused: false }
 }
 
@@ -127,6 +142,7 @@ async function confirmUpload(db, openId, assetId, size, envId) {
   })
   const fileId = 'cloud://' + String(envId || '') + '/' + asset.cloudPath
   const updated = Object.assign({}, asset, { status: 'uploaded', uploadedAt: now, updatedAt: now, fileId })
+  await task.touch(db, asset._id, { status: 'uploaded', uploadedAt: now })
   return { ok: true, asset: updated }
 }
 
@@ -149,12 +165,26 @@ async function deleteAsset(db, openId, assetId, options) {
   await db.collection('video_assets').doc(asset._id).update({
     data: { status: 'deleted', deletedAt: now, updatedAt: now, fileId: null }
   })
+
+  const cleaned = {}
+  for (const name of RELATED_COLLECTIONS) {
+    try {
+      const filter = { assetId: asset._id }
+      const found = await db.collection(name).where(filter).limit(500).get()
+      const rows = found.data || []
+      if (rows.length) await db.collection(name).where(filter).remove()
+      cleaned[name] = rows.length
+    } catch (error) {
+      cleaned[name] = 'error: ' + String(error && error.message || error).slice(0, 80)
+    }
+  }
   return {
     ok: true,
     deleted: true,
     assetId: asset._id,
     storageError,
-    related: RELATED_COLLECTIONS.slice()
+    related: RELATED_COLLECTIONS.slice(),
+    cleaned
   }
 }
 

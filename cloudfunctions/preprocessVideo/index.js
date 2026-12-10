@@ -4,6 +4,7 @@ const crypto = require('crypto')
 const https = require('https')
 const core = require('./core')
 const { signRequest } = require('./cos-sign')
+const task = require('./task')
 
 const ENV_ID = 'cloud1-d0g1q4d5p6fc28083'
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
@@ -217,6 +218,7 @@ exports.main = async function(event, runtime) {
       }
 
       await setStatus(db, asset._id, 'processing')
+      await task.touch(db, asset._id, { status: 'preprocessing', step: 'preprocess' })
       const signedGet = signRequest('get', Object.assign({ key: asset.cloudPath }, COS))
       let result
       try {
@@ -229,12 +231,14 @@ exports.main = async function(event, runtime) {
         })
       } catch (error) {
         await setStatus(db, asset._id, 'failed', { preprocessError: String(error.message || error).slice(0, 300) })
+        await task.fail(db, asset._id, error)
         return reply(event, 502, { error: '预处理失败：' + String(error.message || error).slice(0, 200) })
       }
 
       const checked = validateExtractorResult(result)
       if (!checked.ok) {
         await setStatus(db, asset._id, 'failed', { preprocessError: checked.error })
+        await task.fail(db, asset._id, checked.error)
         return reply(event, 502, { error: checked.error })
       }
 
@@ -273,6 +277,7 @@ exports.main = async function(event, runtime) {
       }
 
       await setStatus(db, asset._id, 'completed')
+      await task.touch(db, asset._id, { status: 'preprocessed', preprocessedAt: Date.now() })
       return reply(event, 200, { frameSet: await publicFrameSet(frameSet), frames: await loadFrames(db, frameSetId), reused: false })
     }
 

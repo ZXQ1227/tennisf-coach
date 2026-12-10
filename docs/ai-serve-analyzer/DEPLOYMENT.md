@@ -29,7 +29,7 @@ tcb fn deploy initCollections --env cloud1-d0g1q4d5p6fc28083
 
 ### 数据库集合
 
-`initCollections` 已加入 `video_assets`、`frame_sets`、`evidence_frames`、`motion_analyses`。以管理员 OPENID 调用一次：
+`initCollections` 已加入 `video_assets`、`frame_sets`、`evidence_frames`、`motion_analyses`、`analysis_tasks`。以管理员 OPENID 调用一次：
 
 ```bash
 tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
@@ -40,6 +40,7 @@ tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
 - `frame_sets`：`assetId` + `openId` + `strategyVersion` 幂等复用
 - `evidence_frames`：`frameSetId` + `timestampMs` 证据定位
 - `motion_analyses`：`openId` + `assetId` + `frameSetId` 报告复用
+- `analysis_tasks`：`_id = assetId` 一资产一任务；`openId` + `status` 供状态轮询
 
 ---
 
@@ -189,12 +190,29 @@ curl -i -X POST 'https://<网关>/analyze' \
 
 预期：`200`，`report.schemaVersion=serve-analysis.v1`、`capability=tennis_serve_motion_analysis`，每条 observation 的 `evidenceRefs` 均指向已落库证据帧；模型返回速度/旋转/角度数值或无效证据时必须变为 `status=partial` 且 `observations=[]`。模型未配置时返回部分报告并标注调用失败，**不得有编造结论**。
 
-### 6.5 回归
+### 6.5 任务与报告页冒烟（Phase 4）
+
+```bash
+# 轮询任务状态（H5 报告页内部调用）
+curl -X POST 'https://<网关>/analyze' -H 'Origin: https://zxq1227.github.io' \
+  -H 'Authorization: Bearer <sessionToken>' -H 'Content-Type: application/json' \
+  -d '{"action":"getTask","assetId":"<资产ID>"}'
+
+# 证据帧短时效 URL（≤20 条，600 秒）
+curl -X POST 'https://<网关>/analyze' -H 'Origin: https://zxq1227.github.io' \
+  -H 'Authorization: Bearer <sessionToken>' -H 'Content-Type: application/json' \
+  -d '{"action":"getFrameUrls","assetId":"<资产ID>","evidenceIds":["<evidenceId>"]}'
+```
+
+预期：`getTask` 返回 `status`（created→uploaded→preprocessing→preprocessed→analyzing→completed/partial/failed）与 `reportStatus`；`getFrameUrls` 返回带 `expiresAt` 的 HTTPS URL。失败任务可调用 `retryTask` 重置。H5 首页上传成功后点「查看分析报告」应能轮询并渲染结构化报告（含证据帧缩略图）；页面只显示短时效 URL，不暴露原始视频。
+
+### 6.6 回归
 
 ```bash
 node tests/video-asset.test.js
 node tests/preprocess.test.js
 node tests/serve-analysis.test.js
+node tests/analysis-task.test.js
 node tools/verify-profile.js
 ```
 
@@ -219,7 +237,7 @@ node tools/verify-profile.js
 3. 数据库 `video_assets` 标记 `status=deleted`、`deletedAt`，清空 `fileId`；
 4. 返回需级联清理的关联集合清单：`frame_sets`、`evidence_frames`、`motion_analyses`、`coach_conversations`、`coach_messages`、`analysis_events`。
 
-**当前状态**：Phase 1 只完成 1–3；Phase 2 已创建 `frame_sets`/`evidence_frames`，但删除函数尚未级联删除这两个集合。Phase 4 前必须补齐全部级联清理，不得留下可恢复的视频帧或报告。原始视频文件不做软删除，存储层删除后不可恢复。
+**当前状态**：Phase 4 已实现级联：`deleteAsset` 删除 COS 对象后，清理 `frame_sets`、`evidence_frames`、`motion_analyses`、`analysis_tasks`（并列出 `coach_conversations`、`coach_messages`、`analysis_events` 待 Phase 5/6 产生数据后一并清理）。原始视频文件不做软删除，存储层删除后不可恢复；`video_assets` 保留 `status=deleted` 墓碑用于审计。
 
 ---
 
