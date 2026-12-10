@@ -10,7 +10,7 @@ exports.main = async () => {
   const { OPENID } = cloud.getWXContext()
   if (!isAdmin(OPENID)) return { error: 'forbidden' }
   const db = cloud.database()
-  const collections = ['invitations', 'health_sync_tokens', 'workouts', 'workout_events', 'memories', 'training_sessions', 'match_results', 'player_profiles', 'player_profile_state', 'profile_update_jobs', 'training_recommendations', 'video_assets']
+  const collections = ['invitations', 'health_sync_tokens', 'workouts', 'workout_events', 'memories', 'training_sessions', 'match_results', 'player_profiles', 'player_profile_state', 'profile_update_jobs', 'training_recommendations', 'video_assets', 'frame_sets', 'evidence_frames']
 
   const results = []
   for (const name of collections) {

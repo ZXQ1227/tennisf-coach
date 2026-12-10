@@ -5,6 +5,7 @@
     { "name": "h5AskCoach",       "timeout": 60, "runtime": "Nodejs16.13" },
     { "name": "generateAIToken",  "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "h5VideoAsset",     "timeout": 30, "runtime": "Nodejs18.15" },
+    { "name": "preprocessVideo",  "timeout": 60, "runtime": "Nodejs18.15" },
     { "name": "sendInvite",       "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "getInvitations",   "timeout": 20, "runtime": "Nodejs18.15" },
     { "name": "respondInvite",    "timeout": 20, "runtime": "Nodejs18.15" },

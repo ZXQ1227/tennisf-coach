@@ -1,0 +1,14 @@
+FROM node:18-slim
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package.json ./
+COPY cos-sign.js plan.js index.js ./
+
+ENV PORT=8080
+EXPOSE 8080
+
+CMD ["node", "index.js"]

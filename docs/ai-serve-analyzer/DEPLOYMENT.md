@@ -20,26 +20,58 @@
 ```bash
 cd /Users/ziqly/tennis-match
 tcb fn deploy h5VideoAsset --env cloud1-d0g1q4d5p6fc28083
+tcb fn deploy preprocessVideo --env cloud1-d0g1q4d5p6fc28083
 tcb fn deploy initCollections --env cloud1-d0g1q4d5p6fc28083
 ```
 
-`cloudbaserc.json` 已注册 `h5VideoAsset`（Nodejs18.15 / 30s）。部署后在云开发控制台确认函数状态为「正常」。
+`cloudbaserc.json` 已注册 `h5VideoAsset`（Nodejs18.15 / 30s）与 `preprocessVideo`（60s）。部署后在云开发控制台确认函数状态为「正常」。
 
 ### 数据库集合
 
-`initCollections` 已加入 `video_assets`。以管理员 OPENID 调用一次：
+`initCollections` 已加入 `video_assets`、`frame_sets`、`evidence_frames`。以管理员 OPENID 调用一次：
 
 ```bash
 tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
 ```
 
-建议索引（`video_assets`）：
-- `openId` + `createdAt`（desc）—— 列表查询
-- `openId` + `clientRequestId` —— 幂等去重
+建议索引：
+- `video_assets`：`openId` + `createdAt`（desc）列表查询；`openId` + `clientRequestId` 幂等去重
+- `frame_sets`：`assetId` + `openId` + `strategyVersion` 幂等复用
+- `evidence_frames`：`frameSetId` + `timestampMs` 证据定位
 
 ---
 
-## 3. 环境变量（云函数 `h5VideoAsset`）
+## 2.1 FFmpeg 抽帧容器（CloudBase Run）
+
+镜像目录：`services/frame-extractor/`（Node 18 + apt ffmpeg）。
+
+```bash
+cd /Users/ziqly/tennis-match/services/frame-extractor
+docker build -t tennisf-frame-extractor:v1 .
+# 按云托管控制台指引推送镜像并创建服务，端口 8080
+```
+
+容器环境变量：`PORT=8080`、`COS_BUCKET`、`COS_REGION`、`COS_SECRET_ID`、`COS_SECRET_KEY`（与云函数同桶同前缀权限）。容器只接收服务端签发的视频 GET URL + Authorization，不直接读取私有桶凭据以外的资源。
+
+云函数 `preprocessVideo` 环境变量：
+
+| 变量 | 示例 | 说明 |
+|---|---|---|
+| `FRAME_EXTRACTOR_URL` | `http://<云托管服务>/extract` | 容器服务地址；未配置时 `startPreprocess` 返回 503 |
+| `COS_BUCKET/REGION/SECRET_ID/SECRET_KEY` | 同上 | 与上传函数一致 |
+
+容器验证（部署后必须做）：
+
+```bash
+curl -X POST 'http://<容器>/extract' -H 'Content-Type: application/json' \
+  -d '{"assetId":"<32hex>","videoUrl":"<服务端签发的GET URL>","videoAuthorization":"<签名>","keyPrefix":"serve-videos/<openId>/<assetId>","strategy":{"coarseFps":2,"denseFps":10,"peakWindowSec":0.6,"maxPeaks":3,"minYdif":3,"maxFrames":240,"strategyVersion":"coarse2-dense10-v1"}}'
+```
+
+预期返回 `ok:true`、`probe.durationSec`、`frames[]`（含 `evidenceId/timestampMs/storageKey`）。**未对真实视频跑通前，不得进入 Phase 3。**
+
+---
+
+## 3. 环境变量（云函数 `h5VideoAsset` / `preprocessVideo`）
 
 在云开发控制台 → 云函数 → `h5VideoAsset` → 配置 → 环境变量中设置：
 
@@ -84,8 +116,8 @@ tcb fn invoke initCollections --env cloud1-d0g1q4d5p6fc28083
 
 现有 `/coach` → `h5AskCoach` 已在控制台配置（地址硬编码于 `coach.html:516`）。新增：
 
-- 路径：`/video`
-- 目标云函数：`h5VideoAsset`
+- 路径：`/video` → 目标云函数：`h5VideoAsset`
+- 路径：`/preprocess` → 目标云函数：`preprocessVideo`
 - 方法：POST（OIDC 鉴权关闭，由函数内 Bearer sessionToken 鉴权）
 - Origin：仅 `https://zxq1227.github.io`（函数内已校验）
 
@@ -118,10 +150,23 @@ curl -i -X POST 'https://<网关>/video' \
 4. 在 COS 控制台确认对象位于 `serve-videos/<openId>/<assetId>/`。
 5. 调用 `deleteAsset` 后确认 COS 对象被删除、资产从列表消失。
 
-### 6.3 回归
+### 6.3 真实抽帧冒烟（Phase 2）
+
+```bash
+curl -i -X POST 'https://<网关>/preprocess' \
+  -H 'Origin: https://zxq1227.github.io' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <sessionToken>' \
+  -d '{"action":"startPreprocess","assetId":"<上一步资产ID>"}'
+```
+
+预期：`200`，`frames[]` 每项含 `evidenceId/timestampMs/storageKey`，时间戳不超过视频时长；COS `serve-videos/<openId>/<assetId>/frames/` 下有对应 jpg。再调用一次应返回 `reused:true`。失败时资产 `preprocessStatus=failed`，不得有帧记录。
+
+### 6.4 回归
 
 ```bash
 node tests/video-asset.test.js
+node tests/preprocess.test.js
 node tools/verify-profile.js
 ```
 
@@ -129,8 +174,8 @@ node tools/verify-profile.js
 
 ## 7. 运维与监控
 
-- 日志：`[h5VideoAsset]` 前缀的 `console.error`，在云函数日志中检索。
-- 限流：视频 API 20 次/分/openId，超限返回 429。
+- 日志：`[h5VideoAsset]` / `[preprocessVideo]` 前缀的 `console.error`，在云函数日志中检索。
+- 限流：上传 API 20 次/分、预处理 API 10 次/分/openId，超限返回 429。
 - 失败处理：上传失败前端显示原因并可重试；`clientRequestId` 保证重试不产生重复资产。
 - 成本监控：COS 存储与请求量、云函数调用次数、后续阶段的 AI token 消耗。
 - 回滚：云函数控制台回滚上一版本；H5 回滚 `coach.html` / `h5/coach.html` 至前一版本。删除集合字段不影响旧版本读取（旧版本忽略新集合）。
@@ -146,7 +191,7 @@ node tools/verify-profile.js
 3. 数据库 `video_assets` 标记 `status=deleted`、`deletedAt`，清空 `fileId`；
 4. 返回需级联清理的关联集合清单：`frame_sets`、`evidence_frames`、`motion_analyses`、`coach_conversations`、`coach_messages`、`analysis_events`。
 
-**Phase 1 时这些集合尚不存在**，故只完成 1–3；Phase 2 起必须在删除函数中实现全部级联清理，不得留下可恢复的视频帧或报告。原始视频文件不做软删除，存储层删除后不可恢复。
+**当前状态**：Phase 1 只完成 1–3；Phase 2 已创建 `frame_sets`/`evidence_frames`，但删除函数尚未级联删除这两个集合。Phase 4 前必须补齐全部级联清理，不得留下可恢复的视频帧或报告。原始视频文件不做软删除，存储层删除后不可恢复。
 
 ---
 
