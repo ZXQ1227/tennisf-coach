@@ -20,6 +20,7 @@ const COS = {
   region: process.env.COS_REGION || '',
   secretId: process.env.COS_SECRET_ID || '',
   secretKey: process.env.COS_SECRET_KEY || '',
+  token: process.env.COS_TOKEN || '',
   expireSec: 600
 }
 const ANALYSIS = {
@@ -93,9 +94,9 @@ async function checkRateLimit(openId) {
   return allowed
 }
 
-function downloadFrame(url, authorization) {
+function downloadFrame(url, headers) {
   return new Promise(function(resolve, reject) {
-    const options = authorization ? { headers: { Authorization: authorization } } : {}
+    const options = headers && Object.keys(headers).length ? { headers } : {}
     https.get(url, options, function(res) {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('frame HTTP ' + res.statusCode)) }
       const chunks = []
@@ -326,7 +327,7 @@ exports.main = async function(event, runtime) {
       for (const frame of selectFrames(frames, ANALYSIS.maxFrames)) {
         const signed = signRequest('get', Object.assign({ key: frame.storageKey }, COS))
         try {
-          const base64 = await download(signed.url, signed.headers.Authorization)
+          const base64 = await download(signed.url, signed.headers)
           selected.push({
             evidenceId: frame._id,
             timestampMs: frame.timestampMs,

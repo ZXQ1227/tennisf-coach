@@ -21,6 +21,7 @@ const COS = {
   region: process.env.COS_REGION || '',
   secretId: process.env.COS_SECRET_ID || '',
   secretKey: process.env.COS_SECRET_KEY || '',
+  token: process.env.COS_TOKEN || '',
   expireSec: 600
 }
 

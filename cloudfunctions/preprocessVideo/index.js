@@ -18,6 +18,7 @@ const COS = {
   region: process.env.COS_REGION || '',
   secretId: process.env.COS_SECRET_ID || '',
   secretKey: process.env.COS_SECRET_KEY || '',
+  token: process.env.COS_TOKEN || '',
   expireSec: 600
 }
 const EXTRACTOR_URL = process.env.FRAME_EXTRACTOR_URL || ''
@@ -225,7 +226,7 @@ exports.main = async function(event, runtime) {
         result = await post(extractorUrl, {
           assetId: asset._id,
           videoUrl: signedGet.url,
-          videoAuthorization: signedGet.headers.Authorization,
+          videoHeaders: signedGet.headers,
           keyPrefix: asset.cloudPath.replace(/\/[^/]+$/, ''),
           strategy: STRATEGY
         })

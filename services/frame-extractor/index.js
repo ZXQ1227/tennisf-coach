@@ -32,13 +32,13 @@ function readBody(req) {
   })
 }
 
-function downloadVideo(url, dest, authorization) {
+function downloadVideo(url, dest, headers) {
   return new Promise(function(resolve, reject) {
     let received = 0
     const file = fs.createWriteStream(dest)
     function fetch(current, redirects) {
       if (redirects > 3) return reject(new Error('too many redirects'))
-      const options = authorization ? { headers: { Authorization: authorization } } : {}
+      const options = headers && Object.keys(headers).length ? { headers } : {}
       https.get(current, options, function(res) {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume(); file.close(); return fetch(res.headers.location, redirects + 1)
@@ -110,7 +110,7 @@ async function extract(payload, cos) {
   const videoPath = path.join(tmpDir, 'input.video')
 
   try {
-    await downloadVideo(url, videoPath, payload.videoAuthorization)
+    await downloadVideo(url, videoPath, payload.videoHeaders)
     const probeResult = await run('ffprobe', [
       '-v', 'error',
       '-show_entries', 'format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate',
@@ -210,6 +210,7 @@ const server = http.createServer(async function(req, res) {
       region: process.env.COS_REGION || payload.cos && payload.cos.region,
       secretId: process.env.COS_SECRET_ID || payload.cos && payload.cos.secretId,
       secretKey: process.env.COS_SECRET_KEY || payload.cos && payload.cos.secretKey,
+      token: process.env.COS_TOKEN || payload.cos && payload.cos.token || '',
       expireSec: 600
     }
     const result = await extract(payload, cos)
