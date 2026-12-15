@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "定制我的角色",
+  "navigationBarBackgroundColor": "#0B1510",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0B1510",
+  "usingComponents": {
+    "player-avatar-stage": "/components/player-avatar-stage/player-avatar-stage"
+  }
+}

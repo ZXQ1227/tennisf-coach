@@ -1,0 +1,99 @@
+<view class="editor-page">
+  <scroll-view scroll-y class="editor-scroll">
+    <view class="editor-stage-wrap">
+      <player-avatar-stage
+        avatarProfile="{{avatarProfile}}"
+        equipped="{{equipped}}"
+        compact="{{false}}"
+        interactive="{{true}}"
+        showGearCallouts="{{true}}"
+        badgeText="实时穿戴预览"
+        bind:tapslot="onGoGear" />
+    </view>
+
+    <!-- 角色体型选择 -->
+    <view class="panel-card">
+      <view class="panel-hd">
+        <text class="panel-title">选择角色形象</text>
+        <text class="panel-sub">自然运动比例 · 3D 卡通风格</text>
+      </view>
+      <view class="gender-grid">
+        <view class="gender-card {{gender === 'male' ? 'gender-active' : ''}}"
+              bindtap="onPickGender" data-gender="male">
+          <image class="gender-thumb" src="/images/identity/avatar-male.jpg" mode="aspectFill" />
+          <view class="gender-info">
+            <text class="gender-name">男子球员</text>
+            <text class="gender-desc">清爽短发 · Polo 套装</text>
+          </view>
+          <view class="gender-check" wx:if="{{gender === 'male'}}">✓</view>
+        </view>
+        <view class="gender-card {{gender === 'female' ? 'gender-active' : ''}}"
+              bindtap="onPickGender" data-gender="female">
+          <image class="gender-thumb" src="/images/identity/avatar-female.jpg" mode="aspectFill" />
+          <view class="gender-info">
+            <text class="gender-name">女子球员</text>
+            <text class="gender-desc">球帽长发 · 运动套装</text>
+          </view>
+          <view class="gender-check" wx:if="{{gender === 'female'}}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 肤色 -->
+    <view class="panel-card">
+      <view class="panel-hd">
+        <text class="panel-title">肤色</text>
+      </view>
+      <view class="swatch-row">
+        <view wx:for="{{skinTones}}" wx:key="key"
+              class="swatch-item {{skinTone === item.key ? 'swatch-active' : ''}}"
+              bindtap="onPickSkin" data-key="{{item.key}}">
+          <view class="swatch-circle" style="background: {{item.hex}};"></view>
+          <text class="swatch-lbl">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 发型 -->
+    <view class="panel-card">
+      <view class="panel-hd">
+        <text class="panel-title">发型</text>
+      </view>
+      <view class="pill-grid">
+        <view wx:for="{{hairStyles}}" wx:key="key"
+              class="option-pill {{hairStyle === item.key ? 'option-pill-active' : ''}}"
+              bindtap="onPickHairStyle" data-key="{{item.key}}">
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 发色 -->
+    <view class="panel-card">
+      <view class="panel-hd">
+        <text class="panel-title">发色</text>
+      </view>
+      <view class="swatch-row">
+        <view wx:for="{{hairColors}}" wx:key="key"
+              class="swatch-item {{hairColor === item.hex ? 'swatch-active' : ''}}"
+              bindtap="onPickHairColor" data-hex="{{item.hex}}">
+          <view class="swatch-circle" style="background: {{item.hex}};"></view>
+          <text class="swatch-lbl">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="editor-gear-link" bindtap="onGoGear">
+      <text class="egl-txt">想要更换手里的球拍、球鞋或网球服装？</text>
+      <text class="egl-cta">管理我的装备 ›</text>
+    </view>
+
+    <view style="height: 160rpx;"></view>
+  </scroll-view>
+
+  <view class="editor-footer">
+    <view class="save-btn {{saving ? 'save-btn-disabled' : ''}}" bindtap="onSave">
+      <text>{{saving ? '保存中...' : (isGuest ? '登录并保存角色' : '保存我的角色形象')}}</text>
+    </view>
+  </view>
+</view>

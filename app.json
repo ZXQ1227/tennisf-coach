@@ -9,6 +9,7 @@
     "pages/pub-profile/pub-profile",
     "pages/game-report/game-report",
     "pages/gear/gear",
+    "pages/avatar-editor/avatar-editor",
     "pages/training-prep/training-prep",
     "pages/training-session/training-session",
     "pages/training-summary/training-summary",

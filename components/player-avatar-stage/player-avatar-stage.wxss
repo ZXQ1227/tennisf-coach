@@ -1,0 +1,329 @@
+.stage-root {
+  position: relative;
+  width: 100%;
+  height: 760rpx;
+  border-radius: 36rpx;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 34%, #183628 0%, #0E1F17 56%, #0B1510 100%);
+  border: 1rpx solid rgba(178, 255, 51, 0.14);
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.45);
+}
+
+.stage-compact {
+  height: 460rpx;
+  border-radius: 28rpx;
+}
+
+.stage-glow-bg {
+  position: absolute;
+  top: -120rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 560rpx;
+  height: 560rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(43, 182, 115, 0.24) 0%, rgba(178, 255, 51, 0.06) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.stage-rim-ring {
+  position: absolute;
+  bottom: 76rpx;
+  left: 50%;
+  transform: translateX(-50%) scaleY(0.28);
+  width: 340rpx;
+  height: 340rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(178, 255, 51, 0.35);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.stage-compact .stage-rim-ring {
+  bottom: 24rpx;
+  width: 240rpx;
+  height: 240rpx;
+}
+
+.stage-court-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150rpx;
+  background: linear-gradient(180deg, rgba(11, 21, 16, 0) 0%, rgba(9, 18, 13, 0.85) 100%);
+  pointer-events: none;
+}
+
+.stage-floor-line {
+  position: absolute;
+  left: 48rpx;
+  right: 48rpx;
+  bottom: 108rpx;
+  height: 1rpx;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+}
+
+.stage-floor-halo {
+  position: absolute;
+  bottom: 58rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(178, 255, 51, 0.16) 0%, transparent 72%);
+}
+
+.stage-top-pill {
+  position: absolute;
+  top: 22rpx;
+  left: 24rpx;
+  z-index: 4;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(11, 21, 16, 0.72);
+  border: 1rpx solid rgba(178, 255, 51, 0.28);
+}
+
+.stage-top-pill-txt {
+  font-size: 20rpx;
+  font-weight: 600;
+  color: #B2FF33;
+  letter-spacing: 0.5rpx;
+}
+
+.stage-figure-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.28s ease-out;
+  animation: stage-breathe 4.2s ease-in-out infinite;
+}
+
+.figure-ready {
+  animation: none;
+}
+
+@keyframes stage-breathe {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6rpx; }
+}
+
+.stage-figure-img {
+  width: 96%;
+  height: 94%;
+  display: block;
+}
+
+.stage-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+}
+
+.fallback-avatar-dot {
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 50%;
+  border: 4rpx solid rgba(178, 255, 51, 0.65);
+}
+
+.fallback-label {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.fallback-sub {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* 左侧装备色块浮签 */
+.stage-left-chips {
+  position: absolute;
+  left: 20rpx;
+  bottom: 84rpx;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  max-width: 240rpx;
+}
+
+.callout-chip {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 8rpx 16rpx 8rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(11, 21, 16, 0.78);
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+}
+
+.callout-swatch {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  border: 1.5rpx solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.callout-swatch-dual {
+  width: 24rpx;
+  height: 20rpx;
+  border-radius: 10rpx;
+  overflow: hidden;
+  display: flex;
+  border: 1.5rpx solid rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.swatch-half {
+  flex: 1;
+  height: 100%;
+}
+
+.callout-chip-txt {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右下球拍 3D 独立特写浮卡 */
+.stage-racket-card {
+  position: absolute;
+  right: 20rpx;
+  bottom: 84rpx;
+  z-index: 5;
+  width: 224rpx;
+  padding: 12rpx;
+  border-radius: 22rpx;
+  background: rgba(11, 21, 16, 0.84);
+  border: 1rpx solid rgba(178, 255, 51, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.4);
+}
+
+.racket-thumb-wrap {
+  position: relative;
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background: #0F2018;
+  flex-shrink: 0;
+}
+
+.racket-thumb-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.racket-color-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6rpx;
+  display: flex;
+}
+
+.rcb-main { flex: 2; }
+.rcb-acc { flex: 1; }
+
+.racket-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.racket-meta-name {
+  font-size: 21rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.racket-match-pill {
+  align-self: flex-start;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  font-size: 18rpx;
+  font-weight: 600;
+}
+
+.match-lime {
+  background: rgba(178, 255, 51, 0.16);
+  color: #B2FF33;
+}
+
+.match-teal {
+  background: rgba(78, 205, 196, 0.16);
+  color: #4ECDC4;
+}
+
+.match-muted {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.match-dim {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* 底部身份特征微条 */
+.stage-identity-strip {
+  position: absolute;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 20rpx;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(11, 21, 16, 0.68);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.id-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  border: 1rpx solid rgba(255, 255, 255, 0.35);
+}
+
+.id-txt {
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.id-sep {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.id-hint {
+  margin-left: auto;
+  font-size: 20rpx;
+  color: rgba(178, 255, 51, 0.78);
+}
