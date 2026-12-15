@@ -8,11 +8,7 @@
         <view class="brand-logo pi-logo">
           <text class="brand-tennis">Tennis</text><text class="brand-f">F</text>
         </view>
-        <view class="pi-top-actions" wx:if="{{hasProfile}}">
-          <view class="pi-pill-btn" bindtap="goAvatarEditor">形象</view>
-          <view class="pi-pill-btn pi-pill-accent" bindtap="goGear">装备库</view>
-        </view>
-        <view class="pi-top-actions" wx:else>
+        <view class="pi-top-actions" wx:if="{{!hasProfile}}">
           <view class="pi-pill-btn pi-pill-accent" bindtap="goLogin">登录创建角色</view>
         </view>
       </view>
