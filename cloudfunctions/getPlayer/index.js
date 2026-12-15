@@ -6,7 +6,8 @@ const PUBLIC_FIELDS = {
   nickname: true, avatarUrl: true, level: true, ntrpLevel: true,
   playStyle: true, strengths: true, weaknesses: true, goals: true,
   rallyCount: true, techScores: true, bio: true,
-  aiPersonality: true, aiWeaknessSummary: true
+  aiPersonality: true, aiWeaknessSummary: true,
+  avatarProfile: true, playerLoadout: true
 }
 
 exports.main = async function(event) {

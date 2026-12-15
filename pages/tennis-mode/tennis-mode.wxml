@@ -34,7 +34,13 @@
         <view wx:elif="{{matchStarted && syncStatus === 'synced'}}" class="tm-sync-pill tm-sync-ok">已同步</view>
         <!-- 编辑者比赛中规则已移入计分卡片，此处仅非编辑者/比赛结束显示 -->
         <view class="tm-meta-link" wx:if="{{!canEdit || matchOver}}" bindtap="showRules">规则</view>
+        <view class="tm-meta-link tm-leave-link" wx:if="{{!matchStarted && canControl && !isCreator && !post.manuallyEnded}}" bindtap="leavePost">退出</view>
       </view>
+    </view>
+
+    <!-- 球局契约速览条（局性 / 建议水平 / AA预估 / 退坑线） -->
+    <view class="tm-contract-row" wx:if="{{contractTags.length > 0}}">
+      <text wx:for="{{contractTags}}" wx:key="*this" class="tm-contract-chip">{{item}}</text>
     </view>
   </view>
 

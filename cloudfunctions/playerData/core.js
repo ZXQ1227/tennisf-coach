@@ -17,7 +17,8 @@ const PROTOCOLS = {
   'forehand.target.v1': { type: 'forehand', name: '正手目标区校准', condition: '与球搭子用相同慢速喂球，固定目标为对方单打场后半区；落入目标记成功。', attempts: 20 },
   'backhand.target.v1': { type: 'backhand', name: '反手目标区校准', condition: '与球搭子用相同慢速喂球，固定目标为对方单打场后半区；落入目标记成功。', attempts: 20 },
   'return.in.v1': { type: 'return', name: '接发入区校准', condition: '与球搭子固定慢速发球，将回球稳定送回对方单打场后半区记成功。', attempts: 20 },
-  'volley.target.v1': { type: 'volley', name: '网前截击目标', condition: '站于发球线前固定中速喂球，正反手截击落入对方单打深区记成功。', attempts: 20 }
+  'volley.target.v1': { type: 'volley', name: '网前截击目标', condition: '站于发球线前固定中速喂球，正反手截击落入对方单打深区记成功。', attempts: 20 },
+  'footwork.recovery.v1': { type: 'footwork', name: '分腿移位回位校准', condition: '从底线中点分腿垫步启动，向左右单打边线折返触点并稳定回位，流畅不失衡记成功。', attempts: 20 }
 }
 
 /** Missing measurements remain null; strings and impossible counts are rejected. */
@@ -131,8 +132,8 @@ function recommend(profile, player, options) {
   if (blocked) return { status: 'restricted', type: 'free', title: '先确认身体状态', mode: 'check_in', reason: '档案或本次反馈中有不适信息，先确认适合的活动，再开始专项训练。', protocol: null, steps: [], requiredOutcome: '本次不生成专项训练负荷', evidenceRefs: [], durationMin: 0 }
   const protocolId = Object.keys(PROTOCOLS).find(id => PROTOCOLS[id].type === type)
   const protocol = protocolId && options.hasPartner !== false ? Object.assign({ id: protocolId }, PROTOCOLS[protocolId]) : null
-  // Serving needs a court, but no feeding partner.
-  const selected = protocolId && (type === 'serve' || options.hasPartner !== false) && options.hasCourt !== false ? Object.assign({ id: protocolId }, PROTOCOLS[protocolId]) : protocol && options.hasCourt !== false ? protocol : null
+  // Serving and footwork drills need a court, but no feeding partner.
+  const selected = protocolId && (type === 'serve' || type === 'footwork' || options.hasPartner !== false) && options.hasCourt !== false ? Object.assign({ id: protocolId }, PROTOCOLS[protocolId]) : protocol && options.hasCourt !== false ? protocol : null
   const metric = profile.capabilities[type] && profile.capabilities[type].metrics[0]
   const observed = selected && metric && metric.freshness === 'fresh'
   if (options.hasCourt === false) type = 'free'

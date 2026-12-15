@@ -1,6 +1,16 @@
 var app = getApp()
 var playerData = require('../../utils/player-data')
+var identity = require('../../utils/player-identity')
 var db = wx.cloud.database()
+
+var SKILL_ORDER = [
+  { key: 'serve',    name: '发球', en: 'SERVE',    protocolName: '二发入区校准',     condition: '同一侧发球区以二发动作发球，落入正确发球区记成功。' },
+  { key: 'forehand', name: '正手', en: 'FOREHAND', protocolName: '正手目标区校准',   condition: '固定慢速喂球，击球落入对方单打场后半区记成功。' },
+  { key: 'backhand', name: '反手', en: 'BACKHAND', protocolName: '反手目标区校准',   condition: '固定慢速喂球，反手击球落入对方单打场后半区记成功。' },
+  { key: 'return',   name: '接发', en: 'RETURN',   protocolName: '接发入区校准',     condition: '固定慢速发球，将回球稳定送回对方单打场后半区记成功。' },
+  { key: 'volley',   name: '网前', en: 'VOLLEY',   protocolName: '网前截击目标',     condition: '站于发球线前固定中速喂球，截击落入对方单打深区记成功。' },
+  { key: 'footwork', name: '步伐', en: 'FOOTWORK', protocolName: '分腿移位回位校准', condition: '底线中点分腿垫步启动，向左右边线折返触点并稳定回位记成功。' }
+]
 
 // ── 今日推荐计划逻辑 (与 training.js 共用同一套映射) ──────────
 var _WEAKNESS_PLAN = {
@@ -145,6 +155,15 @@ Page({
     swingStats: { fhTotal: 0, bhTotal: 0, svTotal: 0, vlTotal: 0, sessions: 0, lastSession: null },
     swingChartData: { series: [], labels: ['周日','周一','周二','周三','周四','周五','周六'], todayIdx: 0, maxVal: 100, hasData: false },
     statusBarHeight: 0,
+    // 首页改版：自定义导航栏（与胶囊对齐）
+    navBarTop: 44, navBarHeight: 44, navBarRightPad: 96, navBarTotal: 88,
+    // HeroStage
+    stageImage: '/images/identity/avatar-male.jpg',
+    attrLabel: '',
+    heroGearCards: [],
+    // 进行中比赛横幅 / 开始打球弹窗
+    ongoingMatch: null,
+    playSheetOpen: false,
     weeklyCount: 0,
     swingTotal: 0,
     todayDateText: '',
@@ -152,12 +171,28 @@ Page({
     todaySessionInfo: null,
     copied: false,
     showPrivacy: false,
+    // Player Identity 状态
+    avatarProfile: null,
+    equipped: null,
+    playerLoadout: { revision: 0, accessoryIds: [] },
+    skillCards: [],
+    observedSkillCount: 0,
+    skillRadarImg: '',
+    // 技能观测详情 Sheet
+    skillDetailOpen: false,
+    activeSkillDetail: null,
   },
 
   onLoad: function() {
     this._profileDisposed = false
-    var sysInfo = wx.getWindowInfo()
-    this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 })
+    var nav = this._computeNavBar()
+    this.setData({
+      statusBarHeight: nav.statusBarHeight,
+      navBarTop: nav.navBarTop,
+      navBarHeight: nav.navBarHeight,
+      navBarRightPad: nav.navBarRightPad,
+      navBarTotal: nav.navBarTotal
+    })
     // 「复制链接」会调用剪贴板隐私接口，本页必须挂载隐私弹窗回调，
     // 否则未授权时调用会一直 pending（无 success 也无 fail）→ 点了没反应
     app.bindPrivacyPopup(this)
@@ -202,9 +237,15 @@ Page({
       bio: (player && player.bio) || '',
       todayDateText: todayDateText,
     })
+    this._syncPlayerIdentity(player)
     var now = Date.now()
     var stale = !this._lastLoadTs || (now - this._lastLoadTs) > 5000 || app.globalData.activityStale
-    if (hasProfile) this.refreshDynamicProfile()
+    if (hasProfile) {
+      this.refreshDynamicProfile()
+      this._refreshLatestPlayerIdentity()
+    } else {
+      this._buildSkillCards(null)
+    }
     if (stale) {
       this._lastLoadTs = now
       if (hasProfile) {
@@ -214,6 +255,239 @@ Page({
         this._buildEmptyWeeklyDays()
       }
     }
+  },
+
+  _refreshLatestPlayerIdentity: function() {
+    var self = this
+    wx.cloud.callFunction({ name: 'getPlayer' }).then(function(res) {
+      if (self._profileDisposed) return
+      var latest = res && res.result && res.result.player
+      if (!latest || !latest.nickname) return
+      // 防止刚保存的新形象被稍早发出的云端读请求覆盖
+      var localAv = app.globalData.player && app.globalData.player.avatarProfile
+      var remoteAv = latest.avatarProfile
+      if (localAv && localAv.updatedAt && (!remoteAv || (remoteAv.updatedAt || 0) < localAv.updatedAt)) {
+        latest = Object.assign({}, latest, { avatarProfile: localAv })
+      }
+      app.globalData.player = latest
+      try { wx.setStorageSync('playerProfile', latest) } catch (e) {}
+      self.setData({ player: latest })
+      self._syncPlayerIdentity(latest)
+    }).catch(function() {})
+  },
+
+  _syncPlayerIdentity: function(player) {
+    var resolved = identity.resolvePlayerIdentity(player)
+    var eq = resolved.equipped
+    // Hero 右侧悬浮装备卡：球拍 / 球鞋（未装备时使用默认占位图）
+    var heroGearCards = [
+      {
+        slot: 'racket',
+        label: '球拍',
+        equipped: !!eq.racket,
+        title: eq.racket ? eq.racket.displayTitle : '未装备球拍',
+        image: eq.racket ? eq.racket.assetMapping.displayImage : '/images/identity/gear-racket-blade.jpg'
+      },
+      {
+        slot: 'shoe',
+        label: '球鞋',
+        equipped: !!eq.shoes,
+        title: eq.shoes ? eq.shoes.displayTitle : '未装备球鞋',
+        image: eq.shoes ? eq.shoes.assetMapping.displayImage : '/images/identity/gear-outfit-shoes.jpg'
+      }
+    ]
+
+    var genderLabel = resolved.avatarProfile.genderPresentation === 'female' ? '女子球员' : '男子球员'
+    var playStyleLabel = player && STYLE_LABEL[player.playStyle] ? STYLE_LABEL[player.playStyle] : ''
+    var attrLabel = playStyleLabel ? (genderLabel + ' · ' + playStyleLabel) : genderLabel
+    this.setData({
+      avatarProfile: resolved.avatarProfile,
+      equipped: eq,
+      playerLoadout: resolved.loadout,
+      stageImage: resolved.stageImage,
+      attrLabel: attrLabel,
+      heroGearCards: heroGearCards
+    })
+  },
+
+  _buildSkillCards: function(profile) {
+    var caps = (profile && profile.capabilities) || {}
+    var cards = SKILL_ORDER.map(function(meta) {
+      var cap = caps[meta.key]
+      var metric = cap && Array.isArray(cap.metrics) && cap.metrics[0] ? cap.metrics[0] : null
+      var hasMetric = !!(metric && Number.isFinite(metric.denominator) && metric.denominator > 0)
+      var pct = hasMetric ? Math.max(0, Math.min(100, Math.round((Number(metric.numerator) || 0) / metric.denominator * 100))) : 0
+      return {
+        key: meta.key,
+        name: meta.name,
+        en: meta.en,
+        protocolName: meta.protocolName,
+        condition: meta.condition,
+        hasMetric: hasMetric,
+        pct: pct,
+        numerator: hasMetric ? (Number(metric.numerator) || 0) : 0,
+        denominator: hasMetric ? (Number(metric.denominator) || 0) : 0,
+        sessions: hasMetric ? (Number(metric.sessions) || 1) : 0,
+        freshness: hasMetric ? (metric.freshness === 'stale' ? 'stale' : 'fresh') : 'none',
+        sampleText: hasMetric
+          ? (metric.numerator + '/' + metric.denominator + ' · ' + metric.sessions + '次' + (metric.freshness === 'stale' ? ' · 建议复测' : ''))
+          : '待建立记录'
+      }
+    })
+    var observedCount = cards.filter(function(c) { return c.hasMetric }).length
+    var self = this
+    this.setData({
+      skillCards: cards,
+      observedSkillCount: observedCount
+    }, function() {
+      self._drawSkillRadar(cards)
+    })
+  },
+
+  _drawSkillRadar: function(cards) {
+    if (!wx.createSelectorQuery || !Array.isArray(cards) || !cards.length) return
+    var self = this
+    try {
+      var query = wx.createSelectorQuery()
+      query.select('#home-skill-radar').fields({ node: true, size: true }).exec(function(res) {
+        if (!res || !res[0] || !res[0].node) return
+        var canvas = res[0].node
+        var width = res[0].width || 220
+        var height = res[0].height || 220
+        var dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2
+        canvas.width = Math.round(width * dpr)
+        canvas.height = Math.round(height * dpr)
+        var ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.scale(dpr, dpr)
+        ctx.clearRect(0, 0, width, height)
+
+        var cx = width / 2
+        var cy = height / 2
+        var r = Math.min(width, height) * 0.34
+        var n = cards.length
+
+        function pt(idx, ratio) {
+          var angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n
+          return { x: cx + Math.cos(angle) * r * ratio, y: cy + Math.sin(angle) * r * ratio }
+        }
+
+        // 3 层六边形网格
+        ;[0.33, 0.66, 1].forEach(function(lv) {
+          ctx.beginPath()
+          for (var i = 0; i < n; i++) {
+            var p = pt(i, lv)
+            if (i === 0) ctx.moveTo(p.x, p.y)
+            else ctx.lineTo(p.x, p.y)
+          }
+          ctx.closePath()
+          ctx.strokeStyle = lv === 1 ? 'rgba(178, 255, 51, 0.24)' : 'rgba(255, 255, 255, 0.09)'
+          ctx.lineWidth = 1
+          ctx.stroke()
+        })
+
+        // 轴线与标签
+        for (var i = 0; i < n; i++) {
+          var end = pt(i, 1)
+          ctx.beginPath()
+          ctx.moveTo(cx, cy)
+          ctx.lineTo(end.x, end.y)
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'
+          ctx.stroke()
+
+          var lp = pt(i, 1.24)
+          ctx.font = 'bold 11px sans-serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillStyle = cards[i].hasMetric ? '#B2FF33' : 'rgba(255, 255, 255, 0.45)'
+          ctx.fillText(cards[i].name, lp.x, lp.y)
+        }
+
+        // 仅针对真实已观测数据绘制荧光绿多边形（未观测项保持 0.08 基底提示不造假）
+        var hasAny = cards.some(function(c) { return c.hasMetric })
+        if (hasAny) {
+          ctx.beginPath()
+          for (var k = 0; k < n; k++) {
+            var ratio = cards[k].hasMetric ? Math.max(0.14, cards[k].pct / 100) : 0.08
+            var v = pt(k, ratio)
+            if (k === 0) ctx.moveTo(v.x, v.y)
+            else ctx.lineTo(v.x, v.y)
+          }
+          ctx.closePath()
+          ctx.fillStyle = 'rgba(178, 255, 51, 0.22)'
+          ctx.fill()
+          ctx.strokeStyle = '#B2FF33'
+          ctx.lineWidth = 2
+          ctx.stroke()
+
+          for (var m = 0; m < n; m++) {
+            if (!cards[m].hasMetric) continue
+            var dot = pt(m, Math.max(0.14, cards[m].pct / 100))
+            ctx.beginPath()
+            ctx.arc(dot.x, dot.y, 3.5, 0, Math.PI * 2)
+            ctx.fillStyle = cards[m].freshness === 'stale' ? '#F7B731' : '#B2FF33'
+            ctx.fill()
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
+  // ── 首页改版：自定义导航栏 / 开始打球弹窗 ──
+  _computeNavBar: function() {
+    var win = (wx.getWindowInfo && wx.getWindowInfo()) || {}
+    var statusBarHeight = win.statusBarHeight || 44
+    var windowWidth = win.windowWidth || 375
+    var mbr = null
+    try { mbr = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null } catch (e) { mbr = null }
+    var top = mbr && mbr.top ? mbr.top : statusBarHeight
+    var height = mbr && mbr.height ? mbr.height : 44
+    var capsuleLeft = mbr && mbr.left ? mbr.left : (windowWidth - 96)
+    var rightPad = Math.max(0, windowWidth - capsuleLeft)
+    // 导航栏总高 = 胶囊上沿 + 胶囊高度 + 下侧等距留白，Hero 内容从这条线以下开始布局
+    var total = top + height + Math.max(0, top - statusBarHeight)
+    return { navBarTop: top, navBarHeight: height, navBarRightPad: rightPad, navBarTotal: total, statusBarHeight: statusBarHeight }
+  },
+
+  openPlaySheet: function() {
+    if (!app.requireAuth()) return
+    this.setData({ playSheetOpen: true })
+  },
+  closePlaySheet: function() {
+    this.setData({ playSheetOpen: false })
+  },
+  onPlaySheetSelect: function(e) {
+    var action = e && e.detail && e.detail.action
+    this.closePlaySheet()
+    if (action === 'match') this.goQuickMatch()
+    else if (action === 'train') this.goEvidenceTraining()
+    else if (action === 'record') this.openQuickRecord()
+  },
+
+  goAvatarEditor: function() {
+    wx.navigateTo({ url: '/pages/avatar-editor/avatar-editor' })
+  },
+
+  openSkillDetail: function(e) {
+    var key = e.currentTarget.dataset.key
+    var found = (this.data.skillCards || []).find(function(c) { return c.key === key })
+    if (!found) return
+    this.setData({ skillDetailOpen: true, activeSkillDetail: found })
+  },
+
+  closeSkillDetail: function() {
+    this.setData({ skillDetailOpen: false })
+  },
+
+  goCalibrateSkill: function(e) {
+    var key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key)
+      || (this.data.activeSkillDetail && this.data.activeSkillDetail.key)
+      || 'serve'
+    var found = SKILL_ORDER.find(function(s) { return s.key === key }) || SKILL_ORDER[0]
+    this.setData({ skillDetailOpen: false })
+    wx.navigateTo({
+      url: '/pages/training-prep/training-prep?type=' + encodeURIComponent(found.key) + '&name=' + encodeURIComponent(found.protocolName)
+    })
   },
 
   loadDynamicProfile: async function() {
@@ -240,7 +514,13 @@ Page({
         visibleCapabilityRows: this._visibleCapabilities(rows, this.data.capabilitiesExpanded),
         profileStatusText: '已按最新运动记录更新；技术等级保持自评'
       })
-    } catch (error) { if (!this._profileDisposed) this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [], visibleCapabilityRows: [] }) }
+      this._buildSkillCards(result.profile)
+    } catch (error) {
+      if (!this._profileDisposed) {
+        this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [], visibleCapabilityRows: [] })
+        this._buildSkillCards(null)
+      }
+    }
   },
   _visibleCapabilities: function(rows, expanded) {
     if (!Array.isArray(rows) || !rows.length) return []
@@ -1159,6 +1439,7 @@ Page({
           _id: p._id,
           location: p.location || '球场',
           timeLabel: (p.date ? p.date.slice(5) : '') + ' ' + (p.time || ''),
+          time: p.time || '',
           joined: p.joined || (p.joiners ? p.joiners.length : 1),
           isLive: isLive,
           statusLabel: statusLabel,
@@ -1170,8 +1451,12 @@ Page({
         return a.ts - b.ts
       }).slice(0, 3)
 
+      // 首页改版：进行中比赛横幅
+      var liveSession = activeSessions.filter(function(s) { return s.isLive })[0] || null
+      var ongoingMatch = liveSession ? { _id: liveSession._id, time: liveSession.time, location: liveSession.location } : null
       this.setData({
         activeSessions: activeSessions,
+        ongoingMatch: ongoingMatch,
         totalGames: totalGames, monthlyGames: monthlyGames, streak: streak,
         totalHoursNum: totalHoursNum, totalHoursUnit: totalHoursUnit,
         totalHoursDisplay: totalHoursDisplay,

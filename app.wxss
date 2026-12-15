@@ -15,6 +15,12 @@ page {
   --semantic-danger: #FF6B6B;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-accent: rgba(178, 255, 51, 0.35);
+  /* 首页改版别名令牌（映射到既有 Night Court 令牌，供新组件/卡片使用） */
+  --color-lime: #B2FF33;
+  --surface-card: #132119;
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(178, 255, 51, 0.35);
+  --color-cta-grad: linear-gradient(135deg, #B2FF33 0%, #84CC22 100%);
 
   background: #0B1510;
   font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;

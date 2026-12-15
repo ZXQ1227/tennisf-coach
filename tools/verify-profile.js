@@ -3,7 +3,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
 const root = path.resolve(__dirname, '..')
-const tests = ['scoring', 'point-shape', 'regression', 'profile-core', 'profile-service', 'training-pages', 'records-report', 'service-error']
+const tests = ['scoring', 'point-shape', 'regression', 'profile-core', 'profile-service', 'training-pages', 'records-report', 'service-error', 'p0-features', 'player-identity']
 
 function run(args) {
   const result = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' })

@@ -133,15 +133,37 @@ Page({
     joinersLabel: '',
     statusBarHeight: 20,
     uploading: false,
-    matchOver: false
+    matchOver: false,
+    isCreator: false,
+    contractTags: []
   },
 
-  /** 分享卡片：带当前比分，落地球局详情页 */
+  _buildContractTags: function(post) {
+    if (!post) return []
+    var tags = []
+    var INTENT_LABELS = { rally: '稳定对拉', drill: '专项练球', match: '计分对抗', doubles_rot: '双打轮转' }
+    var LEVEL_LABELS = { any: '水平不限', beginner: '2.0-2.5', intermediate: '3.0-3.5', advanced: '4.0+' }
+    var intentText = post.intentLabel || INTENT_LABELS[post.intent] || ''
+    if (intentText) tags.push(intentText)
+    if (post.level && LEVEL_LABELS[post.level]) tags.push(LEVEL_LABELS[post.level])
+    var totalFee = (Number(post.courtFee) || 0) + (Number(post.ballFee) || 0)
+    if (totalFee > 0) {
+      var people = Math.max(1, Number(post.joined) || Number(post.need) || 4)
+      var per = Math.round((totalFee / people) * 10) / 10
+      tags.push('预计AA ¥' + per)
+    }
+    if (Number.isFinite(Number(post.freeCancelHours))) {
+      tags.push('赛前' + Number(post.freeCancelHours) + 'h免费退')
+    }
+    return tags
+  },
+
+  /** 分享卡片：带当前比分或球局契约，落地球局页 */
   onShareAppMessage: function() {
     var post = this.data.post || {}
     var ls = this.data.ls || {}
     var title = (post.location || '网球局')
-    if (this.data.isNewScore) {
+    if (this.data.isNewScore && this.data.matchStarted) {
       if (ls.matchOver) {
         title += ' · 已结束'
       } else if (ls.tiebreak) {
@@ -150,9 +172,63 @@ Page({
         title += ' · 比分 ' + (ls.gameA || '0') + ':' + (ls.gameB || '0')
       }
     } else {
-      title += ' · 约你一起打'
+      var parts = []
+      if (post.intentLabel) parts.push(post.intentLabel)
+      var totalFee = (Number(post.courtFee) || 0) + (Number(post.ballFee) || 0)
+      if (totalFee > 0) {
+        var people = Math.max(1, Number(post.need) || 4)
+        parts.push('AA约¥' + (Math.round((totalFee / people) * 10) / 10))
+      }
+      title += parts.length > 0 ? (' · ' + parts.join(' · ') + ' · 约你一起打') : ' · 约你一起打'
     }
     return { title: title, path: '/pages/tennis-mode/tennis-mode?id=' + this.postId }
+  },
+
+  /** 已加入的非发起人：开赛前退出球局（带退坑线透明提醒） */
+  leavePost: function() {
+    var self = this
+    var post = this.data.post || {}
+    if (this.data.isCreator) {
+      wx.showToast({ title: '发起人请在球局设置取消', icon: 'none' })
+      return
+    }
+    var freeH = Number.isFinite(Number(post.freeCancelHours)) ? Number(post.freeCancelHours) : 6
+    var gameTs = Number(post.gameTimestamp)
+    var hoursLeft = Number.isFinite(gameTs) ? (gameTs - Date.now()) / 3600000 : null
+    var willBeLate = !post.weatherCancelled && hoursLeft !== null && hoursLeft >= -2 && hoursLeft < freeH
+    var content = willBeLate
+      ? ('距离开赛不足 ' + freeH + ' 小时，现在退出将记入你的近90天临阵退坑记录，确认退出？')
+      : ('当前处于开赛前 ' + freeH + ' 小时免费退坑期，退出不影响守约记录。')
+
+    wx.showModal({
+      title: '退出球局',
+      content: content,
+      confirmText: '确认退出',
+      cancelText: '再想想',
+      confirmColor: willBeLate ? '#FF6B6B' : '#B2FF33',
+      success: function(res) {
+        if (!res.confirm) return
+        wx.showLoading({ title: '退出中...' })
+        wx.cloud.callFunction({
+          name: 'cancelJoin',
+          data: { postId: self.postId, nickname: self.data.myName || '' }
+        }).then(function(r) {
+          wx.hideLoading()
+          var ret = r && r.result
+          if (ret && ret.error) {
+            wx.showToast({ title: ret.error, icon: 'none' })
+            return
+          }
+          var tip = ret && ret.isLate ? '已退出（已记入临阵退坑）' : '已退出球局'
+          wx.showToast({ title: tip, icon: 'none' })
+          getApp().globalData.activityStale = true
+          self.loadPost()
+        }).catch(function() {
+          wx.hideLoading()
+          wx.showToast({ title: '退出失败，请重试', icon: 'none' })
+        })
+      }
+    })
   },
 
   /** 未加入球局的用户：加入（席位不设上限） */
@@ -285,6 +361,9 @@ Page({
       }
 
       var post = getApp().processPost(p)
+      var isCreator = Boolean(effectiveOpenId && p._openid === effectiveOpenId)
+      var contractTags = self._buildContractTags(p)
+      self._safeSetData({ isCreator: isCreator, contractTags: contractTags })
       var joinersLabel = joiners.slice(0, 4).join(' · ')
       var liveScore = p.liveScore || {}
 
@@ -816,6 +895,9 @@ Page({
         canControl = !!(myName && joiners.indexOf(myName) !== -1)
       }
       var post = getApp().processPost(p)
+      var isCreator = Boolean(myOpenId && p._openid === myOpenId)
+      var contractTags = self._buildContractTags(p)
+      self._safeSetData({ isCreator: isCreator, contractTags: contractTags })
       var joinersLabel = joiners.slice(0, 4).join(' · ')
       self._applyNewScore(newLs, joiners, post, joinersLabel, canControl, self._computeCanEdit(newLs, post))
       self._safeSetData({ post: post })

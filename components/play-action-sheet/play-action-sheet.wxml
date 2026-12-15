@@ -1,0 +1,37 @@
+<view wx:if="{{rendered}}" class="pas-root {{visible ? 'pas-visible' : ''}}">
+  <view class="pas-mask" bindtap="onMaskTap" catchtouchmove="noop"></view>
+  <view class="pas-sheet" catchtap="noop" catchtouchmove="noop">
+    <view class="pas-handle"></view>
+    <text class="pas-title">开始打球</text>
+    <text class="pas-sub">选择你现在想做的事</text>
+
+    <view class="pas-option" hover-class="pas-option-hover" data-action="match" bindtap="onSelect">
+      <view class="pas-opt-icon-wrap"><image class="pas-opt-icon" src="/images/tennis-ball.svg" mode="aspectFit" /></view>
+      <view class="pas-opt-txt">
+        <text class="pas-opt-title">立即比赛</text>
+        <text class="pas-opt-desc">2 秒开启单/双打实况计分板</text>
+      </view>
+      <text class="pas-opt-arrow">›</text>
+    </view>
+
+    <view class="pas-option" hover-class="pas-option-hover" data-action="train" bindtap="onSelect">
+      <view class="pas-opt-icon-wrap"><image class="pas-opt-icon" src="/images/icons/target-lime.svg" mode="aspectFit" /></view>
+      <view class="pas-opt-txt">
+        <text class="pas-opt-title">开始训练</text>
+        <text class="pas-opt-desc">进入推荐训练或自由打卡</text>
+      </view>
+      <text class="pas-opt-arrow">›</text>
+    </view>
+
+    <view class="pas-option" hover-class="pas-option-hover" data-action="record" bindtap="onSelect">
+      <view class="pas-opt-icon-wrap"><image class="pas-opt-icon" src="/images/icons/edit-lime.svg" mode="aspectFit" /></view>
+      <view class="pas-opt-txt">
+        <text class="pas-opt-title">补录比分</text>
+        <text class="pas-opt-desc">快速录入历史对局战绩</text>
+      </view>
+      <text class="pas-opt-arrow">›</text>
+    </view>
+
+    <view class="pas-cancel" bindtap="onMaskTap">取消</view>
+  </view>
+</view>

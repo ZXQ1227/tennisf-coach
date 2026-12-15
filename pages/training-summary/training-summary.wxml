@@ -87,6 +87,24 @@
     </view>
   </view>
 
+  <!-- 练后身体状态轻打卡（P0-3：仅自己可见，联动穿线与伤病预警） -->
+  <view class="section">
+    <view class="section-hd">
+      <text class="section-title">🩺 练后身体轻打卡</text>
+      <text class="body-private-hint">仅自己可见</text>
+    </view>
+    <view class="body-card">
+      <view class="body-chips">
+        <view wx:for="{{bodyTags}}" wx:key="value"
+              class="body-chip {{selectedBodyTag === item.value ? (item.risk ? 'body-chip-warn' : 'body-chip-ok') : ''}}"
+              bindtap="onSelectBodyTag" data-val="{{item.value}}">
+          {{item.icon}} {{item.label}}
+        </view>
+      </view>
+      <text class="body-tip" wx:if="{{bodyTip}}">{{bodyTip}}</text>
+    </view>
+  </view>
+
   <!-- 目标完成 -->
   <view class="section">
     <view class="section-hd">

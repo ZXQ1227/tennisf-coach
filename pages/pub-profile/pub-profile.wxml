@@ -15,14 +15,23 @@
   <!-- ── 主体（有档案 or notFound 都显示 HeaderCard）── -->
   <view wx:else class="page-body">
 
-    <!-- 1. HeaderCard -->
+    <!-- 1. HeaderCard：明确区分「实绩核验」与「自评等级」 -->
     <view class="header-card">
       <view class="header-glow-tl"></view>
       <view class="header-glow-br"></view>
 
       <view class="header-inner">
-        <!-- 头像 -->
-        <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}"
+        <!-- 3D 卡通玩家形象展示（球友可见） -->
+        <view class="pub-stage-wrap" wx:if="{{!notFound && pubAvatarProfile}}">
+          <player-avatar-stage
+            avatarProfile="{{pubAvatarProfile}}"
+            equipped="{{pubEquipped}}"
+            compact="{{true}}"
+            interactive="{{true}}"
+            showGearCallouts="{{false}}"
+            badgeText="PLAYER" />
+        </view>
+        <image wx:elif="{{avatarUrl}}" src="{{avatarUrl}}"
                class="header-avatar-img" mode="aspectFill" />
         <view wx:else class="header-avatar" style="background:{{avatarColor}}">
           {{nicknameInitial}}
@@ -31,11 +40,11 @@
         <!-- 昵称 -->
         <view class="header-name">{{nickname}}</view>
 
-        <!-- 标签行 -->
-        <view class="header-tags" wx:if="{{levelInfo || styleLabel}}">
-          <view wx:if="{{levelInfo}}" class="header-tag header-tag-lvl" style="color:{{levelInfo.color}}">
-            {{levelInfo.label}} {{levelInfo.range}}
-          </view>
+        <!-- 核验标签行 + 自评标签行 -->
+        <view class="header-tags" wx:if="{{verifiedMatchBadge || (reliability && reliability.shortBadge) || selfNtrpText || styleLabel}}">
+          <view wx:if="{{verifiedMatchBadge}}" class="header-tag header-tag-verified">{{verifiedMatchBadge}}</view>
+          <view wx:if="{{reliability && reliability.shortBadge}}" class="header-tag header-tag-rel-{{reliability.level}}">🛡️ {{reliability.shortBadge}}</view>
+          <view wx:if="{{selfNtrpText}}" class="header-tag header-tag-self">{{selfNtrpText}}</view>
           <view wx:if="{{styleLabel}}" class="header-tag">{{styleLabel}}</view>
         </view>
 
@@ -47,8 +56,97 @@
       </view>
     </view>
 
-    <!-- 2. StatsCard（有档案时显示）-->
+    <!-- 2. 实绩核验卡（优先展示真实动态档案，告别 NTRP 虚标） -->
+    <view class="card ev-card" wx:if="{{!notFound && evidence}}">
+      <view class="card-hd">
+        <text class="card-ttl">近 28 天实绩核验</text>
+        <text class="ev-status-tag {{evidence.hasEvidence ? 'ev-status-ok' : ''}}">{{evidence.hasEvidence ? '客观记录' : '待积累'}}</text>
+      </view>
+
+      <view class="ev-metrics-grid">
+        <view class="ev-metric-item">
+          <text class="ev-metric-val">{{evidence.activity28d.completedMatches}}</text>
+          <text class="ev-metric-lbl">认领完赛</text>
+          <text class="ev-metric-sub" wx:if="{{evidence.activity28d.completedMatches > 0}}">单{{evidence.activity28d.singles}} · 双{{evidence.activity28d.doubles}}</text>
+        </view>
+        <view class="ev-vline"></view>
+        <view class="ev-metric-item">
+          <text class="ev-metric-val {{evidence.competition.serveWinRatePct !== null ? 'ev-val-accent' : ''}}">{{evidence.competition.serveWinRatePct !== null ? (evidence.competition.serveWinRatePct + '%') : '--'}}</text>
+          <text class="ev-metric-lbl">发球分胜率</text>
+          <text class="ev-metric-sub" wx:if="{{evidence.competition.servePoints > 0}}">{{evidence.competition.serveWon}}/{{evidence.competition.servePoints}} 分</text>
+        </view>
+        <view class="ev-vline"></view>
+        <view class="ev-metric-item">
+          <text class="ev-metric-val">{{evidence.activity28d.activeDays}}</text>
+          <text class="ev-metric-lbl">活跃天数</text>
+          <text class="ev-metric-sub" wx:if="{{evidence.activity28d.trainingSessions > 0}}">训练 {{evidence.activity28d.trainingSessions}} 次</text>
+        </view>
+      </view>
+
+      <!-- 双误率补充（仅在发球成因完整标注时展示） -->
+      <view class="ev-comp-note" wx:if="{{evidence.competition.doubleFaultRatePct !== null}}">
+        <text class="ev-comp-note-txt">已完整标注发球双误率：{{evidence.competition.doubleFaultRatePct}}%（{{evidence.competition.doubleFaults}} 次双误）</text>
+      </view>
+
+      <!-- 专项协议校准实测 -->
+      <view class="ev-caps" wx:if="{{evidence.capabilities.length > 0}}">
+        <view class="ev-caps-hd">
+          <text class="ev-caps-ttl">专项协议实测</text>
+          <text class="ev-caps-sub">按总成功 / 总尝试计算</text>
+        </view>
+        <view wx:for="{{evidence.capabilities}}" wx:key="protocolId" wx:for-item="cap" class="ev-cap-row">
+          <view class="ev-cap-top">
+            <text class="ev-cap-name">{{cap.protocolName}}</text>
+            <view class="ev-cap-right">
+              <text class="ev-cap-pct">{{cap.pct}}%</text>
+              <text class="ev-cap-sample">{{cap.numerator}}/{{cap.denominator}}</text>
+              <text wx:if="{{cap.freshness === 'stale'}}" class="ev-cap-stale">待复测</text>
+            </view>
+          </view>
+          <view class="ev-cap-bar">
+            <view class="ev-cap-fill {{cap.freshness === 'stale' ? 'ev-cap-fill-stale' : ''}}" style="width:{{cap.pct}}%"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="ev-empty" wx:elif="{{!evidence.hasEvidence}}">
+        <text class="ev-empty-txt">暂未完成近 28 天专项校准或认领完赛，以下自评画像仅供参考。</text>
+      </view>
+
+      <text class="ev-footnote">{{evidence.evidenceNote}}</text>
+    </view>
+
+    <!-- 2.5 Ta 的球场当前穿戴装备（公开脱敏摘要，不含实物照片与私密备注） -->
+    <view class="card pub-gear-card" wx:if="{{!notFound && hasPubGear}}">
+      <view class="card-hd">
+        <text class="card-ttl">Ta 的当前装备</text>
+        <text class="pub-gear-sub">真实穿戴映射</text>
+      </view>
+      <view class="pub-gear-list">
+        <view wx:for="{{pubGearItems}}" wx:key="index" class="pub-gear-row">
+          <view class="pgr-swatch" style="background: {{item.item.assetMapping.primaryColor}};">
+            <view class="pgr-swatch-dot" style="background: {{item.item.assetMapping.accentColor}};"></view>
+          </view>
+          <view class="pgr-info">
+            <view class="pgr-top">
+              <text class="pgr-slot">{{item.slot}}</text>
+              <text class="pgr-name">{{item.item.displayTitle}}</text>
+            </view>
+            <text class="pgr-sub" wx:if="{{item.item.displaySubtitle}}">{{item.item.displaySubtitle}}</text>
+          </view>
+          <text class="pgr-match">{{item.item.assetMapping.shortMatchLabel}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3. StatsCard + 履约靠谱度 -->
     <view class="card stats-card" wx:if="{{!notFound}}">
+
+      <!-- 守约靠谱度行 -->
+      <view class="reliability-row reliability-{{reliability.level}}" wx:if="{{reliability}}">
+        <text class="reliability-icon">🛡️</text>
+        <text class="reliability-txt">{{reliability.badgeText}}</text>
+      </view>
 
       <!-- 羁绊行（有共同球局才显示）-->
       <view class="together-row" wx:if="{{togetherCount > 0}}">
@@ -56,7 +154,7 @@
         <text class="together-txt">你们一起打了 <text class="together-num">{{togetherCount}}</text> 场球</text>
       </view>
 
-      <view class="stats-divider" wx:if="{{togetherCount > 0}}"></view>
+      <view class="stats-divider" wx:if="{{togetherCount > 0 || reliability}}"></view>
 
       <!-- 公开数据 -->
       <view class="stats-grid">
@@ -82,30 +180,20 @@
 
     </view>
 
-    <!-- 2b. 球员档案（雷达图 + 球技说明）-->
-    <view class="card pp-profile-card" wx:if="{{techScores && !notFound}}">
-      <view class="pp-profile-card-hd">
-        <text class="pp-profile-card-title">自报档案参考</text>
-      </view>
-      <view class="pp-profile-card-body">
-        <canvas id="pp-radar" type="2d" class="pp-radar-canvas {{radarImgSrc ? 'pp-radar-offscreen' : ''}}"></canvas>
-        <image wx:if="{{radarImgSrc}}" src="{{radarImgSrc}}" class="pp-radar-canvas" mode="aspectFill" />
-        <view class="pp-profile-insight">
-          <text class="pp-insight-line">{{insightLine1}}</text>
-          <text class="pp-insight-line">{{insightLine2}}</text>
-          <text class="pp-insight-line pp-insight-dim">历史画像仅作参考，未经专项测评</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 2c. 为什么适合一起打 -->
+    <!-- 4. 为什么适合一起打 -->
     <view class="card compat-card" wx:if="{{!notFound}}">
       <view class="card-hd">
-        <text class="card-ttl">适合一起打，因为</text>
+        <text class="card-ttl">约球参考亮点</text>
       </view>
       <view class="compat-chips">
         <view class="compat-chip compat-chip-together" wx:if="{{togetherCount > 0}}">
           🤝 已一起打了 {{togetherCount}} 场
+        </view>
+        <view class="compat-chip compat-chip-verified" wx:if="{{reliability && reliability.totalCommitted > 0 && reliability.lateCancelCount === 0}}">
+          🛡️ 近90天零临阵退坑
+        </view>
+        <view class="compat-chip compat-chip-verified" wx:if="{{evidence && evidence.capabilities.length > 0}}">
+          🎯 已实测 {{evidence.capabilities.length}} 项专项校准
         </view>
         <view class="compat-chip" wx:if="{{monthCount > 0}}">
           ⚡ 本月已打 {{monthCount}} 场
@@ -120,12 +208,29 @@
       </view>
     </view>
 
+    <!-- 5. 自评参考画像（降权展示，避免自评与实绩混淆）-->
+    <view class="card pp-profile-card" wx:if="{{techScores && !notFound}}">
+      <view class="pp-profile-card-hd">
+        <text class="pp-profile-card-title">自评参考画像</text>
+        <text class="pp-self-badge">自填问卷</text>
+      </view>
+      <view class="pp-profile-card-body">
+        <canvas id="pp-radar" type="2d" class="pp-radar-canvas {{radarImgSrc ? 'pp-radar-offscreen' : ''}}"></canvas>
+        <image wx:if="{{radarImgSrc}}" src="{{radarImgSrc}}" class="pp-radar-canvas" mode="aspectFill" />
+        <view class="pp-profile-insight">
+          <text class="pp-insight-line">{{insightLine1}}</text>
+          <text class="pp-insight-line">{{insightLine2}}</text>
+          <text class="pp-insight-line pp-insight-dim">来自自填问卷，仅供参考；约球水平请以上方实绩核验为准</text>
+        </view>
+      </view>
+    </view>
+
     <!-- 底部占位（防止内容被 CTA 遮住）-->
     <view class="cta-spacer"></view>
 
   </view>
 
-  <!-- 4. FixedBottomCTA -->
+  <!-- 6. FixedBottomCTA -->
   <view class="cta-bar" wx:if="{{!loading}}">
     <button class="cta-btn" bindtap="inviteToGame">约 {{nickname}} 打球 🎾</button>
   </view>

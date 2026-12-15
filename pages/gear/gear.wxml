@@ -1,6 +1,6 @@
 <view class="page">
 
-  <!-- 隐私授权弹窗：「复制授权码」调用剪贴板隐私接口前必须先获得用户同意 -->
+  <!-- 隐私授权弹窗 -->
   <view wx:if="{{showPrivacy}}" class="privacy-mask">
     <view class="privacy-box">
       <text class="privacy-title">需要剪贴板权限</text>
@@ -12,7 +12,6 @@
     </view>
   </view>
 
-  <!-- ── Loading ── -->
   <view class="loading-wrap" wx:if="{{loading}}">
     <view class="loading-ring"></view>
     <text class="loading-txt">加载中...</text>
@@ -20,96 +19,311 @@
 
   <scroll-view scroll-y class="scroll-body" wx:else>
 
+    <!-- ── 当前穿戴角色预览卡 ── -->
+    <view class="gear-hero-card">
+      <player-avatar-stage
+        avatarProfile="{{avatarProfile}}"
+        equipped="{{equipped}}"
+        compact="{{true}}"
+        interactive="{{true}}"
+        showGearCallouts="{{false}}"
+        badgeText="当前穿戴预览" />
+      <view class="gear-hero-bar">
+        <view class="ghb-summary">
+          <text class="ghb-title">真实装备 · 角色穿戴联动</text>
+          <text class="ghb-sub">主力球拍与球鞋同步计入球线/缓震寿命，实物照片仅自己可见</text>
+        </view>
+        <view class="ghb-btn" bindtap="onGoAvatarEditor">定制形象 ›</view>
+      </view>
+    </view>
+
+    <!-- ── 分类筛选 Tab ── -->
+    <scroll-view scroll-x enable-flex class="cat-tabs">
+      <view wx:for="{{categoryTabs}}" wx:key="key"
+            class="cat-tab {{activeTab === item.key ? 'cat-tab-active' : ''}}"
+            bindtap="onSwitchTab" data-tab="{{item.key}}">
+        <text>{{item.label}}</text>
+      </view>
+    </scroll-view>
+
+    <!-- ── 网球肘 / 手腕复合预警 Banner ── -->
+    <view class="alert-banner alert-banner-{{injuryAlert.level}}" wx:if="{{injuryAlert}}">
+      <view class="alert-banner-hd">
+        <text class="alert-banner-icon">⚠️</text>
+        <text class="alert-banner-title">{{injuryAlert.title}}</text>
+      </view>
+      <text class="alert-banner-detail">{{injuryAlert.detail}}</text>
+    </view>
+
+    <!-- ── 耗材寿命到期摘要 ── -->
+    <view class="alert-banner alert-banner-warn" wx:if="{{!injuryAlert && gearAlerts.length > 0}}">
+      <view class="alert-banner-hd">
+        <text class="alert-banner-icon">🔔</text>
+        <text class="alert-banner-title">{{gearAlerts[0].title}}</text>
+      </view>
+      <text class="alert-banner-detail">{{gearAlerts[0].detail}}</text>
+    </view>
+
     <!-- ── 球拍 ── -->
-    <view class="section">
+    <view class="section" wx:if="{{activeTab === 'all' || activeTab === 'racket'}}">
       <view class="section-hd">
         <text class="section-icon">🎾</text>
-        <text class="section-title">球拍</text>
+        <text class="section-title">球拍 & 穿线寿命</text>
         <text class="section-count">{{rackets.length}}</text>
       </view>
 
       <view wx:if="{{rackets.length === 0}}" class="empty-hint">
-        <text class="empty-hint-txt">还没有添加球拍，记录你的主力武器吧</text>
+        <text class="empty-hint-txt">还没有添加球拍，录入真实型号可自动匹配 3D 涂装并追踪穿线掉磅</text>
       </view>
 
-      <view wx:for="{{rackets}}" wx:key="id" wx:for-item="r" class="gear-card">
+      <view wx:for="{{rackets}}" wx:key="id" wx:for-item="r" class="gear-card {{r.isEquipped ? 'gear-card-equipped' : ''}}">
         <view class="gear-card-left">
-          <view class="gear-icon-wrap gear-racket">
-            <text class="gear-icon">🎾</text>
+          <view class="gear-thumb-box">
+            <image class="gear-thumb-img" src="{{r.assetMapping.displayImage}}" mode="aspectFill" />
+            <view class="gear-swatch-strip">
+              <view class="gss-a" style="background: {{r.assetMapping.primaryColor}};"></view>
+              <view class="gss-b" style="background: {{r.assetMapping.accentColor}};"></view>
+            </view>
           </view>
         </view>
         <view class="gear-card-body">
           <view class="gear-name-row">
             <text class="gear-brand">{{r.brand}}</text>
             <text class="gear-model">{{r.model}}</text>
-            <view class="gear-primary-badge" wx:if="{{r.isPrimary}}">主力</view>
+            <view class="gear-primary-badge" wx:if="{{r.isEquipped}}">穿戴中 · 主力</view>
           </view>
-          <view class="gear-specs" wx:if="{{r.weight || r.tension}}">
+          <view class="gear-specs">
+            <text class="gear-match-tag match-{{r.assetMapping.matchTone}}">{{r.assetMapping.shortMatchLabel}}</text>
+            <text class="gear-spec-tag" wx:if="{{r.productVariant}}">{{r.productVariant}}</text>
+            <text class="gear-spec-tag" wx:if="{{r.colorway}}">{{r.colorway}}</text>
             <text class="gear-spec-tag" wx:if="{{r.weight}}">{{r.weight}}</text>
             <text class="gear-spec-tag" wx:if="{{r.tension}}">{{r.tension}}</text>
+            <text class="gear-spec-tag" wx:if="{{r.health && r.health.stringType}}">{{r.health.stringLabel}}</text>
           </view>
+
+          <view class="wear-box" wx:if="{{r.health && r.health.status !== 'unset'}}">
+            <view class="wear-top">
+              <text class="wear-meta">
+                {{r.isPrimary ? ('已打 ' + r.health.usedHours + '/' + r.health.maxHours + 'h · ') : ''}}已穿 {{r.health.daysSinceStrung}} 天
+              </text>
+              <text class="wear-status wear-status-{{r.health.status}}">
+                {{r.health.status === 'overdue' ? '建议换线' : (r.health.status === 'warn' ? '临近掉磅' : '状态良好')}}
+              </text>
+            </view>
+            <view class="wear-track">
+              <view class="wear-fill wear-fill-{{r.health.status}}" style="width:{{r.health.wearPct}}%"></view>
+            </view>
+            <text class="wear-hint">{{r.health.hint}}</text>
+          </view>
+          <text class="wear-unset" wx:elif="{{r.health}}">{{r.health.hint}}</text>
           <text class="gear-notes" wx:if="{{r.notes}}">{{r.notes}}</text>
         </view>
         <view class="gear-card-actions">
-          <view class="gear-action-btn" bindtap="onEditRacket" data-index="{{index}}">编辑</view>
-          <view class="gear-action-del" bindtap="onDeleteRacket" data-index="{{index}}">删除</view>
+          <view class="gear-action-equip" wx:if="{{!r.isEquipped}}" bindtap="onEquipItem" data-category="racket" data-id="{{r.id}}">穿戴</view>
+          <view class="gear-action-restring" bindtap="onRestringRacket" data-index="{{index}}">重穿线</view>
+          <view class="gear-action-btn" bindtap="onEditItem" data-category="racket" data-index="{{index}}">编辑</view>
+          <view class="gear-action-del" bindtap="onArchiveItem" data-category="racket" data-id="{{r.id}}">归档</view>
         </view>
       </view>
 
       <view class="add-btn" bindtap="onAddRacket">
         <text class="add-btn-icon">+</text>
-        <text class="add-btn-txt">添加球拍</text>
+        <text class="add-btn-txt">添加真实球拍</text>
       </view>
     </view>
 
     <!-- ── 球鞋 ── -->
-    <view class="section">
+    <view class="section" wx:if="{{activeTab === 'all' || activeTab === 'shoe'}}">
       <view class="section-hd">
         <text class="section-icon">👟</text>
-        <text class="section-title">球鞋</text>
+        <text class="section-title">球鞋 & 缓震寿命</text>
         <text class="section-count">{{shoes.length}}</text>
       </view>
 
       <view wx:if="{{shoes.length === 0}}" class="empty-hint">
-        <text class="empty-hint-txt">还没有添加球鞋</text>
+        <text class="empty-hint-txt">还没有添加球鞋，记录球鞋与启用日期后可追踪耐磨与缓震周期</text>
       </view>
 
-      <view wx:for="{{shoes}}" wx:key="id" wx:for-item="s" class="gear-card">
+      <view wx:for="{{shoes}}" wx:key="id" wx:for-item="s" class="gear-card {{s.isEquipped ? 'gear-card-equipped' : ''}}">
         <view class="gear-card-left">
-          <view class="gear-icon-wrap gear-shoe">
-            <text class="gear-icon">👟</text>
+          <view class="gear-thumb-box">
+            <image class="gear-thumb-img" src="{{s.assetMapping.displayImage}}" mode="aspectFill" />
+            <view class="gear-swatch-strip">
+              <view class="gss-a" style="background: {{s.assetMapping.primaryColor}};"></view>
+              <view class="gss-b" style="background: {{s.assetMapping.accentColor}};"></view>
+            </view>
           </view>
         </view>
         <view class="gear-card-body">
           <view class="gear-name-row">
             <text class="gear-brand">{{s.brand}}</text>
             <text class="gear-model">{{s.model}}</text>
-            <view class="gear-primary-badge" wx:if="{{s.isPrimary}}">主力</view>
+            <view class="gear-primary-badge" wx:if="{{s.isEquipped}}">穿戴中 · 主力</view>
           </view>
+          <view class="gear-specs">
+            <text class="gear-match-tag match-{{s.assetMapping.matchTone}}">{{s.assetMapping.shortMatchLabel}}</text>
+            <text class="gear-spec-tag" wx:if="{{s.colorway}}">{{s.colorway}}</text>
+            <text class="gear-spec-tag" wx:if="{{s.size}}">尺码 {{s.size}}</text>
+          </view>
+
+          <view class="wear-box" wx:if="{{s.health && s.health.status !== 'unset'}}">
+            <view class="wear-top">
+              <text class="wear-meta">
+                {{s.isPrimary ? ('累计 ' + s.health.usedHours + '/' + s.health.maxHours + 'h') : ('启用自 ' + s.health.startedDate)}}
+              </text>
+              <text class="wear-status wear-status-{{s.health.status}}">
+                {{s.health.status === 'overdue' ? '建议检查/换鞋' : (s.health.status === 'warn' ? '缓震衰减期' : '支撑良好')}}
+              </text>
+            </view>
+            <view class="wear-track" wx:if="{{s.isPrimary}}">
+              <view class="wear-fill wear-fill-{{s.health.status}}" style="width:{{s.health.wearPct}}%"></view>
+            </view>
+            <text class="wear-hint">{{s.health.hint}}</text>
+          </view>
+          <text class="wear-unset" wx:elif="{{s.health}}">{{s.health.hint}}</text>
           <text class="gear-notes" wx:if="{{s.notes}}">{{s.notes}}</text>
         </view>
         <view class="gear-card-actions">
-          <view class="gear-action-btn" bindtap="onEditShoe" data-index="{{index}}">编辑</view>
-          <view class="gear-action-del" bindtap="onDeleteShoe" data-index="{{index}}">删除</view>
+          <view class="gear-action-equip" wx:if="{{!s.isEquipped}}" bindtap="onEquipItem" data-category="shoe" data-id="{{s.id}}">穿戴</view>
+          <view class="gear-action-btn" bindtap="onEditItem" data-category="shoe" data-index="{{index}}">编辑</view>
+          <view class="gear-action-del" bindtap="onArchiveItem" data-category="shoe" data-id="{{s.id}}">归档</view>
         </view>
       </view>
 
       <view class="add-btn" bindtap="onAddShoe">
         <text class="add-btn-icon">+</text>
-        <text class="add-btn-txt">添加球鞋</text>
+        <text class="add-btn-txt">添加真实球鞋</text>
       </view>
     </view>
 
-    <!-- ── 运动设备 ── -->
-    <view class="section">
+    <!-- ── 服装（上装 + 下装） ── -->
+    <view class="section" wx:if="{{activeTab === 'all' || activeTab === 'apparel'}}">
+      <view class="section-hd">
+        <text class="section-icon">👕</text>
+        <text class="section-title">网球服装（上装 & 下装）</text>
+        <text class="section-count">{{tops.length + bottoms.length}}</text>
+      </view>
+
+      <view wx:if="{{tops.length === 0 && bottoms.length === 0}}" class="empty-hint">
+        <text class="empty-hint-txt">支持快速选款式 + 配色，无需填写繁琐型号，立即穿在角色身上</text>
+      </view>
+
+      <view wx:for="{{tops}}" wx:key="id" wx:for-item="t" class="gear-card {{t.isEquipped ? 'gear-card-equipped' : ''}}">
+        <view class="gear-card-left">
+          <view class="gear-color-tile" style="background: {{t.assetMapping.primaryColor}};">
+            <view class="gear-color-dot" style="background: {{t.assetMapping.accentColor}};"></view>
+          </view>
+        </view>
+        <view class="gear-card-body">
+          <view class="gear-name-row">
+            <text class="gear-brand">{{t.displayTitle}}</text>
+            <view class="gear-primary-badge" wx:if="{{t.isEquipped}}">穿戴中</view>
+          </view>
+          <view class="gear-specs">
+            <text class="gear-spec-tag">上装</text>
+            <text class="gear-match-tag match-{{t.assetMapping.matchTone}}">{{t.assetMapping.shortMatchLabel}}</text>
+            <text class="gear-spec-tag" wx:if="{{t.colorway}}">{{t.colorway}}</text>
+            <text class="gear-spec-tag" wx:if="{{t.size}}">{{t.size}}</text>
+          </view>
+        </view>
+        <view class="gear-card-actions">
+          <view class="gear-action-equip" wx:if="{{!t.isEquipped}}" bindtap="onEquipItem" data-category="top" data-id="{{t.id}}">穿戴</view>
+          <view class="gear-action-btn" bindtap="onEditItem" data-category="top" data-index="{{index}}">编辑</view>
+          <view class="gear-action-del" bindtap="onArchiveItem" data-category="top" data-id="{{t.id}}">归档</view>
+        </view>
+      </view>
+
+      <view wx:for="{{bottoms}}" wx:key="id" wx:for-item="b" class="gear-card {{b.isEquipped ? 'gear-card-equipped' : ''}}">
+        <view class="gear-card-left">
+          <view class="gear-color-tile" style="background: {{b.assetMapping.primaryColor}};">
+            <view class="gear-color-dot" style="background: {{b.assetMapping.accentColor}};"></view>
+          </view>
+        </view>
+        <view class="gear-card-body">
+          <view class="gear-name-row">
+            <text class="gear-brand">{{b.displayTitle}}</text>
+            <view class="gear-primary-badge" wx:if="{{b.isEquipped}}">穿戴中</view>
+          </view>
+          <view class="gear-specs">
+            <text class="gear-spec-tag">下装</text>
+            <text class="gear-match-tag match-{{b.assetMapping.matchTone}}">{{b.assetMapping.shortMatchLabel}}</text>
+            <text class="gear-spec-tag" wx:if="{{b.colorway}}">{{b.colorway}}</text>
+            <text class="gear-spec-tag" wx:if="{{b.size}}">{{b.size}}</text>
+          </view>
+        </view>
+        <view class="gear-card-actions">
+          <view class="gear-action-equip" wx:if="{{!b.isEquipped}}" bindtap="onEquipItem" data-category="bottom" data-id="{{b.id}}">穿戴</view>
+          <view class="gear-action-btn" bindtap="onEditItem" data-category="bottom" data-index="{{index}}">编辑</view>
+          <view class="gear-action-del" bindtap="onArchiveItem" data-category="bottom" data-id="{{b.id}}">归档</view>
+        </view>
+      </view>
+
+      <view class="add-btn-row">
+        <view class="add-btn add-btn-half" bindtap="onAddTop">
+          <text class="add-btn-icon">+</text>
+          <text class="add-btn-txt">添加上装</text>
+        </view>
+        <view class="add-btn add-btn-half" bindtap="onAddBottom">
+          <text class="add-btn-icon">+</text>
+          <text class="add-btn-txt">添加下装</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ── 配件 ── -->
+    <view class="section" wx:if="{{activeTab === 'all' || activeTab === 'accessory'}}">
+      <view class="section-hd">
+        <text class="section-icon">🧢</text>
+        <text class="section-title">球场配件</text>
+        <text class="section-count">{{accessories.length}}</text>
+      </view>
+
+      <view wx:if="{{accessories.length === 0}}" class="empty-hint">
+        <text class="empty-hint-txt">添加网球帽、空顶帽、发带、护腕或专业球袜，快速选色即可穿戴</text>
+      </view>
+
+      <view wx:for="{{accessories}}" wx:key="id" wx:for-item="a" class="gear-card {{a.isEquipped ? 'gear-card-equipped' : ''}}">
+        <view class="gear-card-left">
+          <view class="gear-color-tile" style="background: {{a.assetMapping.primaryColor}};">
+            <view class="gear-color-dot" style="background: {{a.assetMapping.accentColor}};"></view>
+          </view>
+        </view>
+        <view class="gear-card-body">
+          <view class="gear-name-row">
+            <text class="gear-brand">{{a.displayTitle}}</text>
+            <view class="gear-primary-badge" wx:if="{{a.isEquipped}}">穿戴中</view>
+          </view>
+          <view class="gear-specs">
+            <text class="gear-match-tag match-{{a.assetMapping.matchTone}}">{{a.assetMapping.shortMatchLabel}}</text>
+            <text class="gear-spec-tag" wx:if="{{a.colorway}}">{{a.colorway}}</text>
+          </view>
+        </view>
+        <view class="gear-card-actions">
+          <view class="{{a.isEquipped ? 'gear-action-btn' : 'gear-action-equip'}}"
+                bindtap="onEquipItem" data-category="accessory" data-id="{{a.id}}">
+            {{a.isEquipped ? '卸下' : '穿戴'}}
+          </view>
+          <view class="gear-action-btn" bindtap="onEditItem" data-category="accessory" data-index="{{index}}">编辑</view>
+          <view class="gear-action-del" bindtap="onArchiveItem" data-category="accessory" data-id="{{a.id}}">归档</view>
+        </view>
+      </view>
+
+      <view class="add-btn" bindtap="onAddAccessory">
+        <text class="add-btn-icon">+</text>
+        <text class="add-btn-txt">添加球场配件</text>
+      </view>
+    </view>
+
+    <!-- ── 运动数据设备（不参与角色穿戴） ── -->
+    <view class="section" wx:if="{{activeTab === 'all' || activeTab === 'device'}}">
       <view class="section-hd">
         <text class="section-icon">⌚</text>
-        <text class="section-title">运动设备</text>
+        <text class="section-title">运动数据设备</text>
         <text class="section-count">{{devices.length}}</text>
       </view>
 
       <view wx:if="{{devices.length === 0}}" class="empty-hint">
-        <text class="empty-hint-txt">绑定运动手表后，未来可同步心率、距离等训练数据</text>
+        <text class="empty-hint-txt">Apple Watch、Garmin 等用于记录心率与运动时长，不计入角色穿戴装备</text>
       </view>
 
       <view wx:for="{{devices}}" wx:key="id" wx:for-item="d" class="gear-card">
@@ -123,9 +337,6 @@
             <text class="gear-brand">{{d.typeLabel}}</text>
           </view>
           <text class="gear-model gear-device-name">{{d.label}}</text>
-          <view class="gear-device-coming">
-            <text class="gear-device-coming-txt">数据同步功能即将上线</text>
-          </view>
         </view>
         <view class="gear-card-actions">
           <view class="gear-action-btn" bindtap="onEditDevice" data-index="{{index}}">编辑</view>
@@ -135,7 +346,7 @@
 
       <view class="add-btn" bindtap="onAddDevice">
         <text class="add-btn-icon">+</text>
-        <text class="add-btn-txt">绑定设备</text>
+        <text class="add-btn-txt">绑定运动设备</text>
       </view>
       <view class="sync-health-btn" bindtap="onPrepareHealthSync">
         <text class="sync-health-title">{{syncPreparing ? '准备中...' : '授权健康数据同步'}}</text>
@@ -152,12 +363,58 @@
       </view>
     </view>
 
+    <!-- ── 已归档装备折叠区 ── -->
+    <view class="archived-box"
+          wx:if="{{archivedRackets.length + archivedShoes.length + archivedTops.length + archivedBottoms.length + archivedAccessories.length > 0}}">
+      <view class="archived-hd" bindtap="onToggleArchived">
+        <text class="archived-title">已归档装备（{{archivedRackets.length + archivedShoes.length + archivedTops.length + archivedBottoms.length + archivedAccessories.length}}）</text>
+        <text class="archived-toggle">{{showArchived ? '收起' : '展开 ›'}}</text>
+      </view>
+      <view wx:if="{{showArchived}}" class="archived-list">
+        <view wx:for="{{archivedRackets}}" wx:key="id" class="archived-row">
+          <text class="archived-name">🎾 {{item.displayTitle}}</text>
+          <view class="archived-ops">
+            <text class="archived-op-restore" bindtap="onRestoreItem" data-category="racket" data-id="{{item.id}}">恢复</text>
+            <text class="archived-op-del" bindtap="onDeleteItem" data-category="racket" data-id="{{item.id}}">彻底删除</text>
+          </view>
+        </view>
+        <view wx:for="{{archivedShoes}}" wx:key="id" class="archived-row">
+          <text class="archived-name">👟 {{item.displayTitle}}</text>
+          <view class="archived-ops">
+            <text class="archived-op-restore" bindtap="onRestoreItem" data-category="shoe" data-id="{{item.id}}">恢复</text>
+            <text class="archived-op-del" bindtap="onDeleteItem" data-category="shoe" data-id="{{item.id}}">彻底删除</text>
+          </view>
+        </view>
+        <view wx:for="{{archivedTops}}" wx:key="id" class="archived-row">
+          <text class="archived-name">👕 {{item.displayTitle}}</text>
+          <view class="archived-ops">
+            <text class="archived-op-restore" bindtap="onRestoreItem" data-category="top" data-id="{{item.id}}">恢复</text>
+            <text class="archived-op-del" bindtap="onDeleteItem" data-category="top" data-id="{{item.id}}">彻底删除</text>
+          </view>
+        </view>
+        <view wx:for="{{archivedBottoms}}" wx:key="id" class="archived-row">
+          <text class="archived-name">🩳 {{item.displayTitle}}</text>
+          <view class="archived-ops">
+            <text class="archived-op-restore" bindtap="onRestoreItem" data-category="bottom" data-id="{{item.id}}">恢复</text>
+            <text class="archived-op-del" bindtap="onDeleteItem" data-category="bottom" data-id="{{item.id}}">彻底删除</text>
+          </view>
+        </view>
+        <view wx:for="{{archivedAccessories}}" wx:key="id" class="archived-row">
+          <text class="archived-name">🧢 {{item.displayTitle}}</text>
+          <view class="archived-ops">
+            <text class="archived-op-restore" bindtap="onRestoreItem" data-category="accessory" data-id="{{item.id}}">恢复</text>
+            <text class="archived-op-del" bindtap="onDeleteItem" data-category="accessory" data-id="{{item.id}}">彻底删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <view class="page-footer"></view>
   </scroll-view>
 
   <!-- ── 底部编辑抽屉 ── -->
   <view class="sheet-mask {{sheetVisible?'mask-open':''}}" bindtap="onSheetClose"></view>
-  <view class="sheet-panel {{sheetVisible?'sheet-open':''}}">
+  <view class="sheet-panel sheet-panel-tall {{sheetVisible?'sheet-open':''}}">
 
     <view class="sheet-drag-row" bindtap="onSheetClose">
       <view class="sheet-drag-pill"></view>
@@ -167,80 +424,215 @@
       <text class="sheet-title">{{sheetTitle}}</text>
     </view>
 
-    <!-- 球拍表单 -->
-    <view class="form" wx:if="{{sheetType === 'racket'}}">
-      <view class="form-row">
-        <text class="form-label">品牌</text>
-        <input class="form-input" placeholder="如 Wilson、Babolat" value="{{formBrand}}"
-               bindinput="onBrandInput" maxlength="30" />
+    <scroll-view scroll-y class="sheet-form-scroll">
+      <!-- 实时数字资产映射预览条 -->
+      <view class="mapping-preview" wx:if="{{previewMapping}}">
+        <view class="mp-swatch" style="background: {{previewMapping.primaryColor}};">
+          <view class="mp-swatch-dot" style="background: {{previewMapping.accentColor}};"></view>
+        </view>
+        <view class="mp-info">
+          <text class="mp-series">{{previewMapping.seriesLabel}}</text>
+          <text class="mp-level match-{{previewMapping.matchTone}}">{{previewMapping.matchLabel}}</text>
+        </view>
       </view>
-      <view class="form-row">
-        <text class="form-label">型号</text>
-        <input class="form-input" placeholder="如 Blade 98、Pure Drive" value="{{formModel}}"
-               bindinput="onModelInput" maxlength="40" />
-      </view>
-      <view class="form-row">
-        <text class="form-label">重量</text>
-        <input class="form-input" placeholder="如 305g（选填）" value="{{formWeight}}"
-               bindinput="onWeightInput" maxlength="10" />
-      </view>
-      <view class="form-row">
-        <text class="form-label">穿线张力</text>
-        <input class="form-input" placeholder="如 55磅（选填）" value="{{formTension}}"
-               bindinput="onTensionInput" maxlength="10" />
-      </view>
-      <view class="form-row">
-        <text class="form-label">备注</text>
-        <input class="form-input" placeholder="选填" value="{{formNotes}}"
-               bindinput="onNotesInput" maxlength="50" />
-      </view>
-      <view class="form-row form-row-switch">
-        <text class="form-label">设为主力球拍</text>
-        <switch checked="{{formIsPrimary}}" bindchange="onPrimaryChange" color="#2BB673" />
-      </view>
-    </view>
 
-    <!-- 球鞋表单 -->
-    <view class="form" wx:if="{{sheetType === 'shoe'}}">
-      <view class="form-row">
-        <text class="form-label">品牌</text>
-        <input class="form-input" placeholder="如 Asics、Nike、K-Swiss" value="{{formBrand}}"
-               bindinput="onBrandInput" maxlength="30" />
-      </view>
-      <view class="form-row">
-        <text class="form-label">型号</text>
-        <input class="form-input" placeholder="如 Gel Resolution 9" value="{{formModel}}"
-               bindinput="onModelInput" maxlength="40" />
-      </view>
-      <view class="form-row">
-        <text class="form-label">备注</text>
-        <input class="form-input" placeholder="选填" value="{{formNotes}}"
-               bindinput="onNotesInput" maxlength="50" />
-      </view>
-      <view class="form-row form-row-switch">
-        <text class="form-label">设为主力球鞋</text>
-        <switch checked="{{formIsPrimary}}" bindchange="onPrimaryChange" color="#2BB673" />
-      </view>
-    </view>
-
-    <!-- 设备表单 -->
-    <view class="form" wx:if="{{sheetType === 'device'}}">
-      <view class="form-row form-row-picker">
-        <text class="form-label">设备类型</text>
-        <picker bindchange="onDeviceTypeChange" value="{{formDeviceTypeIndex}}"
-                range="{{deviceTypeOptions}}" range-key="label">
-          <view class="form-picker-val">
-            <text>{{deviceTypeOptions[formDeviceTypeIndex].label}}</text>
-            <text class="form-picker-arrow">›</text>
+      <!-- 球拍表单 -->
+      <view class="form" wx:if="{{sheetType === 'racket'}}">
+        <view class="form-row">
+          <text class="form-label">品牌</text>
+          <input class="form-input" placeholder="如 Wilson、Babolat、Yonex" value="{{formBrand}}" bindinput="onBrandInput" maxlength="30" />
+        </view>
+        <view class="form-row">
+          <text class="form-label">型号</text>
+          <input class="form-input" placeholder="如 Blade 98、Pure Aero" value="{{formModel}}" bindinput="onModelInput" maxlength="40" />
+        </view>
+        <view class="form-row">
+          <text class="form-label">版本</text>
+          <input class="form-input" placeholder="如 v9、16x19（选填）" value="{{formVariant}}" bindinput="onVariantInput" maxlength="30" />
+        </view>
+        <view class="form-block">
+          <text class="form-block-lbl">主配色</text>
+          <view class="mini-swatches">
+            <view wx:for="{{colorSwatches}}" wx:key="key"
+                  class="mini-swatch {{formColorKey === item.key ? 'mini-swatch-active' : ''}}"
+                  bindtap="onPickColorSwatch" data-key="{{item.key}}">
+              <view class="mini-swatch-dot" style="background: {{item.primary}};"></view>
+              <text class="mini-swatch-txt">{{item.label}}</text>
+            </view>
           </view>
-        </picker>
+        </view>
+        <view class="form-row">
+          <text class="form-label">重量 / 磅数</text>
+          <input class="form-input form-input-half" placeholder="305g" value="{{formWeight}}" bindinput="onWeightInput" maxlength="10" />
+          <input class="form-input form-input-half" placeholder="52磅" value="{{formTension}}" bindinput="onTensionInput" maxlength="10" />
+        </view>
+        <view class="form-row form-row-picker">
+          <text class="form-label">线材类型</text>
+          <picker bindchange="onStringTypeChange" value="{{formStringTypeIndex}}" range="{{stringTypeOptions}}" range-key="label">
+            <view class="form-picker-val">
+              <text>{{stringTypeOptions[formStringTypeIndex].label}}</text>
+              <text class="form-picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+        <view class="form-row form-row-picker">
+          <text class="form-label">穿线日期</text>
+          <picker mode="date" value="{{formStrungAt || todayYmd}}" end="{{todayYmd}}" bindchange="onStrungAtChange">
+            <view class="form-picker-val">
+              <text>{{formStrungAt || '选择日期'}}</text>
+              <text class="form-picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+        <view class="form-row">
+          <text class="form-label">握把 / 避震</text>
+          <input class="form-input form-input-half" placeholder="2号柄（选填）" value="{{formGripSize}}" bindinput="onGripSizeInput" maxlength="15" />
+          <input class="form-input form-input-half" placeholder="避震器备注" value="{{formDampener}}" bindinput="onDampenerInput" maxlength="20" />
+        </view>
       </view>
-      <view class="form-row">
-        <text class="form-label">设备名称</text>
-        <input class="form-input" placeholder="如 Apple Watch Series 9（选填）" value="{{formLabel}}"
-               bindinput="onLabelInput" maxlength="40" />
+
+      <!-- 球鞋表单 -->
+      <view class="form" wx:if="{{sheetType === 'shoe'}}">
+        <view class="form-row">
+          <text class="form-label">品牌</text>
+          <input class="form-input" placeholder="如 Asics、Nike、Adidas" value="{{formBrand}}" bindinput="onBrandInput" maxlength="30" />
+        </view>
+        <view class="form-row">
+          <text class="form-label">型号</text>
+          <input class="form-input" placeholder="如 Gel-Resolution 9" value="{{formModel}}" bindinput="onModelInput" maxlength="40" />
+        </view>
+        <view class="form-block">
+          <text class="form-block-lbl">主配色</text>
+          <view class="mini-swatches">
+            <view wx:for="{{colorSwatches}}" wx:key="key"
+                  class="mini-swatch {{formColorKey === item.key ? 'mini-swatch-active' : ''}}"
+                  bindtap="onPickColorSwatch" data-key="{{item.key}}">
+              <view class="mini-swatch-dot" style="background: {{item.primary}};"></view>
+              <text class="mini-swatch-txt">{{item.label}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <text class="form-label">尺码</text>
+          <input class="form-input" placeholder="如 42 / 265mm（选填）" value="{{formSize}}" bindinput="onSizeInput" maxlength="16" />
+        </view>
+        <view class="form-row form-row-picker">
+          <text class="form-label">启用日期</text>
+          <picker mode="date" value="{{formStartedAt || todayYmd}}" end="{{todayYmd}}" bindchange="onStartedAtChange">
+            <view class="form-picker-val">
+              <text>{{formStartedAt || '选择日期'}}</text>
+              <text class="form-picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
       </view>
-    </view>
+
+      <!-- 上装 / 下装轻量表单 -->
+      <view class="form" wx:if="{{sheetType === 'top' || sheetType === 'bottom'}}">
+        <view class="form-block">
+          <text class="form-block-lbl">快速选款式（免填型号即可穿戴）</text>
+          <view class="style-pills">
+            <view wx:for="{{sheetType === 'top' ? topStyles : bottomStyles}}" wx:key="key"
+                  class="style-pill {{formStyleKey === item.key ? 'style-pill-active' : ''}}"
+                  bindtap="onPickStyleKey" data-key="{{item.key}}">
+              <text>{{item.label}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-block">
+          <text class="form-block-lbl">选择配色</text>
+          <view class="mini-swatches">
+            <view wx:for="{{colorSwatches}}" wx:key="key"
+                  class="mini-swatch {{formColorKey === item.key ? 'mini-swatch-active' : ''}}"
+                  bindtap="onPickColorSwatch" data-key="{{item.key}}">
+              <view class="mini-swatch-dot" style="background: {{item.primary}};"></view>
+              <text class="mini-swatch-txt">{{item.label}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <text class="form-label">品牌 / 型号</text>
+          <input class="form-input form-input-half" placeholder="品牌（选填）" value="{{formBrand}}" bindinput="onBrandInput" maxlength="25" />
+          <input class="form-input form-input-half" placeholder="型号（选填）" value="{{formModel}}" bindinput="onModelInput" maxlength="30" />
+        </view>
+        <view class="form-row">
+          <text class="form-label">尺码</text>
+          <input class="form-input" placeholder="如 M / L（选填）" value="{{formSize}}" bindinput="onSizeInput" maxlength="15" />
+        </view>
+      </view>
+
+      <!-- 配件轻量表单 -->
+      <view class="form" wx:if="{{sheetType === 'accessory'}}">
+        <view class="form-block">
+          <text class="form-block-lbl">选择配件类型</text>
+          <view class="style-pills">
+            <view wx:for="{{accessoryTypes}}" wx:key="key"
+                  class="style-pill {{formSubType === item.key ? 'style-pill-active' : ''}}"
+                  bindtap="onPickSubType" data-key="{{item.key}}">
+              <text>{{item.label}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-block">
+          <text class="form-block-lbl">选择配色</text>
+          <view class="mini-swatches">
+            <view wx:for="{{colorSwatches}}" wx:key="key"
+                  class="mini-swatch {{formColorKey === item.key ? 'mini-swatch-active' : ''}}"
+                  bindtap="onPickColorSwatch" data-key="{{item.key}}">
+              <view class="mini-swatch-dot" style="background: {{item.primary}};"></view>
+              <text class="mini-swatch-txt">{{item.label}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <text class="form-label">品牌 / 型号</text>
+          <input class="form-input form-input-half" placeholder="品牌（选填）" value="{{formBrand}}" bindinput="onBrandInput" maxlength="25" />
+          <input class="form-input form-input-half" placeholder="款式（选填）" value="{{formModel}}" bindinput="onModelInput" maxlength="30" />
+        </view>
+      </view>
+
+      <!-- 设备表单 -->
+      <view class="form" wx:if="{{sheetType === 'device'}}">
+        <view class="form-row form-row-picker">
+          <text class="form-label">设备类型</text>
+          <picker bindchange="onDeviceTypeChange" value="{{formDeviceTypeIndex}}" range="{{deviceTypeOptions}}" range-key="label">
+            <view class="form-picker-val">
+              <text>{{deviceTypeOptions[formDeviceTypeIndex].label}}</text>
+              <text class="form-picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+        <view class="form-row">
+          <text class="form-label">设备名称</text>
+          <input class="form-input" placeholder="如 Apple Watch Series 9（选填）" value="{{formLabel}}" bindinput="onLabelInput" maxlength="40" />
+        </view>
+      </view>
+
+      <!-- 实物照片与立即穿戴开关（非设备类共享） -->
+      <view class="form" wx:if="{{sheetType !== 'device'}}">
+        <view class="form-block">
+          <text class="form-block-lbl">实物照片（选填，仅本人可见，最多 3 张）</text>
+          <view class="photo-grid">
+            <view wx:for="{{formPhotoUrls}}" wx:key="*this" class="photo-thumb-item">
+              <image class="photo-thumb-img" src="{{item}}" mode="aspectFill" />
+              <view class="photo-thumb-del" catchtap="onRemovePhoto" data-index="{{index}}">×</view>
+            </view>
+            <view class="photo-add-box" wx:if="{{formPhotoFileIds.length < 3}}" bindtap="onUploadPhoto">
+              <text class="photo-add-plus">{{uploadingPhoto ? '...' : '+'}}</text>
+              <text class="photo-add-lbl">{{uploadingPhoto ? '上传中' : '添加照片'}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <text class="form-label">备注</text>
+          <input class="form-input" placeholder="仅自己可见（选填）" value="{{formNotes}}" bindinput="onNotesInput" maxlength="60" />
+        </view>
+        <view class="form-row form-row-switch">
+          <text class="form-label">{{sheetType === 'racket' || sheetType === 'shoe' ? '设为当前穿戴（主力）' : '立即穿戴到角色'}}</text>
+          <switch checked="{{formEquipNow}}" bindchange="onEquipNowChange" color="#2BB673" />
+        </view>
+      </view>
+    </scroll-view>
 
     <view class="sheet-btns">
       <view class="sheet-btn-cancel" bindtap="onSheetClose">取消</view>

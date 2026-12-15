@@ -140,3 +140,28 @@
 .cmp-val { font-size: 28rpx; font-weight: 900; color: #B2FF33; font-variant-numeric: tabular-nums; }
 .cmp-val-dim { color: rgba(244,248,245,0.78); }
 .cmp-next { display: block; font-size: 23rpx; color: rgba(244,248,245,0.68); line-height: 1.55; }
+
+/* 练后身体状态轻打卡 */
+.body-private-hint { font-size: 20rpx; color: rgba(244,248,245,0.4); }
+.body-card {
+  background: #132119;
+  border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 20rpx;
+  padding: 22rpx 20rpx;
+}
+.body-chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.body-chip {
+  font-size: 23rpx; font-weight: 600; color: rgba(244,248,245,0.72);
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 999rpx; padding: 10rpx 20rpx;
+}
+.body-chip-ok {
+  color: #B2FF33; background: rgba(178,255,51,0.14); border-color: rgba(178,255,51,0.42);
+}
+.body-chip-warn {
+  color: #FFB020; background: rgba(255,176,32,0.14); border-color: rgba(255,176,32,0.45);
+}
+.body-tip {
+  display: block; margin-top: 14rpx; font-size: 22rpx; line-height: 1.55;
+  color: rgba(244,248,245,0.66);
+}

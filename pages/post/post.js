@@ -1,9 +1,45 @@
 const db = wx.cloud.database()
 
 var SLOT_COLORS = ['#2BB673', '#4ECDC4', '#F7B731', '#A29BFE', '#FF6B6B']
+var INTENT_OPTIONS = [
+  { value: 'rally', label: '稳定对拉' },
+  { value: 'drill', label: '专项练球' },
+  { value: 'match', label: '计分对抗' },
+  { value: 'doubles_rot', label: '双打轮转' }
+]
+var LEVEL_OPTIONS = [
+  { value: 'any', label: '不限' },
+  { value: 'beginner', label: '2.0-2.5' },
+  { value: 'intermediate', label: '3.0-3.5' },
+  { value: 'advanced', label: '4.0+' }
+]
+var NEED_OPTIONS = [
+  { value: 2, label: '2人单打' },
+  { value: 4, label: '4人双打' },
+  { value: 6, label: '6人轮转' }
+]
+var CANCEL_OPTIONS = [
+  { value: 2, label: '开赛前2h' },
+  { value: 6, label: '开赛前6h' },
+  { value: 12, label: '开赛前12h' }
+]
+
 function slotColor(name) {
   if (!name) return '#CCCCCC'
   return SLOT_COLORS[name.charCodeAt(name.length - 1) % SLOT_COLORS.length]
+}
+
+function parseFeeNum(val) {
+  var n = parseFloat(val)
+  return Number.isFinite(n) && n > 0 ? Math.min(99999, Math.round(n * 10) / 10) : 0
+}
+
+function calcAaPreview(courtFeeStr, ballFeeStr, need) {
+  var total = parseFeeNum(courtFeeStr) + parseFeeNum(ballFeeStr)
+  var people = Math.max(1, Number(need) || 4)
+  if (total <= 0) return ''
+  var per = Math.round((total / people) * 10) / 10
+  return '预计合计 ¥' + total + ' · 按 ' + people + ' 人 AA 约 ¥' + per + '/人'
 }
 
 Page({
@@ -17,9 +53,19 @@ Page({
     date: '',
     time: '',
     need: 4,
-    // 固定默认值（表单不再展示，提交时写入避免下游缺字段）
-    estimatedDuration: 120,
+    // 球局契约配置
+    intent: 'rally',
+    intentOptions: INTENT_OPTIONS,
     level: 'intermediate',
+    levelOptions: LEVEL_OPTIONS,
+    needOptions: NEED_OPTIONS,
+    freeCancelHours: 6,
+    cancelOptions: CANCEL_OPTIONS,
+    courtFeeInput: '',
+    ballFeeInput: '',
+    aaPreviewText: '',
+    // 固定默认值（提交时写入避免下游缺字段）
+    estimatedDuration: 120,
     courtType: 'hard',
     indoor: false,
     matchType: 'doubles',
@@ -146,6 +192,44 @@ Page({
     this.setData({ locationName: '', locationAddress: '', locationLat: null, locationLng: null, location: '' })
   },
   onNoteInput: function(e) { this.setData({ note: e.detail.value }) },
+
+  // ── 球局契约配置 ──
+  onSelectIntent: function(e) {
+    var val = e.currentTarget.dataset.val
+    if (val) this.setData({ intent: val })
+  },
+  onSelectLevel: function(e) {
+    var val = e.currentTarget.dataset.val
+    if (val) this.setData({ level: val })
+  },
+  onSelectNeed: function(e) {
+    var val = Number(e.currentTarget.dataset.val)
+    if (!val) return
+    this.setData({
+      need: val,
+      matchType: val === 2 ? 'singles' : 'doubles',
+      aaPreviewText: calcAaPreview(this.data.courtFeeInput, this.data.ballFeeInput, val)
+    })
+    this._rebuildSlots()
+  },
+  onSelectCancelHours: function(e) {
+    var val = Number(e.currentTarget.dataset.val)
+    if (Number.isFinite(val)) this.setData({ freeCancelHours: val })
+  },
+  onCourtFeeInput: function(e) {
+    var val = e.detail.value
+    this.setData({
+      courtFeeInput: val,
+      aaPreviewText: calcAaPreview(val, this.data.ballFeeInput, this.data.need)
+    })
+  },
+  onBallFeeInput: function(e) {
+    var val = e.detail.value
+    this.setData({
+      ballFeeInput: val,
+      aaPreviewText: calcAaPreview(this.data.courtFeeInput, val, this.data.need)
+    })
+  },
 
   onDateChange: function(e) {
     const date = e.detail.value
@@ -284,6 +368,10 @@ Page({
 
       // 对阵形式按人数自动判定：2人 → 单打，其余 → 双打
       var matchType = data.need === 2 ? 'singles' : 'doubles'
+      var intentObj = INTENT_OPTIONS.find(function(x) { return x.value === data.intent }) || INTENT_OPTIONS[0]
+      var courtFee = parseFeeNum(data.courtFeeInput)
+      var ballFee = parseFeeNum(data.ballFeeInput)
+      var feeMode = (courtFee + ballFee) > 0 ? 'split' : 'free'
 
       var addRes = await db.collection('posts').add({
         data: {
@@ -297,11 +385,16 @@ Page({
           gameTimestamp: gameTimestamp,
           estimatedDuration: data.estimatedDuration,
           need: data.need,
-          level: data.level,
+          intent: data.intent || 'rally',
+          intentLabel: intentObj.label,
+          level: data.level || 'intermediate',
           courtType: data.courtType,
           indoor: data.indoor,
           matchType: matchType,
-          fee: data.fee,
+          fee: feeMode,
+          courtFee: courtFee,
+          ballFee: ballFee,
+          freeCancelHours: Number.isFinite(Number(data.freeCancelHours)) ? Number(data.freeCancelHours) : 6,
           contactInfo: data.contactInfo,
           note: data.note,
           creatorNickname: nickname,

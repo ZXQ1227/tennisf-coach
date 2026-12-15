@@ -236,7 +236,19 @@ async function run() {
   })
   await test('首页补齐实战比赛入口且清除旧弹窗、挥拍占位与审核风险文案', async () => {
     const homeWxml = fs.readFileSync(path.resolve(__dirname, '../pages/profile/profile.wxml'), 'utf8')
-    assert.match(homeWxml, /bindtap="goQuickMatch"/)
+    // 实战比赛入口改由「开始打球」底部弹窗承载：立即比赛 / 开始训练 / 补录比分 三个子入口必须连通
+    assert.match(homeWxml, /<play-action-sheet[\s\S]*bind:select="onPlaySheetSelect"/)
+    assert.match(homeWxml, /bindtap="openPlaySheet"/)
+    const routed = []
+    const home = page('profile')
+    home.goQuickMatch = () => routed.push('match')
+    home.goEvidenceTraining = () => routed.push('train')
+    home.openQuickRecord = () => routed.push('record')
+    home.onPlaySheetSelect({ detail: { action: 'match' } })
+    home.onPlaySheetSelect({ detail: { action: 'train' } })
+    home.onPlaySheetSelect({ detail: { action: 'record' } })
+    assert.deepStrictEqual(routed, ['match', 'train', 'record'])
+    assert.strictEqual(home.data.playSheetOpen, false)
     assert.match(homeWxml, /bindtap="goMatches"/)
     assert.doesNotMatch(homeWxml, /AI 评分|growthEventPopup|noteSheetOpen|showDaySheet|上报手表挥拍数据/)
     const prepWxml = fs.readFileSync(path.resolve(__dirname, '../pages/training-prep/training-prep.wxml'), 'utf8')
@@ -260,7 +272,8 @@ async function run() {
   await test('赛后补录比分构造合法完赛快照并通过服务端结果校验', async () => {
     const matchesMod = require('../cloudfunctions/updateLiveScore/matches')
     const homeWxml = fs.readFileSync(path.resolve(__dirname, '../pages/profile/profile.wxml'), 'utf8')
-    assert.match(homeWxml, /bindtap="openQuickRecord"/)
+    // 补录比分入口位于「开始打球」弹窗（action=record → openQuickRecord）
+    assert.match(homeWxml, /bind:select="onPlaySheetSelect"/)
     let capturedSync = null
     const origCall = global.wx.cloud.callFunction
     const origDb = global.wx.cloud.database

@@ -1,0 +1,82 @@
+<view class="stage-root {{compact ? 'stage-compact' : ''}}"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd">
+
+  <!-- 球场光影氛围层 -->
+  <view class="stage-glow-bg"></view>
+  <view class="stage-rim-ring" style="border-color: {{accentGlow}};"></view>
+  <view class="stage-court-floor">
+    <view class="stage-floor-line"></view>
+    <view class="stage-floor-halo"></view>
+  </view>
+
+  <!-- 顶部状态徽章（可选） -->
+  <view class="stage-top-pill" wx:if="{{badgeText}}">
+    <text class="stage-top-pill-txt">{{badgeText}}</text>
+  </view>
+
+  <!-- 3D 卡通角色主体（支持轻量 3D 视角倾斜，加载失败自动静态降级） -->
+  <view class="stage-figure-wrap {{poseMode === 'court_ready' ? 'figure-ready' : ''}}"
+        style="transform: perspective(900rpx) rotateY({{tiltDeg}}deg);"
+        bindtap="onTapStage">
+    <image wx:if="{{!imageError}}"
+           class="stage-figure-img"
+           src="{{stageImage}}"
+           mode="aspectFit"
+           binderror="onImageError" />
+    <view wx:else class="stage-fallback">
+      <view class="fallback-avatar-dot" style="background: {{skinHex}};"></view>
+      <text class="fallback-label">{{genderLabel}} · {{hairLabel}}</text>
+      <text class="fallback-sub">静态兜底展示</text>
+    </view>
+  </view>
+
+  <!-- 左侧：当前服装与鞋履配色浮签 -->
+  <view class="stage-left-chips" wx:if="{{showGearCallouts && !compact && (outfitBadges.length > 0 || shoesBadge)}}">
+    <view wx:for="{{outfitBadges}}" wx:key="slot"
+          class="callout-chip"
+          catchtap="onTapSlot" data-slot="{{item.slot}}">
+      <view class="callout-swatch" style="background: {{item.color}};"></view>
+      <text class="callout-chip-txt">{{item.label}}</text>
+    </view>
+    <view wx:if="{{shoesBadge}}"
+          class="callout-chip callout-chip-shoe"
+          catchtap="onTapSlot" data-slot="shoe">
+      <view class="callout-swatch-dual">
+        <view class="swatch-half" style="background: {{shoesBadge.primaryColor}};"></view>
+        <view class="swatch-half" style="background: {{shoesBadge.accentColor}};"></view>
+      </view>
+      <text class="callout-chip-txt">{{shoesBadge.title}}</text>
+    </view>
+  </view>
+
+  <!-- 右下：当前真实球拍 3D 独立特写浮卡 -->
+  <view class="stage-racket-card"
+        wx:if="{{showGearCallouts && !compact && racketCard}}"
+        catchtap="onTapSlot" data-slot="racket">
+    <view class="racket-thumb-wrap">
+      <image class="racket-thumb-img" src="{{racketCard.image}}" mode="aspectFill" />
+      <view class="racket-color-bar">
+        <view class="rcb-main" style="background: {{racketCard.primaryColor}};"></view>
+        <view class="rcb-acc" style="background: {{racketCard.accentColor}};"></view>
+      </view>
+    </view>
+    <view class="racket-meta">
+      <text class="racket-meta-name">{{racketCard.title}}</text>
+      <view class="racket-match-pill match-{{racketCard.matchTone}}">
+        <text>{{racketCard.matchLabel}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部形象特征微标 -->
+  <view class="stage-identity-strip" wx:if="{{!compact}}">
+    <view class="id-dot" style="background: {{skinHex}};"></view>
+    <text class="id-txt">{{genderLabel}}</text>
+    <text class="id-sep">·</text>
+    <view class="id-dot" style="background: {{hairHex}};"></view>
+    <text class="id-txt">{{hairLabel}}</text>
+    <text class="id-hint" wx:if="{{interactive}}">轻滑切换视角</text>
+  </view>
+</view>
