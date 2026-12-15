@@ -1,4 +1,7 @@
 {
   "navigationStyle": "custom",
-  "backgroundColor": "#0B1510"
+  "backgroundColor": "#0B1510",
+  "usingComponents": {
+    "player-avatar-stage": "/components/player-avatar-stage/player-avatar-stage"
+  }
 }

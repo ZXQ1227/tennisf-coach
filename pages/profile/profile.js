@@ -1,6 +1,17 @@
 var app = getApp()
 var playerData = require('../../utils/player-data')
+var identity = require('../../utils/player-identity')
+var gearHealth = require('../../utils/gear-health')
 var db = wx.cloud.database()
+
+var SKILL_ORDER = [
+  { key: 'serve',    name: '发球', en: 'SERVE',    protocolName: '二发入区校准',     condition: '同一侧发球区以二发动作发球，落入正确发球区记成功。' },
+  { key: 'forehand', name: '正手', en: 'FOREHAND', protocolName: '正手目标区校准',   condition: '固定慢速喂球，击球落入对方单打场后半区记成功。' },
+  { key: 'backhand', name: '反手', en: 'BACKHAND', protocolName: '反手目标区校准',   condition: '固定慢速喂球，反手击球落入对方单打场后半区记成功。' },
+  { key: 'return',   name: '接发', en: 'RETURN',   protocolName: '接发入区校准',     condition: '固定慢速发球，将回球稳定送回对方单打场后半区记成功。' },
+  { key: 'volley',   name: '网前', en: 'VOLLEY',   protocolName: '网前截击目标',     condition: '站于发球线前固定中速喂球，截击落入对方单打深区记成功。' },
+  { key: 'footwork', name: '步伐', en: 'FOOTWORK', protocolName: '分腿移位回位校准', condition: '底线中点分腿垫步启动，向左右边线折返触点并稳定回位记成功。' }
+]
 
 // ── 今日推荐计划逻辑 (与 training.js 共用同一套映射) ──────────
 var _WEAKNESS_PLAN = {
@@ -152,6 +163,24 @@ Page({
     todaySessionInfo: null,
     copied: false,
     showPrivacy: false,
+    // Player Identity 状态
+    avatarProfile: null,
+    equipped: null,
+    playerLoadout: { revision: 0, accessoryIds: [] },
+    gearSlots: [],
+    gearQuickAlert: null,
+    skillCards: [],
+    observedSkillCount: 0,
+    skillRadarImg: '',
+    // 快捷换装 Sheet
+    gearSheetOpen: false,
+    gearSheetSlot: 'racket',
+    gearSheetTitle: '',
+    gearSheetOptions: [],
+    gearSheetSwitching: false,
+    // 技能观测详情 Sheet
+    skillDetailOpen: false,
+    activeSkillDetail: null,
   },
 
   onLoad: function() {
@@ -202,9 +231,15 @@ Page({
       bio: (player && player.bio) || '',
       todayDateText: todayDateText,
     })
+    this._syncPlayerIdentity(player)
     var now = Date.now()
     var stale = !this._lastLoadTs || (now - this._lastLoadTs) > 5000 || app.globalData.activityStale
-    if (hasProfile) this.refreshDynamicProfile()
+    if (hasProfile) {
+      this.refreshDynamicProfile()
+      this._refreshLatestPlayerIdentity()
+    } else {
+      this._buildSkillCards(null)
+    }
     if (stale) {
       this._lastLoadTs = now
       if (hasProfile) {
@@ -214,6 +249,377 @@ Page({
         this._buildEmptyWeeklyDays()
       }
     }
+  },
+
+  _refreshLatestPlayerIdentity: function() {
+    var self = this
+    wx.cloud.callFunction({ name: 'getPlayer' }).then(function(res) {
+      if (self._profileDisposed) return
+      var latest = res && res.result && res.result.player
+      if (!latest || !latest.nickname) return
+      // 防止刚保存的新形象被稍早发出的云端读请求覆盖
+      var localAv = app.globalData.player && app.globalData.player.avatarProfile
+      var remoteAv = latest.avatarProfile
+      if (localAv && localAv.updatedAt && (!remoteAv || (remoteAv.updatedAt || 0) < localAv.updatedAt)) {
+        latest = Object.assign({}, latest, { avatarProfile: localAv })
+      }
+      app.globalData.player = latest
+      try { wx.setStorageSync('playerProfile', latest) } catch (e) {}
+      self.setData({ player: latest })
+      self._syncPlayerIdentity(latest)
+    }).catch(function() {})
+  },
+
+  _syncPlayerIdentity: function(player) {
+    var resolved = identity.resolvePlayerIdentity(player)
+    var eq = resolved.equipped
+    var healthReport = gearHealth.computeGearHealthReport(
+      resolved.gear,
+      [],
+      (player && Array.isArray(player.bodyCheckins)) ? player.bodyCheckins : [],
+      Date.now(),
+      resolved.loadout
+    )
+    var primaryRacketHealth = healthReport.primaryRacket ? healthReport.primaryRacket.health : null
+    var gearQuickAlert = healthReport.injuryAlert || (healthReport.alerts && healthReport.alerts[0]) || null
+
+    var accSummary = eq.accessories && eq.accessories.length
+      ? eq.accessories.map(function(a) { return a.displayTitle }).join(' · ')
+      : ''
+    var firstAcc = eq.accessories && eq.accessories[0] ? eq.accessories[0] : null
+
+    var slots = [
+      {
+        slot: 'racket',
+        label: '球拍',
+        icon: '🎾',
+        large: true,
+        equipped: !!eq.racket,
+        title: eq.racket ? eq.racket.displayTitle : '未装备球拍',
+        sub: eq.racket ? (eq.racket.displaySubtitle || eq.racket.assetMapping.seriesLabel) : '点击添加你的真实球拍',
+        primaryColor: eq.racket ? eq.racket.assetMapping.primaryColor : '#1E6B4B',
+        accentColor: eq.racket ? eq.racket.assetMapping.accentColor : '#252B28',
+        image: eq.racket ? eq.racket.assetMapping.displayImage : '/images/identity/gear-racket-blade.jpg',
+        matchLabel: eq.racket ? eq.racket.assetMapping.shortMatchLabel : '',
+        matchTone: eq.racket ? eq.racket.assetMapping.matchTone : 'dim',
+        statusHint: primaryRacketHealth && primaryRacketHealth.status !== 'unset'
+          ? (primaryRacketHealth.status === 'overdue' ? '建议换线' : (primaryRacketHealth.status === 'warn' ? '临近掉磅' : '球线良好'))
+          : '',
+        statusTone: primaryRacketHealth ? primaryRacketHealth.status : ''
+      },
+      {
+        slot: 'shoe',
+        label: '球鞋',
+        icon: '👟',
+        large: true,
+        equipped: !!eq.shoes,
+        title: eq.shoes ? eq.shoes.displayTitle : '未装备球鞋',
+        sub: eq.shoes ? (eq.shoes.displaySubtitle || eq.shoes.assetMapping.seriesLabel) : '点击添加你的球场战靴',
+        primaryColor: eq.shoes ? eq.shoes.assetMapping.primaryColor : '#F5F7F5',
+        accentColor: eq.shoes ? eq.shoes.assetMapping.accentColor : '#1E3A5F',
+        image: eq.shoes ? eq.shoes.assetMapping.displayImage : '/images/identity/gear-outfit-shoes.jpg',
+        matchLabel: eq.shoes ? eq.shoes.assetMapping.shortMatchLabel : '',
+        matchTone: eq.shoes ? eq.shoes.assetMapping.matchTone : 'dim',
+        statusHint: '',
+        statusTone: ''
+      },
+      {
+        slot: 'top',
+        label: '上装',
+        icon: '👕',
+        large: false,
+        equipped: !!eq.top,
+        title: eq.top ? eq.top.displayTitle : '默认上装',
+        sub: eq.top ? (eq.top.colorway || '已穿戴') : '快速选款式配色',
+        primaryColor: eq.top ? eq.top.assetMapping.primaryColor : '#F5F7F5',
+        accentColor: eq.top ? eq.top.assetMapping.accentColor : '#B2FF33',
+        matchLabel: eq.top ? eq.top.assetMapping.shortMatchLabel : '',
+        matchTone: eq.top ? eq.top.assetMapping.matchTone : 'dim'
+      },
+      {
+        slot: 'bottom',
+        label: '下装',
+        icon: '🩳',
+        large: false,
+        equipped: !!eq.bottom,
+        title: eq.bottom ? eq.bottom.displayTitle : '默认下装',
+        sub: eq.bottom ? (eq.bottom.colorway || '已穿戴') : '快速选款式配色',
+        primaryColor: eq.bottom ? eq.bottom.assetMapping.primaryColor : '#252B28',
+        accentColor: eq.bottom ? eq.bottom.assetMapping.accentColor : '#B2FF33',
+        matchLabel: eq.bottom ? eq.bottom.assetMapping.shortMatchLabel : '',
+        matchTone: eq.bottom ? eq.bottom.assetMapping.matchTone : 'dim'
+      },
+      {
+        slot: 'accessory',
+        label: '配件',
+        icon: '🧢',
+        large: false,
+        equipped: !!firstAcc,
+        title: accSummary || '未佩戴配件',
+        sub: firstAcc ? ('已佩戴 ' + eq.accessories.length + ' 件') : '球帽/发带/护腕/球袜',
+        primaryColor: firstAcc ? firstAcc.assetMapping.primaryColor : '#F5F7F5',
+        accentColor: firstAcc ? firstAcc.assetMapping.accentColor : '#B2FF33',
+        matchLabel: firstAcc ? firstAcc.assetMapping.shortMatchLabel : '',
+        matchTone: firstAcc ? firstAcc.assetMapping.matchTone : 'dim'
+      }
+    ]
+
+    this._resolvedGear = resolved.gear
+    this.setData({
+      avatarProfile: resolved.avatarProfile,
+      equipped: eq,
+      playerLoadout: resolved.loadout,
+      gearSlots: slots,
+      gearQuickAlert: gearQuickAlert
+    })
+  },
+
+  _buildSkillCards: function(profile) {
+    var caps = (profile && profile.capabilities) || {}
+    var cards = SKILL_ORDER.map(function(meta) {
+      var cap = caps[meta.key]
+      var metric = cap && Array.isArray(cap.metrics) && cap.metrics[0] ? cap.metrics[0] : null
+      var hasMetric = !!(metric && Number.isFinite(metric.denominator) && metric.denominator > 0)
+      var pct = hasMetric ? Math.max(0, Math.min(100, Math.round((Number(metric.numerator) || 0) / metric.denominator * 100))) : 0
+      return {
+        key: meta.key,
+        name: meta.name,
+        en: meta.en,
+        protocolName: meta.protocolName,
+        condition: meta.condition,
+        hasMetric: hasMetric,
+        pct: pct,
+        numerator: hasMetric ? (Number(metric.numerator) || 0) : 0,
+        denominator: hasMetric ? (Number(metric.denominator) || 0) : 0,
+        sessions: hasMetric ? (Number(metric.sessions) || 1) : 0,
+        freshness: hasMetric ? (metric.freshness === 'stale' ? 'stale' : 'fresh') : 'none',
+        sampleText: hasMetric
+          ? (metric.numerator + '/' + metric.denominator + ' · ' + metric.sessions + '次' + (metric.freshness === 'stale' ? ' · 建议复测' : ''))
+          : '待建立记录'
+      }
+    })
+    var observedCount = cards.filter(function(c) { return c.hasMetric }).length
+    var self = this
+    this.setData({
+      skillCards: cards,
+      observedSkillCount: observedCount
+    }, function() {
+      self._drawSkillRadar(cards)
+    })
+  },
+
+  _drawSkillRadar: function(cards) {
+    if (!wx.createSelectorQuery || !Array.isArray(cards) || !cards.length) return
+    var self = this
+    try {
+      var query = wx.createSelectorQuery()
+      query.select('#home-skill-radar').fields({ node: true, size: true }).exec(function(res) {
+        if (!res || !res[0] || !res[0].node) return
+        var canvas = res[0].node
+        var width = res[0].width || 220
+        var height = res[0].height || 220
+        var dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2
+        canvas.width = Math.round(width * dpr)
+        canvas.height = Math.round(height * dpr)
+        var ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.scale(dpr, dpr)
+        ctx.clearRect(0, 0, width, height)
+
+        var cx = width / 2
+        var cy = height / 2
+        var r = Math.min(width, height) * 0.34
+        var n = cards.length
+
+        function pt(idx, ratio) {
+          var angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n
+          return { x: cx + Math.cos(angle) * r * ratio, y: cy + Math.sin(angle) * r * ratio }
+        }
+
+        // 3 层六边形网格
+        ;[0.33, 0.66, 1].forEach(function(lv) {
+          ctx.beginPath()
+          for (var i = 0; i < n; i++) {
+            var p = pt(i, lv)
+            if (i === 0) ctx.moveTo(p.x, p.y)
+            else ctx.lineTo(p.x, p.y)
+          }
+          ctx.closePath()
+          ctx.strokeStyle = lv === 1 ? 'rgba(178, 255, 51, 0.24)' : 'rgba(255, 255, 255, 0.09)'
+          ctx.lineWidth = 1
+          ctx.stroke()
+        })
+
+        // 轴线与标签
+        for (var i = 0; i < n; i++) {
+          var end = pt(i, 1)
+          ctx.beginPath()
+          ctx.moveTo(cx, cy)
+          ctx.lineTo(end.x, end.y)
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'
+          ctx.stroke()
+
+          var lp = pt(i, 1.24)
+          ctx.font = 'bold 11px sans-serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillStyle = cards[i].hasMetric ? '#B2FF33' : 'rgba(255, 255, 255, 0.45)'
+          ctx.fillText(cards[i].name, lp.x, lp.y)
+        }
+
+        // 仅针对真实已观测数据绘制荧光绿多边形（未观测项保持 0.08 基底提示不造假）
+        var hasAny = cards.some(function(c) { return c.hasMetric })
+        if (hasAny) {
+          ctx.beginPath()
+          for (var k = 0; k < n; k++) {
+            var ratio = cards[k].hasMetric ? Math.max(0.14, cards[k].pct / 100) : 0.08
+            var v = pt(k, ratio)
+            if (k === 0) ctx.moveTo(v.x, v.y)
+            else ctx.lineTo(v.x, v.y)
+          }
+          ctx.closePath()
+          ctx.fillStyle = 'rgba(178, 255, 51, 0.22)'
+          ctx.fill()
+          ctx.strokeStyle = '#B2FF33'
+          ctx.lineWidth = 2
+          ctx.stroke()
+
+          for (var m = 0; m < n; m++) {
+            if (!cards[m].hasMetric) continue
+            var dot = pt(m, Math.max(0.14, cards[m].pct / 100))
+            ctx.beginPath()
+            ctx.arc(dot.x, dot.y, 3.5, 0, Math.PI * 2)
+            ctx.fillStyle = cards[m].freshness === 'stale' ? '#F7B731' : '#B2FF33'
+            ctx.fill()
+          }
+        }
+      })
+    } catch (e) {}
+  },
+
+  goAvatarEditor: function() {
+    wx.navigateTo({ url: '/pages/avatar-editor/avatar-editor' })
+  },
+
+  onStageTapSlot: function(e) {
+    var slot = (e && e.detail && e.detail.slot) || 'racket'
+    this.openGearSlotSheet({ currentTarget: { dataset: { slot: slot } } })
+  },
+
+  openGearSlotSheet: function(e) {
+    if (!app.requireAuth('/pages/gear/gear')) return
+    var slot = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.slot) || 'racket'
+    var gear = this._resolvedGear || identity.normalizeGear(null)
+    var loadout = this.data.playerLoadout || { revision: 0, accessoryIds: [] }
+    var titleMap = { racket: '更换当前球拍', shoe: '更换当前球鞋', top: '更换当前上装', bottom: '更换当前下装', accessory: '佩戴 / 卸下配件' }
+    var rawList = slot === 'racket' ? gear.rackets
+      : slot === 'shoe' ? gear.shoes
+      : slot === 'top' ? gear.apparel.tops
+      : slot === 'bottom' ? gear.apparel.bottoms
+      : gear.accessories
+
+    var accSet = {}
+    ;(loadout.accessoryIds || []).forEach(function(id) { accSet[id] = true })
+
+    var options = (rawList || [])
+      .filter(function(item) { return item && item.status !== 'archived' })
+      .map(function(item) {
+        var equipped = slot === 'racket' ? loadout.racketId === item.id
+          : slot === 'shoe' ? loadout.shoesId === item.id
+          : slot === 'top' ? loadout.topId === item.id
+          : slot === 'bottom' ? loadout.bottomId === item.id
+          : !!accSet[item.id]
+        return {
+          id: item.id,
+          title: identity.formatGearTitle(slot, item),
+          sub: identity.formatGearSubtitle(slot, item) || (item.assetMapping && item.assetMapping.seriesLabel) || '',
+          primaryColor: (item.assetMapping && item.assetMapping.primaryColor) || '#1E6B4B',
+          accentColor: (item.assetMapping && item.assetMapping.accentColor) || '#252B28',
+          matchLabel: (item.assetMapping && item.assetMapping.shortMatchLabel) || '通用配色',
+          matchTone: (item.assetMapping && item.assetMapping.matchTone) || 'muted',
+          equipped: equipped
+        }
+      })
+
+    this.setData({
+      gearSheetOpen: true,
+      gearSheetSlot: slot,
+      gearSheetTitle: titleMap[slot] || '更换装备',
+      gearSheetOptions: options
+    })
+  },
+
+  closeGearSlotSheet: function() {
+    this.setData({ gearSheetOpen: false })
+  },
+
+  selectQuickEquip: async function(e) {
+    if (this.data.gearSheetSwitching) return
+    var itemId = e.currentTarget.dataset.id
+    var slot = this.data.gearSheetSlot
+    var cur = this.data.playerLoadout || { revision: 0, accessoryIds: [] }
+    var patch = {}
+    if (slot === 'racket') patch.racketId = itemId
+    else if (slot === 'shoe') patch.shoesId = itemId
+    else if (slot === 'top') patch.topId = itemId
+    else if (slot === 'bottom') patch.bottomId = itemId
+    else if (slot === 'accessory') {
+      var nextIds = (cur.accessoryIds || []).slice()
+      var pos = nextIds.indexOf(itemId)
+      if (pos >= 0) nextIds.splice(pos, 1)
+      else nextIds.push(itemId)
+      patch.accessoryIds = nextIds
+    }
+
+    this.setData({ gearSheetSwitching: true })
+    try {
+      var res = await wx.cloud.callFunction({
+        name: 'saveGear',
+        data: { action: 'saveLoadout', loadout: patch, expectedRevision: cur.revision }
+      })
+      var result = (res && res.result) || {}
+      if (!result.success) throw new Error(result.error || '更新失败')
+      var updatedPlayer = Object.assign({}, this.data.player || app.globalData.player || {}, {
+        gear: result.gear,
+        playerLoadout: result.playerLoadout
+      })
+      app.globalData.player = updatedPlayer
+      try { wx.setStorageSync('playerProfile', updatedPlayer) } catch (err) {}
+      this.setData({ player: updatedPlayer, gearSheetSwitching: false, gearSheetOpen: false })
+      this._syncPlayerIdentity(updatedPlayer)
+      wx.showToast({ title: '角色穿戴已更新', icon: 'success' })
+    } catch (err) {
+      this.setData({ gearSheetSwitching: false })
+      wx.showToast({ title: (err && err.message) || '切换失败，请重试', icon: 'none' })
+    }
+  },
+
+  goAddSlotGear: function() {
+    var slot = this.data.gearSheetSlot || 'racket'
+    this.setData({ gearSheetOpen: false })
+    wx.navigateTo({ url: '/pages/gear/gear?add=' + slot })
+  },
+
+  openSkillDetail: function(e) {
+    var key = e.currentTarget.dataset.key
+    var found = (this.data.skillCards || []).find(function(c) { return c.key === key })
+    if (!found) return
+    this.setData({ skillDetailOpen: true, activeSkillDetail: found })
+  },
+
+  closeSkillDetail: function() {
+    this.setData({ skillDetailOpen: false })
+  },
+
+  goCalibrateSkill: function(e) {
+    var key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key)
+      || (this.data.activeSkillDetail && this.data.activeSkillDetail.key)
+      || 'serve'
+    var found = SKILL_ORDER.find(function(s) { return s.key === key }) || SKILL_ORDER[0]
+    this.setData({ skillDetailOpen: false })
+    wx.navigateTo({
+      url: '/pages/training-prep/training-prep?type=' + encodeURIComponent(found.key) + '&name=' + encodeURIComponent(found.protocolName)
+    })
   },
 
   loadDynamicProfile: async function() {
@@ -240,7 +646,13 @@ Page({
         visibleCapabilityRows: this._visibleCapabilities(rows, this.data.capabilitiesExpanded),
         profileStatusText: '已按最新运动记录更新；技术等级保持自评'
       })
-    } catch (error) { if (!this._profileDisposed) this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [], visibleCapabilityRows: [] }) }
+      this._buildSkillCards(result.profile)
+    } catch (error) {
+      if (!this._profileDisposed) {
+        this.setData({ profileStatusText: error.message, dynamicProfile: null, dynamicPlan: null, capabilityRows: [], visibleCapabilityRows: [] })
+        this._buildSkillCards(null)
+      }
+    }
   },
   _visibleCapabilities: function(rows, expanded) {
     if (!Array.isArray(rows) || !rows.length) return []

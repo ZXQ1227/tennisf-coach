@@ -1,173 +1,259 @@
 <scroll-view class="home-page" scroll-y>
 
-  <!-- ── 主页面 ── -->
-  <view>
+  <view class="pi-shell">
 
-    <!-- Hero Section -->
-    <view class="hero-section" style="padding-top:{{statusBarHeight + 12}}px">
-
-      <!-- Logo -->
-      <view class="brand-logo">
-        <text class="brand-tennis">Tennis</text><text class="brand-f">F</text>
-      </view>
-
-      <!-- 问候区 -->
-      <view class="home-greeting-wrap">
-        <view class="home-av-wrap" bindtap="goEdit">
-          <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" class="home-av-img" mode="aspectFill" />
-          <view wx:elif="{{hasProfile}}" class="home-av-letter" style="background:{{avatarColor}}">{{nickname.slice(-1)}}</view>
-          <view wx:else class="home-av-letter home-av-guest">?</view>
-          <view wx:if="{{isActiveToday}}" class="home-av-dot"></view>
+    <!-- ══ 顶部玩家身份头栏 ══ -->
+    <view class="pi-topbar" style="padding-top:{{statusBarHeight + 10}}px">
+      <view class="pi-brand-row">
+        <view class="brand-logo pi-logo">
+          <text class="brand-tennis">Tennis</text><text class="brand-f">F</text>
         </view>
-        <view class="home-greeting-text">
-          <view wx:if="{{hasProfile}}" class="greeting-hi">Hi, {{nickname}}<image class="greeting-edit-icon" bindtap="goEdit" src="/images/icons/edit.svg"/></view>
-          <view wx:else class="greeting-hi greeting-guest">登录后记录你的成长</view>
+        <view class="pi-top-actions" wx:if="{{hasProfile}}">
+          <view class="pi-pill-btn" bindtap="goAvatarEditor">形象</view>
+          <view class="pi-pill-btn pi-pill-accent" bindtap="goGear">装备库</view>
         </view>
-        <view wx:if="{{hasProfile}}" class="greeting-gear-btn" hover-class="action-pressed" bindtap="goGear">
-          <text class="greeting-gear-txt">装备</text>
+        <view class="pi-top-actions" wx:else>
+          <view class="pi-pill-btn pi-pill-accent" bindtap="goLogin">登录创建角色</view>
         </view>
       </view>
 
-      <!-- 运动轨迹（旋转容器，右上→左下） -->
-      <view class="streak-bg">
-        <view class="streak s1"></view>
-        <view class="streak s2"></view>
-        <view class="streak s3"></view>
-      </view>
-
-      <!-- 粒子（独立于旋转容器） -->
-      <view class="p p1"></view>
-      <view class="p p2"></view>
-      <view class="p p3"></view>
-      <view class="p p4"></view>
-      <view class="p p5"></view>
-      <view class="p p6"></view>
-
-    </view>
-
-    <!-- 数据统计行 -->
-    <view class="home-stats-row">
-      <view class="home-stat">
-        <view class="home-stat-val">{{hasProfile ? (player.ntrpLevel || '未自评') : '--'}}</view>
-        <view class="home-stat-tags">
-          <text class="stat-ntrp-tag">NTRP自评</text>
-          <text class="stat-style-tag" wx:if="{{styleLabel}}">{{styleLabel}}</text>
+      <!-- 玩家昵称 & NTRP 自评标签行 -->
+      <view class="pi-player-strip">
+        <view class="pi-player-main" bindtap="goEdit">
+          <text class="pi-player-name">{{hasProfile ? nickname : '网球新玩家'}}</text>
+          <view class="pi-ntrp-badge">
+            <text>{{hasProfile ? ('NTRP ' + (player.ntrpLevel || '未自评') + ' · 自评') : '登录后解锁个人身份'}}</text>
+          </view>
+          <view class="pi-style-badge" wx:if="{{hasProfile && styleLabel}}">{{styleLabel}}</view>
+        </view>
+        <view class="pi-edit-btn" wx:if="{{hasProfile}}" bindtap="goEdit">
+          <image class="pi-edit-icon" src="/images/icons/edit.svg" />
         </view>
       </view>
-      <view class="stat-sep"></view>
-      <view class="home-stat">
-        <view class="home-stat-val">{{dynamicProfile ? dynamicProfile.activity.trainingMinutes28d : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">分</text></view>
-        <view class="home-stat-lbl">近28天训练</view>
+
+      <!-- 进行中球局 / 约球邀请顶部轻量强提醒（零延迟） -->
+      <view class="pi-live-bar" wx:if="{{hasProfile && activeSessions.length > 0}}"
+            bindtap="goDetailFromTimeline" data-id="{{activeSessions[0]._id}}">
+        <view class="plb-dot {{activeSessions[0].isLive ? 'plb-dot-live' : ''}}"></view>
+        <text class="plb-txt">{{activeSessions[0].statusLabel}} · {{activeSessions[0].location}} {{activeSessions[0].timeLabel}}</text>
+        <text class="plb-cta">{{activeSessions[0].isLive ? '进计分 →' : '查看 ›'}}</text>
       </view>
-      <view class="stat-sep"></view>
-      <view class="home-stat">
-        <view class="home-stat-val">{{dynamicProfile ? (dynamicProfile.activity.singles28d + dynamicProfile.activity.doubles28d) : '--'}}<text wx:if="{{hasProfile}}" class="stat-unit">场</text></view>
-        <view class="home-stat-lbl">近28天完赛</view>
+      <view class="pi-invite-bar" wx:elif="{{hasProfile && inviteCount > 0}}" bindtap="openInviteSheet">
+        <text class="pib-txt">🎾 你有 {{inviteCount}} 条待处理约球邀请</text>
+        <text class="pib-cta">查看 ›</text>
       </view>
     </view>
 
-    <!-- 未登录引导卡 -->
-    <view wx:if="{{!hasProfile}}" class="home-card guest-card" bindtap="goLogin">
-      <view class="guest-card-inner">
-        <view class="guest-card-icon">🎾</view>
-        <view class="guest-card-title">登录后解锁完整功能</view>
-        <view class="guest-card-desc">记录球局 · 追踪成长 · 连接球友</view>
-        <view class="guest-login-btn">立即登录 →</view>
+    <!-- ══ 第一屏：Player Hero（大型 3D 卡通角色 + 首屏底部双主入口） ══ -->
+    <view class="pi-hero-stage">
+      <player-avatar-stage
+        avatarProfile="{{avatarProfile}}"
+        equipped="{{equipped}}"
+        compact="{{false}}"
+        interactive="{{true}}"
+        showGearCallouts="{{hasProfile}}"
+        badgeText="{{hasProfile ? 'MY PLAYER' : 'PLAYER PREVIEW'}}"
+        bind:tapslot="onStageTapSlot" />
+
+      <view class="pi-hero-quick-ops" wx:if="{{hasProfile}}">
+        <view class="pi-hero-op" hover-class="tap-active" bindtap="goAvatarEditor">
+          <text class="pi-hero-op-ico">✦</text>
+          <text class="pi-hero-op-txt">定制角色形象</text>
+        </view>
+        <view class="pi-hero-op" hover-class="tap-active" bindtap="goGear">
+          <text class="pi-hero-op-ico">🎾</text>
+          <text class="pi-hero-op-txt">管理真实装备</text>
+        </view>
+      </view>
+
+      <!-- 未登录游客引导卡 -->
+      <view wx:if="{{!hasProfile}}" class="home-card guest-card pi-guest-card" bindtap="goLogin">
+        <view class="guest-card-inner">
+          <view class="guest-card-title">登录创建你的网球玩家身份</view>
+          <view class="guest-card-desc">换上你的真实球拍、球鞋与服装 · 追踪 6 项网球技能成长</view>
+          <view class="guest-login-btn">立即登录 →</view>
+        </view>
+      </view>
+
+      <!-- 首屏底部高频主行动区：开始训练 + 立即比赛 -->
+      <view wx:if="{{hasProfile}}" class="primary-cta-row pi-cta-row">
+        <view class="primary-cta-card primary-cta-train" hover-class="tap-active" bindtap="goEvidenceTraining">
+          <view class="pct-hd">
+            <text class="pct-badge">推荐训练</text>
+            <view class="pct-arrow">→</view>
+          </view>
+          <text class="pct-title">开始训练</text>
+          <text class="pct-focus">{{dynamicPlan ? dynamicPlan.title : '按档案生成建议'}}</text>
+          <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
+        </view>
+
+        <view class="primary-cta-card primary-cta-match" hover-class="tap-active" bindtap="goQuickMatch">
+          <view class="pct-hd">
+            <text class="pct-badge pct-badge-match">实况计分</text>
+            <view class="pct-arrow pct-arrow-match">→</view>
+          </view>
+          <text class="pct-title">立即比赛</text>
+          <text class="pct-focus">2 秒开启计分板</text>
+          <text class="pct-sub">单双打规则 · 赛后自动出球报</text>
+        </view>
+      </view>
+
+      <!-- 快捷辅助入口条：补录比分 + 预约球局 + 教练助手 -->
+      <view wx:if="{{hasProfile}}" class="quick-tools-row pi-tools-row">
+        <view class="quick-tool-btn" hover-class="tap-active" bindtap="openQuickRecord">
+          <text class="quick-tool-icon">📝</text>
+          <text class="quick-tool-txt">补录比分</text>
+        </view>
+        <view class="quick-tool-btn" hover-class="tap-active" bindtap="goCreateSession">
+          <text class="quick-tool-icon">📅</text>
+          <text class="quick-tool-txt">预约球局</text>
+        </view>
+        <view class="quick-tool-btn quick-tool-coach" hover-class="tap-active" bindtap="openAICoach">
+          <text class="quick-tool-icon">🧠</text>
+          <text class="quick-tool-txt">教练助手</text>
+        </view>
       </view>
     </view>
 
-    <view wx:if="{{hasProfile}}" class="home-card evidence-card">
-      <view class="evidence-hd">
-        <view class="growth-title evidence-title">动态运动档案</view>
-        <view class="evidence-hd-actions">
-          <view class="evidence-info-btn" bindtap="openArchiveInfo"><text>口径</text></view>
-          <view wx:if="{{capabilityRows.length > 0}}" class="evidence-toggle" bindtap="toggleCapabilities">
-            <text>{{capabilitiesExpanded ? '收起' : '全部6项 ›'}}</text>
+    <!-- ══ 第二屏：My Gear（游戏装备栏 · 真实装备映射） ══ -->
+    <view class="pi-section" wx:if="{{hasProfile}}">
+      <view class="pi-sec-hd">
+        <view class="pi-sec-title-wrap">
+          <text class="pi-sec-eyebrow">MY GEAR</text>
+          <text class="pi-sec-title">当前穿戴装备</text>
+        </view>
+        <view class="pi-sec-action" bindtap="goGear">全部装备 ›</view>
+      </view>
+
+      <!-- 球线 / 球鞋 / 手臂健康提醒条 -->
+      <view class="pi-gear-alert" wx:if="{{gearQuickAlert}}" bindtap="goGear">
+        <text class="pga-icon">⚠️</text>
+        <text class="pga-txt">{{gearQuickAlert.title}}</text>
+        <text class="pga-more">查看 ›</text>
+      </view>
+
+      <!-- 球拍 + 球鞋 大槽位（2列） -->
+      <view class="gear-grid-major">
+        <view wx:for="{{gearSlots}}" wx:key="slot" wx:if="{{item.large}}"
+              class="gear-slot-major {{item.equipped ? 'slot-active' : 'slot-empty'}}"
+              hover-class="tap-active"
+              bindtap="openGearSlotSheet" data-slot="{{item.slot}}">
+          <view class="gsm-top">
+            <text class="gsm-slot-lbl">{{item.label}}</text>
+            <text wx:if="{{item.matchLabel}}" class="gsm-match match-{{item.matchTone}}">{{item.matchLabel}}</text>
+            <text wx:else class="gsm-add-tag">+ 添加</text>
+          </view>
+          <view class="gsm-body">
+            <view class="gsm-thumb-wrap">
+              <image class="gsm-thumb" src="{{item.image}}" mode="aspectFill" />
+              <view class="gsm-color-bar">
+                <view class="gcb-a" style="background: {{item.primaryColor}};"></view>
+                <view class="gcb-b" style="background: {{item.accentColor}};"></view>
+              </view>
+            </view>
+            <view class="gsm-meta">
+              <text class="gsm-title">{{item.title}}</text>
+              <text class="gsm-sub">{{item.sub}}</text>
+              <text class="gsm-health health-{{item.statusTone}}" wx:if="{{item.statusHint}}">{{item.statusHint}}</text>
+            </view>
           </view>
         </view>
       </view>
-      <text wx:if="{{!dynamicProfile}}" class="evidence-status">{{profileStatusText}}</text>
-      <view wx:if="{{dynamicProfile}}" class="evidence-summary">
-        <text>近28天 · {{dynamicProfile.activity.trainingSessions28d}}次训练 · {{dynamicProfile.activity.trainingMinutes28d}}分钟 · 活跃{{dynamicProfile.activity.activeDays28d}}天</text>
-        <text>单打 {{dynamicProfile.activity.singles28d}}场 · 双打 {{dynamicProfile.activity.doubles28d}}场 · 提前结束 {{dynamicProfile.activity.interruptedMatches28d}}场</text>
-      </view>
-      <view wx:if="{{visibleCapabilityRows.length > 0}}">
-        <view wx:for="{{visibleCapabilityRows}}" wx:key="key" class="evidence-row">
-          <text>{{item.name}}</text><text>{{item.detail}}</text>
+
+      <!-- 上装 + 下装 + 配件 紧凑槽位（3列） -->
+      <view class="gear-grid-minor">
+        <view wx:for="{{gearSlots}}" wx:key="slot" wx:if="{{!item.large}}"
+              class="gear-slot-minor {{item.equipped ? 'slot-active' : 'slot-empty'}}"
+              hover-class="tap-active"
+              bindtap="openGearSlotSheet" data-slot="{{item.slot}}">
+          <view class="gsmi-hd">
+            <view class="gsmi-swatch" style="background: {{item.primaryColor}};">
+              <view class="gsmi-swatch-dot" style="background: {{item.accentColor}};"></view>
+            </view>
+            <text class="gsmi-lbl">{{item.label}}</text>
+          </view>
+          <text class="gsmi-title">{{item.title}}</text>
+          <text class="gsmi-sub">{{item.sub}}</text>
         </view>
       </view>
-      <view wx:elif="{{capabilityRows.length > 0 && !capabilitiesExpanded}}">
-        <text class="evidence-empty-tip">尚无专项质量观测，30 秒即可点亮首条真实记录：</text>
-        <view wx:if="{{dynamicProfile && dynamicProfile.activity.trainingSessions28d === 0 && dynamicProfile.activity.singles28d === 0 && dynamicProfile.activity.doubles28d === 0}}" class="cold-start-pills">
+    </view>
+
+    <!-- ══ 第三屏：My Skills（6 项网球技能 · 证据驱动属性面板） ══ -->
+    <view class="pi-section" wx:if="{{hasProfile}}">
+      <view class="pi-sec-hd">
+        <view class="pi-sec-title-wrap">
+          <text class="pi-sec-eyebrow">MY SKILLS</text>
+          <text class="pi-sec-title">网球技能档案</text>
+        </view>
+        <view class="pi-sec-right-ops">
+          <text class="pi-skill-count">已校准 {{observedSkillCount}}/6</text>
+          <view class="evidence-info-btn" bindtap="openArchiveInfo"><text>口径</text></view>
+        </view>
+      </view>
+
+      <view class="home-card pi-skills-card">
+        <!-- 雷达图 + 28天实绩概览 -->
+        <view class="skills-overview-row">
+          <view class="skills-radar-box">
+            <canvas id="home-skill-radar" type="2d" class="skills-radar-canvas"></canvas>
+          </view>
+          <view class="skills-stats-col">
+            <view class="ssc-item">
+              <text class="ssc-val">{{player.ntrpLevel || '未自评'}}</text>
+              <text class="ssc-lbl">NTRP（用户自评）</text>
+            </view>
+            <view class="ssc-item">
+              <text class="ssc-val">{{dynamicProfile ? dynamicProfile.activity.trainingMinutes28d : '--'}}<text class="ssc-unit">分</text></text>
+              <text class="ssc-lbl">近28天训练 · {{dynamicProfile ? dynamicProfile.activity.activeDays28d : 0}}活跃天</text>
+            </view>
+            <view class="ssc-item">
+              <text class="ssc-val">{{dynamicProfile ? (dynamicProfile.activity.singles28d + dynamicProfile.activity.doubles28d) : '--'}}<text class="ssc-unit">场</text></text>
+              <text class="ssc-lbl">近28天完赛（单{{dynamicProfile ? dynamicProfile.activity.singles28d : 0}}/双{{dynamicProfile ? dynamicProfile.activity.doubles28d : 0}}）</text>
+            </view>
+          </view>
+        </view>
+
+        <text wx:if="{{!dynamicProfile && profileStatusText}}" class="evidence-status">{{profileStatusText}}</text>
+        <text wx:if="{{pendingSyncText}}" class="evidence-status evidence-warn">{{pendingSyncText}}</text>
+
+        <!-- 6 项技能能力条（发球/正手/反手/接发/网前/步伐） -->
+        <view class="skill-bars-list">
+          <view wx:for="{{skillCards}}" wx:key="key"
+                class="skill-bar-row"
+                hover-class="tap-active"
+                bindtap="openSkillDetail" data-key="{{item.key}}">
+            <view class="sbr-hd">
+              <view class="sbr-name-wrap">
+                <text class="sbr-name">{{item.name}}</text>
+                <text class="sbr-en">{{item.en}}</text>
+              </view>
+              <view class="sbr-right">
+                <text wx:if="{{item.hasMetric}}" class="sbr-pct {{item.freshness === 'stale' ? 'sbr-pct-stale' : ''}}">{{item.pct}}%</text>
+                <text class="sbr-sample">{{item.sampleText}}</text>
+                <text wx:if="{{!item.hasMetric}}" class="sbr-go-tag">去校准 ›</text>
+              </view>
+            </view>
+            <view class="sbr-track">
+              <view wx:if="{{item.hasMetric}}"
+                    class="sbr-fill {{item.freshness === 'stale' ? 'sbr-fill-stale' : ''}}"
+                    style="width: {{item.pct}}%;"></view>
+              <view wx:else class="sbr-fill-empty"></view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 冷启动 30 秒点亮引导 -->
+        <view wx:if="{{observedSkillCount === 0}}" class="cold-start-pills pi-cold-pills">
           <view class="cold-pill" hover-class="tap-active" bindtap="openQuickRecord">⚡ 补录最近一场球</view>
           <view class="cold-pill cold-pill-accent" hover-class="tap-active" bindtap="goEvidenceTraining">🎯 测一组基线练习</view>
         </view>
-      </view>
-      <text wx:if="{{pendingSyncText}}" class="evidence-status evidence-warn">{{pendingSyncText}}</text>
-    </view>
 
-    <!-- 主行动区：双主入口（开始训练 + 实战比赛） -->
-    <view wx:if="{{hasProfile}}" class="primary-cta-row">
-      <view class="primary-cta-card primary-cta-train" hover-class="tap-active" bindtap="goEvidenceTraining">
-        <view class="pct-hd">
-          <text class="pct-badge">推荐训练</text>
-          <view class="pct-arrow">→</view>
-        </view>
-        <text class="pct-title">开始训练</text>
-        <text class="pct-focus">{{dynamicPlan ? dynamicPlan.title : '按档案生成建议'}}</text>
-        <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
-      </view>
-
-      <view class="primary-cta-card primary-cta-match" hover-class="tap-active" bindtap="goQuickMatch">
-        <view class="pct-hd">
-          <text class="pct-badge pct-badge-match">实况计分</text>
-          <view class="pct-arrow pct-arrow-match">→</view>
-        </view>
-        <text class="pct-title">立即比赛</text>
-        <text class="pct-focus">2 秒开启计分板</text>
-        <text class="pct-sub">单双打规则 · 赛后自动出球报</text>
+        <text class="pi-skills-footnote">技能数值来自同协议真实校准命中率；无记录项标注待建立，不以训练量虚构等级。</text>
       </view>
     </view>
 
-    <!-- 快捷辅助入口条：补录比分 + 预约球局 + 教练助手 -->
-    <view wx:if="{{hasProfile}}" class="quick-tools-row">
-      <view class="quick-tool-btn" hover-class="tap-active" bindtap="openQuickRecord">
-        <text class="quick-tool-icon">📝</text>
-        <text class="quick-tool-txt">补录比分</text>
-      </view>
-      <view class="quick-tool-btn" hover-class="tap-active" bindtap="goCreateSession">
-        <text class="quick-tool-icon">📅</text>
-        <text class="quick-tool-txt">预约球局</text>
-      </view>
-      <view class="quick-tool-btn quick-tool-coach" hover-class="tap-active" bindtap="openAICoach">
-        <text class="quick-tool-icon">🧠</text>
-        <text class="quick-tool-txt">教练助手</text>
-      </view>
-    </view>
-
-    <!-- 进行中 / 待开场球局（直接上浮首页） -->
-    <view wx:if="{{hasProfile && activeSessions.length > 0}}" class="home-card active-match-card">
-      <view class="active-match-hd">
-        <text class="home-card-title">进行中 / 待开场球局</text>
-        <text class="active-match-more" bindtap="goMatches">全部 ›</text>
-      </view>
-      <view wx:for="{{activeSessions}}" wx:key="_id" wx:for-item="s"
-            class="active-match-item {{s.isLive ? 'active-match-live' : ''}}"
-            hover-class="tap-active"
-            bindtap="goDetailFromTimeline" data-id="{{s._id}}">
-        <view class="ami-left">
-          <view class="ami-top">
-            <view class="ami-pill {{s.isLive ? 'ami-pill-live' : ''}}">{{s.statusLabel}}</view>
-            <text class="ami-time">{{s.timeLabel}}</text>
-          </view>
-          <text class="ami-loc">{{s.location}}</text>
-          <text class="ami-meta">已加入 {{s.joined}} 人</text>
-        </view>
-        <view class="ami-cta">{{s.isLive ? '进入计分 →' : '查看 ›'}}</view>
-      </view>
-    </view>
-
-    <!-- CTA 入口行（未登录） -->
+    <!-- ══ 第四屏：球局、训练记录与球搭子（完整保留原有业务） ══ -->
+    <!-- 未登录保留原入口 -->
     <view wx:if="{{!hasProfile}}" class="cta-row">
       <view class="cta-card-training" hover-class="cta-pressed" hover-stay-time="100" bindtap="goTraining">
         <image class="cta-train-player" src="/images/tennis-player.png" mode="aspectFit" />
@@ -194,11 +280,33 @@
       </view>
     </view>
 
-    <!-- 待开场球局（有邀请时显示） -->
+    <!-- 进行中 / 待开场球局 -->
+    <view wx:if="{{hasProfile && activeSessions.length > 0}}" class="home-card active-match-card">
+      <view class="active-match-hd">
+        <text class="home-card-title">进行中 / 待开场球局</text>
+        <text class="active-match-more" bindtap="goMatches">全部 ›</text>
+      </view>
+      <view wx:for="{{activeSessions}}" wx:key="_id" wx:for-item="s"
+            class="active-match-item {{s.isLive ? 'active-match-live' : ''}}"
+            hover-class="tap-active"
+            bindtap="goDetailFromTimeline" data-id="{{s._id}}">
+        <view class="ami-left">
+          <view class="ami-top">
+            <view class="ami-pill {{s.isLive ? 'ami-pill-live' : ''}}">{{s.statusLabel}}</view>
+            <text class="ami-time">{{s.timeLabel}}</text>
+          </view>
+          <text class="ami-loc">{{s.location}}</text>
+          <text class="ami-meta">已加入 {{s.joined}} 人</text>
+        </view>
+        <view class="ami-cta">{{s.isLive ? '进入计分 →' : '查看 ›'}}</view>
+      </view>
+    </view>
+
+    <!-- 待开场球局邀请 -->
     <view wx:if="{{hasProfile && inviteCount > 0}}" class="home-card session-card">
       <view class="session-hd">
         <view class="session-hd-left">
-          <text class="session-title">待开场球局</text>
+          <text class="session-title">待处理约球邀请</text>
           <view class="session-count-badge"><text class="session-count">{{inviteCount}}</text></view>
         </view>
         <view class="session-see-all" bindtap="openInviteSheet">
@@ -219,9 +327,6 @@
           </view>
         </view>
       </view>
-      <view wx:if="{{inviteCount > 3}}" class="session-more">
-        <text class="session-more-txt">还有 {{inviteCount - 3}} 个球局邀请</text>
-      </view>
     </view>
 
     <!-- 打球记录（一周活动日历） -->
@@ -230,8 +335,6 @@
         <text class="home-card-title">打球记录</text>
         <text class="home-card-more">本周活动 {{weeklyCount}} 次（含球局）›</text>
       </view>
-
-      <!-- 一周日历 -->
       <view class="weekly-grid" bindtap="goTrainingRecords">
         <view wx:for="{{weeklyDays}}" wx:key="date" wx:for-item="day" class="wd-col">
           <text class="wd-name {{day.isToday ? 'wd-today' : ''}}">{{day.dayName}}</text>
@@ -256,6 +359,7 @@
     <view class="home-card" wx:elif="{{partners.length > 0}}">
       <view class="home-card-hd">
         <text class="home-card-title">球搭子</text>
+        <text class="home-card-more" bindtap="goMatches">训练与比赛 ›</text>
       </view>
       <scroll-view class="partners-hscroll" scroll-x enable-flex>
         <view wx:for="{{partners}}" wx:key="name" wx:for-item="p"
@@ -274,6 +378,66 @@
   </view>
 
 </scroll-view>
+
+<!-- ══ 快捷换装 Sheet（更换单件不影响其他装备） ══ -->
+<view class="sheet-overlay" wx:if="{{gearSheetOpen}}" bindtap="closeGearSlotSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-title">{{gearSheetTitle}}</view>
+
+    <view wx:if="{{gearSheetOptions.length === 0}}" class="quick-gear-empty">
+      <text class="qge-txt">该品类还没有录入真实装备</text>
+      <view class="qge-btn" bindtap="goAddSlotGear">+ 立即添加并穿戴</view>
+    </view>
+
+    <view wx:else class="quick-gear-list">
+      <view wx:for="{{gearSheetOptions}}" wx:key="id"
+            class="quick-gear-item {{item.equipped ? 'qgi-equipped' : ''}}"
+            bindtap="selectQuickEquip" data-id="{{item.id}}">
+        <view class="qgi-swatch" style="background: {{item.primaryColor}};">
+          <view class="qgi-swatch-dot" style="background: {{item.accentColor}};"></view>
+        </view>
+        <view class="qgi-info">
+          <text class="qgi-title">{{item.title}}</text>
+          <text class="qgi-sub">{{item.sub}}</text>
+        </view>
+        <view class="qgi-state {{item.equipped ? 'qgi-state-on' : ''}}">
+          <text>{{item.equipped ? (gearSheetSlot === 'accessory' ? '已佩戴' : '当前穿戴') : '穿戴'}}</text>
+        </view>
+      </view>
+      <view class="qge-add-more" bindtap="goAddSlotGear">+ 添加新装备到装备库</view>
+    </view>
+  </view>
+</view>
+
+<!-- ══ 技能观测详情 Sheet ══ -->
+<view class="sheet-overlay" wx:if="{{skillDetailOpen && activeSkillDetail}}" bindtap="closeSkillDetail">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-title">{{activeSkillDetail.name}} · {{activeSkillDetail.protocolName}}</view>
+    <view class="skill-detail-box">
+      <view class="sd-stat-row">
+        <view class="sd-stat">
+          <text class="sd-val">{{activeSkillDetail.hasMetric ? (activeSkillDetail.pct + '%') : '--'}}</text>
+          <text class="sd-lbl">同协议命中率</text>
+        </view>
+        <view class="sd-stat">
+          <text class="sd-val">{{activeSkillDetail.hasMetric ? (activeSkillDetail.numerator + '/' + activeSkillDetail.denominator) : '0/0'}}</text>
+          <text class="sd-lbl">近28天样本</text>
+        </view>
+        <view class="sd-stat">
+          <text class="sd-val">{{activeSkillDetail.sessions}}</text>
+          <text class="sd-lbl">校准次数</text>
+        </view>
+      </view>
+      <text class="sd-cond-title">校准协议条件</text>
+      <text class="sd-cond-desc">{{activeSkillDetail.condition}}</text>
+      <view class="sd-cta-btn" bindtap="goCalibrateSkill" data-key="{{activeSkillDetail.key}}">
+        <text>{{activeSkillDetail.hasMetric ? '去复测这项技能 →' : '立即开始校准 →'}}</text>
+      </view>
+    </view>
+  </view>
+</view>
 
 <!-- ══ 约球邀请 Sheet ══ -->
 <view class="sheet-overlay" wx:if="{{showInviteSheet}}" bindtap="closeInviteSheet">
@@ -345,7 +509,7 @@
   </view>
 </view>
 
-<!-- ══ 隐私授权弹窗：「复制链接」调用剪贴板隐私接口前必须先获得用户同意 ══ -->
+<!-- ══ 隐私授权弹窗 ══ -->
 <view class="privacy-mask" wx:if="{{showPrivacy}}">
   <view class="privacy-box">
     <text class="privacy-title">需要剪贴板权限</text>

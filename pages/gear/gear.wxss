@@ -157,3 +157,263 @@
   display: flex; align-items: center; justify-content: center;
 }
 .btn-loading { opacity: 0.6; }
+
+/* ── 伤病 / 球线寿命预警 Banner ── */
+.alert-banner {
+  margin: 20rpx 24rpx 0;
+  padding: 22rpx 24rpx;
+  border-radius: 20rpx;
+  border: 1rpx solid rgba(255,176,32,0.35);
+  background: rgba(255,176,32,0.10);
+}
+.alert-banner-high {
+  border-color: rgba(255,107,107,0.45);
+  background: rgba(255,107,107,0.12);
+}
+.alert-banner-hd { display: flex; align-items: center; gap: 10rpx; margin-bottom: 8rpx; }
+.alert-banner-icon { font-size: 28rpx; }
+.alert-banner-title { font-size: 26rpx; font-weight: 800; color: #F4F8F5; }
+.alert-banner-detail { display: block; font-size: 22rpx; color: rgba(244,248,245,0.75); line-height: 1.55; }
+
+/* ── 寿命进度条 ── */
+.wear-box {
+  margin: 10rpx 0 8rpx;
+  padding: 12rpx 14rpx;
+  background: rgba(0,0,0,0.22);
+  border-radius: 14rpx;
+}
+.wear-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.wear-meta { font-size: 20rpx; color: rgba(244,248,245,0.68); font-variant-numeric: tabular-nums; }
+.wear-status { font-size: 19rpx; font-weight: 700; }
+.wear-status-ok { color: #5CE69C; }
+.wear-status-warn { color: #FFB020; }
+.wear-status-overdue { color: #FF8A73; }
+.wear-track { height: 8rpx; border-radius: 999rpx; background: rgba(255,255,255,0.10); overflow: hidden; margin-bottom: 8rpx; }
+.wear-fill { height: 100%; border-radius: 999rpx; }
+.wear-fill-ok { background: #2BB673; }
+.wear-fill-warn { background: #FFB020; }
+.wear-fill-overdue { background: #FF6B6B; }
+.wear-hint { display: block; font-size: 19rpx; color: rgba(244,248,245,0.48); line-height: 1.45; }
+.wear-unset { display: block; font-size: 20rpx; color: rgba(244,248,245,0.38); margin: 6rpx 0 8rpx; line-height: 1.45; }
+
+.gear-action-restring {
+  font-size: 21rpx; color: #5CE69C; font-weight: 700;
+  background: rgba(43,182,115,0.14); border: 1rpx solid rgba(43,182,115,0.3);
+  border-radius: 10rpx; padding: 7rpx 14rpx;
+}
+
+
+/* ── Player Identity 真实装备扩展样式 ── */
+.gear-hero-card {
+  margin-bottom: 20rpx;
+  border-radius: 30rpx;
+  overflow: hidden;
+  background: #13221A;
+  border: 1rpx solid rgba(178, 255, 51, 0.14);
+}
+.gear-hero-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 20rpx 24rpx;
+}
+.ghb-summary { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.ghb-title { font-size: 26rpx; font-weight: 700; color: #FFFFFF; }
+.ghb-sub { font-size: 21rpx; color: rgba(255, 255, 255, 0.5); }
+.ghb-btn {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(178, 255, 51, 0.14);
+  border: 1rpx solid rgba(178, 255, 51, 0.35);
+  color: #B2FF33;
+  font-size: 22rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.cat-tabs {
+  display: flex;
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+  height: 68rpx;
+}
+.cat-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26rpx;
+  height: 60rpx;
+  margin-right: 12rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+.cat-tab-active {
+  background: rgba(178, 255, 51, 0.16);
+  border-color: #B2FF33;
+  color: #B2FF33;
+  font-weight: 700;
+}
+
+.gear-card-equipped {
+  border-color: rgba(178, 255, 51, 0.42) !important;
+  background: linear-gradient(135deg, rgba(178, 255, 51, 0.06) 0%, #15251D 100%) !important;
+}
+
+.gear-thumb-box {
+  position: relative;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 18rpx;
+  overflow: hidden;
+  background: #0D1A13;
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+.gear-thumb-img { width: 100%; height: 100%; display: block; }
+.gear-swatch-strip {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 8rpx;
+  display: flex;
+}
+.gss-a { flex: 2; }
+.gss-b { flex: 1; }
+
+.gear-color-tile {
+  position: relative;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.22);
+}
+.gear-color-dot {
+  position: absolute;
+  right: 8rpx;
+  bottom: 8rpx;
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(11, 21, 16, 0.6);
+}
+
+.gear-match-tag {
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 3rpx 12rpx;
+  border-radius: 8rpx;
+}
+.match-lime  { background: rgba(178, 255, 51, 0.16); color: #B2FF33; }
+.match-teal  { background: rgba(78, 205, 196, 0.16); color: #4ECDC4; }
+.match-muted { background: rgba(255, 255, 255, 0.09); color: rgba(255, 255, 255, 0.72); }
+.match-dim   { background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.45); }
+
+.gear-action-equip {
+  padding: 8rpx 16rpx;
+  border-radius: 12rpx;
+  background: #B2FF33;
+  color: #0B1510;
+  font-size: 22rpx;
+  font-weight: 700;
+  text-align: center;
+}
+
+.add-btn-row { display: flex; gap: 16rpx; }
+.add-btn-half { flex: 1; }
+
+.archived-box {
+  margin-top: 12rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1rpx solid rgba(255, 255, 255, 0.07);
+}
+.archived-hd { display: flex; align-items: center; justify-content: space-between; }
+.archived-title { font-size: 24rpx; color: rgba(255, 255, 255, 0.6); }
+.archived-toggle { font-size: 22rpx; color: #B2FF33; }
+.archived-list { margin-top: 16rpx; display: flex; flex-direction: column; gap: 12rpx; }
+.archived-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14rpx 16rpx; border-radius: 14rpx;
+  background: rgba(255, 255, 255, 0.03);
+}
+.archived-name { font-size: 24rpx; color: rgba(255, 255, 255, 0.72); }
+.archived-ops { display: flex; gap: 20rpx; }
+.archived-op-restore { font-size: 22rpx; color: #4ECDC4; font-weight: 600; }
+.archived-op-del { font-size: 22rpx; color: #FF6B6B; }
+
+.sheet-panel-tall { max-height: 86vh; }
+.sheet-form-scroll { max-height: 60vh; }
+.mapping-preview {
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 16rpx 20rpx; margin-bottom: 18rpx;
+  border-radius: 18rpx;
+  background: rgba(178, 255, 51, 0.06);
+  border: 1rpx solid rgba(178, 255, 51, 0.22);
+}
+.mp-swatch {
+  position: relative; width: 52rpx; height: 52rpx; border-radius: 14rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.25); flex-shrink: 0;
+}
+.mp-swatch-dot {
+  position: absolute; right: 4rpx; bottom: 4rpx; width: 16rpx; height: 16rpx;
+  border-radius: 50%; border: 1.5rpx solid rgba(11, 21, 16, 0.7);
+}
+.mp-info { display: flex; flex-direction: column; gap: 6rpx; }
+.mp-series { font-size: 25rpx; font-weight: 700; color: #FFFFFF; }
+.mp-level { align-self: flex-start; font-size: 20rpx; padding: 2rpx 10rpx; border-radius: 8rpx; }
+
+.form-block { padding: 16rpx 0; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
+.form-block-lbl { display: block; font-size: 24rpx; color: rgba(255, 255, 255, 0.65); margin-bottom: 14rpx; }
+.form-input-half { flex: 1; margin-left: 12rpx; }
+
+.mini-swatches { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.mini-swatch {
+  display: flex; align-items: center; gap: 8rpx;
+  padding: 8rpx 16rpx; border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5rpx solid rgba(255, 255, 255, 0.09);
+}
+.mini-swatch-active {
+  border-color: #B2FF33;
+  background: rgba(178, 255, 51, 0.14);
+}
+.mini-swatch-dot { width: 22rpx; height: 22rpx; border-radius: 50%; border: 1rpx solid rgba(255, 255, 255, 0.35); }
+.mini-swatch-txt { font-size: 22rpx; color: rgba(255, 255, 255, 0.85); }
+
+.style-pills { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.style-pill {
+  padding: 10rpx 22rpx; border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5rpx solid rgba(255, 255, 255, 0.09);
+  font-size: 23rpx; color: rgba(255, 255, 255, 0.8);
+}
+.style-pill-active {
+  border-color: #B2FF33;
+  background: rgba(178, 255, 51, 0.14);
+  color: #B2FF33;
+  font-weight: 700;
+}
+
+.photo-grid { display: flex; gap: 14rpx; flex-wrap: wrap; }
+.photo-thumb-item {
+  position: relative; width: 128rpx; height: 128rpx; border-radius: 16rpx; overflow: hidden;
+  border: 1rpx solid rgba(255, 255, 255, 0.15);
+}
+.photo-thumb-img { width: 100%; height: 100%; }
+.photo-thumb-del {
+  position: absolute; top: 4rpx; right: 4rpx; width: 34rpx; height: 34rpx;
+  border-radius: 50%; background: rgba(0, 0, 0, 0.7); color: #FFFFFF;
+  font-size: 24rpx; display: flex; align-items: center; justify-content: center;
+}
+.photo-add-box {
+  width: 128rpx; height: 128rpx; border-radius: 16rpx;
+  border: 2rpx dashed rgba(178, 255, 51, 0.35);
+  background: rgba(178, 255, 51, 0.05);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx;
+}
+.photo-add-plus { font-size: 36rpx; color: #B2FF33; line-height: 1; }
+.photo-add-lbl { font-size: 20rpx; color: rgba(255, 255, 255, 0.65); }

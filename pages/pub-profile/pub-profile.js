@@ -1,3 +1,5 @@
+var identity = require('../../utils/player-identity')
+
 var LEVEL_MAP = {
   beginner:     { label: '新手', range: '2.0-2.5', color: '#4ECDC4' },
   intermediate: { label: '进阶', range: '3.0-3.5', color: '#F7B731' },
@@ -18,16 +20,24 @@ Page({
     avatarUrl: '',
     nicknameInitial: '?',
     levelInfo: null,
+    selfNtrpText: '',
     styleLabel: '',
     bio: '',
     totalHours: 0,
     monthCount: 0,
     frequentCourts: [],
     togetherCount: 0,
+    evidence: null,
+    reliability: null,
+    verifiedMatchBadge: '',
     techScores: null,
     insightLine1: '',
     insightLine2: '',
     radarImgSrc: '',
+    pubAvatarProfile: null,
+    pubEquipped: null,
+    pubGearItems: [],
+    hasPubGear: false,
   },
 
   onLoad: function(options) {
@@ -42,10 +52,20 @@ Page({
 
   onShareAppMessage: function() {
     var d = this.data
-    var levelStr = d.levelInfo ? d.levelInfo.range : ''
+    var badges = []
+    if (d.evidence && d.evidence.activity28d && d.evidence.activity28d.completedMatches > 0) {
+      badges.push('实绩' + d.evidence.activity28d.completedMatches + '场')
+    } else if (d.evidence && d.evidence.capabilities && d.evidence.capabilities.length > 0) {
+      badges.push('专项校准' + d.evidence.capabilities.length + '项')
+    }
+    if (d.reliability && d.reliability.shortBadge) {
+      badges.push(d.reliability.shortBadge)
+    }
+    var badgePrefix = badges.length > 0 ? '「' + badges.join('·') + '」' : ''
+    var levelStr = d.selfNtrpText ? (d.selfNtrpText + ' ') : (d.levelInfo ? ('自评' + d.levelInfo.range + ' ') : '')
     var court = d.frequentCourts && d.frequentCourts[0] ? '常在' + d.frequentCourts[0] + '打球，' : ''
     return {
-      title: (levelStr ? levelStr + ' ' : '') + '靠谱球搭子 ' + d.nickname + '，' + court + '来约一场？',
+      title: badgePrefix + levelStr + '球友 ' + d.nickname + '，' + court + '来约一场？',
       path: '/pages/pub-profile/pub-profile?nickname=' + encodeURIComponent(d.nickname)
     }
   },
@@ -65,11 +85,23 @@ Page({
         return
       }
 
-      var player     = result.player
-      var stats      = result.stats || {}
-      var levelInfo  = LEVEL_MAP[player.level] || null
-      var styleLabel = STYLE_LABEL[player.playStyle] || ''
-      var techScores = this._computeTechScores(player)
+      var player      = result.player
+      var stats       = result.stats || {}
+      var evidence    = result.evidence || null
+      var reliability = result.reliability || null
+      var levelInfo   = LEVEL_MAP[player.level] || null
+      var styleLabel  = STYLE_LABEL[player.playStyle] || ''
+      var techScores  = this._computeTechScores(player)
+
+      var selfNtrp = (evidence && evidence.selfReportedNtrp) || player.ntrpLevel || ''
+      var selfNtrpText = selfNtrp ? ('自评 NTRP ' + selfNtrp) : (levelInfo ? ('自评 ' + levelInfo.label + ' ' + levelInfo.range) : '')
+
+      var verifiedMatchBadge = ''
+      if (evidence && evidence.activity28d && evidence.activity28d.completedMatches > 0) {
+        verifiedMatchBadge = '✓ 近28天实绩 ' + evidence.activity28d.completedMatches + ' 场'
+      } else if (evidence && evidence.capabilities && evidence.capabilities.length > 0) {
+        verifiedMatchBadge = '✓ 专项校准 ' + evidence.capabilities.length + ' 项'
+      }
 
       var SKILL_DESC = {
         forehand: '正手击球稳定有力，底线攻击性强',
@@ -93,17 +125,41 @@ Page({
       }
       insightLine2 = STYLE_DESC[player.playStyle] || '技术特点均衡，适合多种搭档风格'
 
+      var pubId = identity.buildPublicIdentity({
+        avatarProfile: player.avatarProfile,
+        gear: player.publicGear || player.gear,
+        playerLoadout: player.playerLoadout
+      })
+      var pubGearItems = []
+      if (pubId.equipped.racket) pubGearItems.push({ slot: '球拍', item: pubId.equipped.racket })
+      if (pubId.equipped.shoes) pubGearItems.push({ slot: '球鞋', item: pubId.equipped.shoes })
+      if (pubId.equipped.top) pubGearItems.push({ slot: '上装', item: pubId.equipped.top })
+      if (pubId.equipped.bottom) pubGearItems.push({ slot: '下装', item: pubId.equipped.bottom })
+      ;(pubId.equipped.accessories || []).forEach(function(acc) {
+        pubGearItems.push({ slot: '配件', item: acc })
+      })
+
       this.setData({
-        loading: false, levelInfo: levelInfo, styleLabel: styleLabel,
+        loading: false,
+        levelInfo: levelInfo,
+        selfNtrpText: selfNtrpText,
+        styleLabel: styleLabel,
         bio: player.bio || '',
         avatarUrl: player.avatarUrl || '',
         totalHours: stats.totalHours || 0,
         monthCount: stats.monthCount || 0,
         frequentCourts: stats.frequentCourts || [],
         togetherCount: stats.togetherCount || 0,
+        evidence: evidence,
+        reliability: reliability,
+        verifiedMatchBadge: verifiedMatchBadge,
         techScores: techScores,
         insightLine1: insightLine1,
         insightLine2: insightLine2,
+        pubAvatarProfile: pubId.avatarProfile,
+        pubEquipped: pubId.equipped,
+        pubGearItems: pubGearItems,
+        hasPubGear: pubId.hasAnyGear,
       }, function() {
         if (techScores) self._drawRadarWithRetry(techScores, 0)
       })
