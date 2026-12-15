@@ -1,4 +1,6 @@
 var db = wx.cloud.database()
+var matchContract = require('../../utils/match-contract')
+var gearHealth = require('../../utils/gear-health')
 
 function _fmtDuration(mins) {
   var h = Math.floor(mins / 60), m = mins % 60
@@ -262,10 +264,26 @@ Page({
 
     // ── 比赛列表 ──
     matches: [],
-    myName: ''
+    myName: '',
+
+    // ── 本场 AA 账单（P0-2）──
+    aaCourtFee: '',
+    aaBallFee: '',
+    aaHeadcount: 4,
+    aaPlayers: [],
+    aaBill: null,
+    copied: false,
+    showPrivacy: false,
+
+    // ── 身体状态轻打卡（P0-3）──
+    bodyTags: gearHealth.BODY_CHECKIN_TAGS,
+    selectedBodyTag: '',
+    bodySaving: false,
+    bodyTip: ''
   },
 
   onLoad: function(options) {
+    if (getApp().bindPrivacyPopup) getApp().bindPrivacyPopup(this)
     var d = new Date()
     var pad = function(n) { return String(n).padStart(2, '0') }
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
@@ -343,9 +361,38 @@ Page({
       var growthScore = Math.min(99, 50 + totalWins * 5 + Math.floor(totalGames / 5))
       var growthChange = totalWins * 3 - totalLosses * 1
 
+      // 汇总当日球局费用与参与人数，预填 AA 账单
+      var allPosts = ((res && res.result && res.result.created) || []).concat((res && res.result && res.result.joined) || [])
+      var todayPosts = allPosts.filter(function(p) {
+        return p && !p.cancelled && ((id && p._id === id) || (p.date || '').slice(0, 10) === self.data.today)
+      })
+      var primaryPost = (id && todayPosts.find(function(p) { return p._id === id })) || todayPosts[0] || null
+      var initCourtFee = primaryPost && Number(primaryPost.courtFee) > 0 ? String(primaryPost.courtFee) : ''
+      var initBallFee = primaryPost && Number(primaryPost.ballFee) > 0 ? String(primaryPost.ballFee) : ''
+      var playerSet = {}
+      if (primaryPost && Array.isArray(primaryPost.joiners)) {
+        primaryPost.joiners.forEach(function(n) { if (n) playerSet[n] = true })
+      }
+      matches.forEach(function(m) {
+        ;(m.teamA || []).concat(m.teamB || []).forEach(function(n) {
+          if (n && n !== '我方' && n !== '对方') playerSet[n] = true
+        })
+      })
+      var aaPlayers = Object.keys(playerSet)
+      var aaHeadcount = Math.max(1, aaPlayers.length || (primaryPost && Number(primaryPost.need)) || 2)
+      var venueName = matches[0].venue || '球场'
+      var aaBill = matchContract.buildAaBill({
+        venue: venueName,
+        date: self.data.today,
+        courtFee: initCourtFee,
+        ballFee: initBallFee,
+        headcount: aaHeadcount,
+        players: aaPlayers
+      })
+
       self.setData({
         loading: false,
-        venue: matches[0].venue || '球场',
+        venue: venueName,
         totalMatches: matches.length,
         totalWins: totalWins,
         totalLosses: totalLosses,
@@ -358,7 +405,12 @@ Page({
         aiHeadline: ai.headline,
         aiStrengths: ai.strengths,
         aiWeaknesses: ai.weaknesses,
-        matches: matches
+        matches: matches,
+        aaCourtFee: initCourtFee,
+        aaBallFee: initBallFee,
+        aaHeadcount: aaHeadcount,
+        aaPlayers: aaPlayers,
+        aaBill: aaBill
       })
     } catch(e) {
       console.error('[report] load failed:', e)
@@ -378,6 +430,79 @@ Page({
       path: path
     }
   },
+  _refreshAaBill: function(courtFee, ballFee, headcount) {
+    var bill = matchContract.buildAaBill({
+      venue: this.data.venue,
+      date: this.data.today,
+      courtFee: courtFee,
+      ballFee: ballFee,
+      headcount: headcount,
+      players: this.data.aaPlayers
+    })
+    this.setData({ aaCourtFee: courtFee, aaBallFee: ballFee, aaHeadcount: bill.headcount, aaBill: bill })
+  },
+
+  onAaCourtFeeInput: function(e) {
+    this._refreshAaBill(e.detail.value, this.data.aaBallFee, this.data.aaHeadcount)
+  },
+
+  onAaBallFeeInput: function(e) {
+    this._refreshAaBill(this.data.aaCourtFee, e.detail.value, this.data.aaHeadcount)
+  },
+
+  stepAaHeadcount: function(e) {
+    var delta = parseInt(e.currentTarget.dataset.delta, 10) || 0
+    var next = Math.max(1, Math.min(20, (Number(this.data.aaHeadcount) || 1) + delta))
+    this._refreshAaBill(this.data.aaCourtFee, this.data.aaBallFee, next)
+  },
+
+  copyAaBill: function() {
+    var bill = this.data.aaBill
+    if (!bill || bill.totalFee <= 0) {
+      wx.showToast({ title: '请先填写场地费或用球费', icon: 'none' })
+      return
+    }
+    getApp().copyText(this, bill.copyText, 'AA账单已复制')
+  },
+
+  onSelectBodyTag: async function(e) {
+    var tag = e.currentTarget.dataset.val
+    if (!tag || this.data.bodySaving) return
+    var spec = gearHealth.getBodyTagSpec(tag)
+    if (!spec) return
+    var tip = spec.armRisk
+      ? '已记录：建议前往「装备库」核查主力拍球线掉磅与磅数，并减少硬发力动作。'
+      : (spec.risk ? '已记录：下次训练前建议充分热身拉伸，不适持续请停止运动。' : '已记录：状态良好，继续保持！')
+    this.setData({ selectedBodyTag: tag, bodySaving: true, bodyTip: tip })
+    try {
+      await wx.cloud.callFunction({
+        name: 'saveGear',
+        data: {
+          action: 'saveBodyCheckin',
+          tag: tag,
+          source: 'match',
+          refId: this.data.postId || this.data.today
+        }
+      })
+      wx.showToast({ title: '身体状态已记录', icon: 'none' })
+    } catch (err) {
+      wx.showToast({ title: '记录失败，稍后重试', icon: 'none' })
+    }
+    this.setData({ bodySaving: false })
+  },
+
+  onAgreePrivacy: function() {
+    if (getApp().resolvePrivacy) getApp().resolvePrivacy(this, 'gr-privacy-agree-btn')
+  },
+
+  onDenyPrivacy: function() {
+    if (getApp().rejectPrivacy) getApp().rejectPrivacy(this, '未授权剪贴板，无法自动复制')
+  },
+
+  onUnload: function() {
+    if (getApp().unbindPrivacyPopup) getApp().unbindPrivacyPopup(this)
+  },
+
   goBack: function() {
     var pages = getCurrentPages()
     if (pages && pages.length > 1) wx.navigateBack()

@@ -137,7 +137,9 @@ async function loadPlayer(openId) {
       weaknesses: true,
       goals: true,
       fitnessLevel: true,
-      injuries: true
+      injuries: true,
+      gear: true,
+      bodyCheckins: true
     }).get()
     return res.data || {}
   } catch (error) {
@@ -164,6 +166,35 @@ async function loadPointSummary(openId) {
   }
 }
 
+function summarizeGearAndBody(player) {
+  const gear = (player && player.gear) || {}
+  const rackets = Array.isArray(gear.rackets) ? gear.rackets : []
+  const primary = rackets.find(function(r) { return r && r.isPrimary }) || rackets[0] || null
+  const primaryRacket = primary ? {
+    brand: String(primary.brand || '').slice(0, 30),
+    model: String(primary.model || '').slice(0, 40),
+    weight: String(primary.weight || '').slice(0, 12),
+    tension: String(primary.tension || '').slice(0, 12),
+    stringType: String(primary.stringType || '').slice(0, 16),
+    strungAt: String(primary.strungAt || '').slice(0, 16)
+  } : null
+
+  const cutoff = Date.now() - 14 * 86400000
+  const checkins = (Array.isArray(player && player.bodyCheckins) ? player.bodyCheckins : [])
+    .filter(function(c) { return c && c.tag && Number(c.recordedAt) >= cutoff })
+    .slice(-5)
+    .map(function(c) {
+      return {
+        tag: String(c.tag).slice(0, 16),
+        label: String(c.label || c.tag).slice(0, 20),
+        source: String(c.source || '').slice(0, 16),
+        date: new Date(Number(c.recordedAt) + 8 * 3600000).toISOString().slice(0, 10)
+      }
+    })
+
+  return { primaryRacket, recentBodyCheckins14d: checkins }
+}
+
 function buildSystemPrompt(player, pointSummary) {
   const profile = {
     nickname: String(player.nickname || '球员').slice(0, 40),
@@ -175,11 +206,18 @@ function buildSystemPrompt(player, pointSummary) {
     fitnessLevel: String(player.fitnessLevel || '未知').slice(0, 30),
     injuries: Array.isArray(player.injuries) ? player.injuries.slice(0, 5) : []
   }
+  const gearBody = summarizeGearAndBody(player)
 
   let dataBlock = '动态档案尚未就绪。请先保存训练或比赛并刷新档案；当前只给通用建议，不得补造个人指标。'
   if (pointSummary) {
     dataBlock = '最新动态档案（含原始样本数、协议和缺失状态；比例只适用于标明的样本）：\n'
       + JSON.stringify(pointSummary) + '\n只引用有数据来源的指标。训练投入不等于技术能力；自评NTRP不是正式评级。没有质量记录时建议校准，不诊断具体动作错误。'
+  }
+
+  let gearBlock = ''
+  if (gearBody.primaryRacket || gearBody.recentBodyCheckins14d.length > 0) {
+    gearBlock = '\n主力球拍与近 14 天身体轻打卡：\n' + JSON.stringify(gearBody)
+      + '\n若近期有手肘/手腕不适且使用聚酯硬线、高磅数或穿线较久，请主动提醒检查球线掉磅、考虑降磅或换软线，并优先建议暂停诱发疼痛的动作。'
   }
 
   return `你是 TennisF 网球成长教练。请用简洁、专业、可执行的中文回答。
@@ -194,7 +232,7 @@ function buildSystemPrompt(player, pointSummary) {
 球员档案 JSON：
 ${JSON.stringify(profile)}
 
-${dataBlock}`
+${dataBlock}${gearBlock}`
 }
 
 function sanitizeHistory(history) {

@@ -93,3 +93,76 @@
   border-radius: 999rpx; padding: 24rpx 0; box-sizing: border-box;
 }
 .gr-brand { text-align: center; font-size: 22rpx; color: rgba(244,248,245,0.25); padding: 12rpx 0 28rpx; letter-spacing: 1rpx; }
+
+/* ── 本场 AA 账单卡 ── */
+.gr-aa-card { border-color: rgba(178,255,51,0.16); }
+.gr-aa-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18rpx; }
+.gr-aa-title { margin-bottom: 0 !important; }
+.gr-aa-per { font-size: 28rpx; font-weight: 900; color: #B2FF33; font-variant-numeric: tabular-nums; }
+.gr-aa-inputs { display: flex; align-items: center; gap: 12rpx; margin-bottom: 14rpx; }
+.gr-aa-field {
+  flex: 1; display: flex; align-items: center; gap: 6rpx;
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 14rpx; padding: 12rpx 14rpx;
+}
+.gr-aa-lbl { font-size: 21rpx; color: rgba(244,248,245,0.5); flex-shrink: 0; }
+.gr-aa-input { flex: 1; font-size: 25rpx; color: #F4F8F5; min-width: 0; }
+.gr-aa-stepper {
+  display: flex; align-items: center; gap: 8rpx;
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.08);
+  border-radius: 14rpx; padding: 8rpx 10rpx; flex-shrink: 0;
+}
+.gr-aa-step-btn {
+  width: 44rpx; height: 44rpx; border-radius: 10rpx;
+  background: rgba(255,255,255,0.08); color: #F4F8F5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28rpx; font-weight: 700;
+}
+.gr-aa-count { font-size: 23rpx; color: #F4F8F5; font-weight: 700; min-width: 52rpx; text-align: center; }
+.gr-aa-summary { margin-bottom: 14rpx; }
+.gr-aa-detail { font-size: 22rpx; color: rgba(244,248,245,0.58); }
+.gr-aa-copy-btn {
+  text-align: center; padding: 18rpx 0; border-radius: 14rpx;
+  font-size: 25rpx; font-weight: 700; color: #B2FF33;
+  background: rgba(178,255,51,0.10); border: 1rpx solid rgba(178,255,51,0.32);
+}
+.gr-aa-copy-ok { background: rgba(178,255,51,0.22); }
+
+/* ── 身体状态轻打卡 ── */
+.gr-body-private { font-size: 20rpx; color: rgba(244,248,245,0.38); }
+.gr-body-chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.gr-body-chip {
+  font-size: 23rpx; font-weight: 600; color: rgba(244,248,245,0.72);
+  background: rgba(255,255,255,0.06); border: 1rpx solid rgba(255,255,255,0.1);
+  border-radius: 999rpx; padding: 10rpx 20rpx;
+}
+.gr-body-chip-ok {
+  color: #B2FF33; background: rgba(178,255,51,0.14); border-color: rgba(178,255,51,0.42);
+}
+.gr-body-chip-warn {
+  color: #FFB020; background: rgba(255,176,32,0.14); border-color: rgba(255,176,32,0.45);
+}
+.gr-body-tip {
+  display: block; margin-top: 14rpx; font-size: 22rpx; line-height: 1.55;
+  color: rgba(244,248,245,0.65);
+}
+
+/* ── 隐私授权弹窗 ── */
+.privacy-mask {
+  position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,0.72);
+  display: flex; align-items: center; justify-content: center; padding: 48rpx;
+}
+.privacy-box {
+  width: 100%; background: #16261E; border: 1rpx solid rgba(255,255,255,0.12);
+  border-radius: 28rpx; padding: 36rpx 32rpx;
+}
+.privacy-title { display: block; font-size: 32rpx; font-weight: 800; color: #F4F8F5; margin-bottom: 14rpx; }
+.privacy-desc { display: block; font-size: 25rpx; color: rgba(244,248,245,0.68); line-height: 1.6; margin-bottom: 28rpx; }
+.privacy-agree {
+  width: 100%; background: #B2FF33; color: #07140D; font-size: 28rpx; font-weight: 800;
+  border-radius: 999rpx; height: 86rpx; line-height: 86rpx; border: none; margin-bottom: 14rpx;
+}
+.privacy-deny {
+  width: 100%; background: rgba(255,255,255,0.08); color: rgba(244,248,245,0.68);
+  font-size: 26rpx; font-weight: 600; border-radius: 999rpx; height: 80rpx; line-height: 80rpx; border: none;
+}

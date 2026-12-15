@@ -67,7 +67,69 @@
     </view>
   </view>
 
-  <!-- 坑位管理（固定 4 坑双打） -->
+  <!-- 球局契约（治目的错位、临阵放鸽子与 AA 尴尬） -->
+  <view class="section">
+    <view class="section-label">球局契约 <text class="optional">规则说清更省心</text></view>
+    <view class="grouped-card">
+      <view class="group-row">
+        <text class="group-row-label">局性</text>
+        <view class="chips-row-sm">
+          <view wx:for="{{intentOptions}}" wx:key="value"
+                class="chip-sm {{intent === item.value ? 'chip-sm-active' : ''}}"
+                bindtap="onSelectIntent" data-val="{{item.value}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="group-divider"></view>
+      <view class="group-row">
+        <text class="group-row-label">水平</text>
+        <view class="chips-row-sm">
+          <view wx:for="{{levelOptions}}" wx:key="value"
+                class="chip-sm {{level === item.value ? 'chip-sm-active' : ''}}"
+                bindtap="onSelectLevel" data-val="{{item.value}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="group-divider"></view>
+      <view class="group-row">
+        <text class="group-row-label">人数</text>
+        <view class="chips-row-sm">
+          <view wx:for="{{needOptions}}" wx:key="value"
+                class="chip-sm {{need === item.value ? 'chip-sm-active' : ''}}"
+                bindtap="onSelectNeed" data-val="{{item.value}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="group-divider"></view>
+      <view class="group-row">
+        <text class="group-row-label">退坑线</text>
+        <view class="chips-row-sm">
+          <view wx:for="{{cancelOptions}}" wx:key="value"
+                class="chip-sm {{freeCancelHours === item.value ? 'chip-sm-active' : ''}}"
+                bindtap="onSelectCancelHours" data-val="{{item.value}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="group-divider"></view>
+      <view class="group-row fee-row">
+        <text class="group-row-label">费用AA</text>
+        <view class="fee-inputs">
+          <view class="fee-box">
+            <text class="fee-prefix">场地 ¥</text>
+            <input class="fee-input" type="digit" placeholder="选填" value="{{courtFeeInput}}" bindinput="onCourtFeeInput" maxlength="6" />
+          </view>
+          <view class="fee-box">
+            <text class="fee-prefix">用球 ¥</text>
+            <input class="fee-input" type="digit" placeholder="0" value="{{ballFeeInput}}" bindinput="onBallFeeInput" maxlength="5" />
+          </view>
+        </view>
+      </view>
+      <view class="aa-preview-row" wx:if="{{aaPreviewText}}">
+        <text class="aa-preview-txt">💸 {{aaPreviewText}}</text>
+      </view>
+      <view class="cancel-rule-hint">
+        <text class="cancel-rule-txt">🛡️ 开赛前 {{freeCancelHours}} 小时内退坑将记入近90天守约记录（天气取消免责）</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 坑位管理 -->
   <view class="section" wx:if="{{slots.length > 1}}">
     <view class="section-label">坑位管理
       <text class="section-label-hint">点击空位可指定球搭子</text>

@@ -109,6 +109,51 @@
       </view>
     </view>
 
+    <!-- ⑥ 本场 AA 账单卡（P0-2：一键算账发微信群） -->
+    <view class="gr-card gr-aa-card" wx:if="{{aaBill}}">
+      <view class="gr-aa-hd">
+        <text class="gr-card-title gr-aa-title">💸 本场 AA 账单</text>
+        <text class="gr-aa-per" wx:if="{{aaBill.totalFee > 0}}">人均 ¥{{aaBill.perPersonText}}</text>
+      </view>
+      <view class="gr-aa-inputs">
+        <view class="gr-aa-field">
+          <text class="gr-aa-lbl">场地 ¥</text>
+          <input class="gr-aa-input" type="digit" placeholder="0" value="{{aaCourtFee}}" bindinput="onAaCourtFeeInput" maxlength="6" />
+        </view>
+        <view class="gr-aa-field">
+          <text class="gr-aa-lbl">用球 ¥</text>
+          <input class="gr-aa-input" type="digit" placeholder="0" value="{{aaBallFee}}" bindinput="onAaBallFeeInput" maxlength="5" />
+        </view>
+        <view class="gr-aa-stepper">
+          <view class="gr-aa-step-btn" bindtap="stepAaHeadcount" data-delta="-1">−</view>
+          <text class="gr-aa-count">{{aaHeadcount}}人</text>
+          <view class="gr-aa-step-btn" bindtap="stepAaHeadcount" data-delta="1">+</view>
+        </view>
+      </view>
+      <view class="gr-aa-summary" wx:if="{{aaBill.totalFee > 0}}">
+        <text class="gr-aa-detail">{{aaBill.detailLine}}</text>
+      </view>
+      <view class="gr-aa-copy-btn {{copied ? 'gr-aa-copy-ok' : ''}}" bindtap="copyAaBill">
+        {{copied ? '已复制账单，快去微信群粘贴 ✓' : '📋 复制 AA 账单发群里'}}
+      </view>
+    </view>
+
+    <!-- ⑦ 赛后身体状态轻打卡（P0-3：仅自己可见，联动球线/伤病预警） -->
+    <view class="gr-card gr-body-card">
+      <view class="gr-aa-hd">
+        <text class="gr-card-title gr-aa-title">🩺 赛后身体轻打卡</text>
+        <text class="gr-body-private">仅自己可见</text>
+      </view>
+      <view class="gr-body-chips">
+        <view wx:for="{{bodyTags}}" wx:key="value"
+              class="gr-body-chip {{selectedBodyTag === item.value ? (item.risk ? 'gr-body-chip-warn' : 'gr-body-chip-ok') : ''}}"
+              bindtap="onSelectBodyTag" data-val="{{item.value}}">
+          {{item.icon}} {{item.label}}
+        </view>
+      </view>
+      <text class="gr-body-tip" wx:if="{{bodyTip}}">{{bodyTip}}</text>
+    </view>
+
     <!-- CTA 双按钮：分享给球友 + 去练推荐重点 -->
     <view class="gr-btns">
       <button class="gr-btn-pri gr-share-btn" open-type="share">📤 分享球报给球友</button>
@@ -117,5 +162,17 @@
     <view class="gr-brand">🎾 TennisF · 网球成长记录</view>
     <view class="gr-safe-bottom" style="height:env(safe-area-inset-bottom)"></view>
 
+  </view>
+
+  <!-- 剪贴板隐私授权弹窗 -->
+  <view class="privacy-mask" wx:if="{{showPrivacy}}">
+    <view class="privacy-box">
+      <text class="privacy-title">需要剪贴板权限</text>
+      <text class="privacy-desc">复制 AA 账单需要写入你的剪贴板，仅用于粘贴到微信群，不会读取其他内容。</text>
+      <button id="gr-privacy-agree-btn" class="privacy-agree"
+              open-type="agreePrivacyAuthorization"
+              bindagreeprivacyauthorization="onAgreePrivacy">同意并复制</button>
+      <button class="privacy-deny" bindtap="onDenyPrivacy">不同意</button>
+    </view>
   </view>
 </view>

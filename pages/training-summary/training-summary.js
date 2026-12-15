@@ -1,4 +1,5 @@
 var app = getApp()
+var gearHealth = require('../../utils/gear-health')
 
 Page({
   data: {
@@ -24,6 +25,11 @@ Page({
     showPrivacy: false,
     saveStatusText: '',
     protocolComparison: null,
+    sessionId: '',
+    bodyTags: gearHealth.BODY_CHECKIN_TAGS,
+    selectedBodyTag: '',
+    bodySaving: false,
+    bodyTip: '',
   },
 
   onLoad: function() {
@@ -58,6 +64,7 @@ Page({
       aiReview: session.aiReview || '训练完成！继续保持这个好的训练习惯。',
       goalResults: session.goalResults || [],
       protocolComparison: session.protocolComparison || null,
+      sessionId: session.sessionId || '',
     })
 
     var self = this
@@ -72,14 +79,42 @@ Page({
     this.setData({ hasSensorData: false })
   },
 
+  onSelectBodyTag: async function(e) {
+    var tag = e.currentTarget.dataset.val
+    if (!tag || this.data.bodySaving) return
+    var spec = gearHealth.getBodyTagSpec(tag)
+    if (!spec) return
+    var tip = spec.armRisk
+      ? '已记录：建议前往「装备库」检查主力拍球线掉磅与磅数，并暂停高负荷发力动作。'
+      : (spec.risk ? '已记录：建议加强热身与拉伸，若持续不适请暂停训练。' : '已记录：身体状态良好，继续保持！')
+    this.setData({ selectedBodyTag: tag, bodySaving: true, bodyTip: tip })
+    try {
+      await wx.cloud.callFunction({
+        name: 'saveGear',
+        data: {
+          action: 'saveBodyCheckin',
+          tag: tag,
+          source: 'training',
+          refId: this.data.sessionId || String(Date.now())
+        }
+      })
+      wx.showToast({ title: '身体状态已记录', icon: 'none' })
+    } catch (err) {
+      wx.showToast({ title: '记录失败，稍后重试', icon: 'none' })
+    }
+    this.setData({ bodySaving: false })
+  },
+
   goCoachChat: async function() {
     var session = app.globalData.lastTrainingSession || {}
     var H5_BASE = 'https://zxq1227.github.io/tennisf-coach/coach.html'
     var swingText = session.swingCount == null ? '击球数未记录' : '击球' + session.swingCount + '次'
     var hitRateText = session.hitRate == null ? '命中率未记录' : '命中率' + session.hitRate + '%'
+    var bodySpec = this.data.selectedBodyTag ? gearHealth.getBodyTagSpec(this.data.selectedBodyTag) : null
+    var bodyNote = bodySpec && bodySpec.risk ? ('，练后体感：' + bodySpec.label) : ''
     var q = '我刚完成了一次' + (session.name || '训练') + '，训练时长' + (session.elapsedText || '') +
             '，' + swingText + '，' + hitRateText + '，时长目标完成度' +
-            (session.score || 0) + '%。请给我一个训练复盘和下次的训练建议。'
+            (session.score || 0) + '%' + bodyNote + '。请给我一个训练复盘和下次的训练建议。'
     var tokenRes
     try {
       wx.showLoading({ title: '生成安全链接...' })
