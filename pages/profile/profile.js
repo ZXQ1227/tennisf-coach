@@ -156,6 +156,19 @@ Page({
     swingStats: { fhTotal: 0, bhTotal: 0, svTotal: 0, vlTotal: 0, sessions: 0, lastSession: null },
     swingChartData: { series: [], labels: ['周日','周一','周二','周三','周四','周五','周六'], todayIdx: 0, maxVal: 100, hasData: false },
     statusBarHeight: 0,
+    // 首页改版：自定义导航栏（与胶囊对齐）
+    navBarTop: 44, navBarHeight: 44, navBarRightPad: 96, navBarTotal: 88,
+    // HeroStage
+    stageImage: '/images/identity/avatar-male.jpg',
+    attrLabel: '',
+    heroGearCards: [],
+    // 进行中比赛 / 开始打球弹窗 / 我的表现 / 最近记录
+    ongoingMatch: null,
+    playSheetOpen: false,
+    recentMatchCount: 0,
+    recentTrainCount: 0,
+    perfColdStart: true,
+    recentRecordItems: [],
     weeklyCount: 0,
     swingTotal: 0,
     todayDateText: '',
@@ -185,8 +198,14 @@ Page({
 
   onLoad: function() {
     this._profileDisposed = false
-    var sysInfo = wx.getWindowInfo()
-    this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 })
+    var nav = this._computeNavBar()
+    this.setData({
+      statusBarHeight: nav.statusBarHeight,
+      navBarTop: nav.navBarTop,
+      navBarHeight: nav.navBarHeight,
+      navBarRightPad: nav.navBarRightPad,
+      navBarTotal: nav.navBarTotal
+    })
     // 「复制链接」会调用剪贴板隐私接口，本页必须挂载隐私弹窗回调，
     // 否则未授权时调用会一直 pending（无 success 也无 fail）→ 点了没反应
     app.bindPrivacyPopup(this)
@@ -364,13 +383,22 @@ Page({
       }
     ]
 
+    var heroGearCards = slots.filter(function(s) { return s.large }).map(function(s) {
+      return { slot: s.slot, label: s.label, title: s.equipped ? s.title : ('未装备' + s.label), image: s.image }
+    })
+    var genderLabel = resolved.avatarProfile.genderPresentation === 'female' ? '女子球员' : '男子球员'
+    var playStyleLabel = player && STYLE_LABEL[player.playStyle] ? STYLE_LABEL[player.playStyle] : ''
+    var attrLabel = playStyleLabel ? (genderLabel + ' · ' + playStyleLabel) : genderLabel
     this._resolvedGear = resolved.gear
     this.setData({
       avatarProfile: resolved.avatarProfile,
       equipped: eq,
       playerLoadout: resolved.loadout,
       gearSlots: slots,
-      gearQuickAlert: gearQuickAlert
+      gearQuickAlert: gearQuickAlert,
+      stageImage: resolved.stageImage,
+      attrLabel: attrLabel,
+      heroGearCards: heroGearCards
     })
   },
 
@@ -405,6 +433,7 @@ Page({
       observedSkillCount: observedCount
     }, function() {
       self._drawSkillRadar(cards)
+      self._syncPerfCard()
     })
   },
 
@@ -492,6 +521,148 @@ Page({
             ctx.fillStyle = cards[m].freshness === 'stale' ? '#F7B731' : '#B2FF33'
             ctx.fill()
           }
+        }
+      })
+    } catch (e) {}
+  },
+
+  // ── 首页改版：自定义导航栏 / 开始打球弹窗 / 我的表现雷达 ──
+  _computeNavBar: function() {
+    var win = (wx.getWindowInfo && wx.getWindowInfo()) || {}
+    var statusBarHeight = win.statusBarHeight || 44
+    var windowWidth = win.windowWidth || 375
+    var mbr = null
+    try { mbr = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null } catch (e) { mbr = null }
+    var top = mbr && mbr.top ? mbr.top : statusBarHeight
+    var height = mbr && mbr.height ? mbr.height : 44
+    var capsuleLeft = mbr && mbr.left ? mbr.left : (windowWidth - 96)
+    var rightPad = Math.max(0, windowWidth - capsuleLeft)
+    // 导航栏总高 = 胶囊上沿 + 胶囊高度 + 下侧等距留白，Hero 内容从这条线以下开始布局
+    var total = top + height + Math.max(0, top - statusBarHeight)
+    return { navBarTop: top, navBarHeight: height, navBarRightPad: rightPad, navBarTotal: total, statusBarHeight: statusBarHeight }
+  },
+
+  openPlaySheet: function() {
+    if (!app.requireAuth()) return
+    this.setData({ playSheetOpen: true })
+  },
+  closePlaySheet: function() {
+    this.setData({ playSheetOpen: false })
+  },
+  onPlaySheetSelect: function(e) {
+    var action = e && e.detail && e.detail.action
+    this.closePlaySheet()
+    if (action === 'match') this.goQuickMatch()
+    else if (action === 'train') this.goEvidenceTraining()
+    else if (action === 'record') this.openQuickRecord()
+  },
+
+  _syncPerfCard: function() {
+    var act = (this.data.dynamicProfile && this.data.dynamicProfile.activity) || {}
+    var recentMatchCount = (Number(act.singles28d) || 0) + (Number(act.doubles28d) || 0)
+    var recentTrainCount = Number(act.trainingSessions28d) || 0
+    var perfColdStart = recentMatchCount === 0 && recentTrainCount === 0
+    this.setData({ recentMatchCount: recentMatchCount, recentTrainCount: recentTrainCount, perfColdStart: perfColdStart })
+    var self = this
+    setTimeout(function() { self._drawPerfRadar(self.data.skillCards, self.data.perfColdStart) }, 60)
+  },
+
+  // 六维雷达：Canvas 2D，dpr 高清适配；顺时针 发球 / 正手 / 反手 / 接发 / 网前 / 步伐
+  _drawPerfRadar: function(cards, coldStart) {
+    if (!wx.createSelectorQuery) return
+    var list = (Array.isArray(cards) && cards.length === 6)
+      ? cards
+      : SKILL_ORDER.map(function(m) { return Object.assign({ hasMetric: false, pct: 0, freshness: 'none' }, m) })
+    try {
+      wx.createSelectorQuery().select('#perf-radar').fields({ node: true, size: true }).exec(function(res) {
+        if (!res || !res[0] || !res[0].node) return
+        var canvas = res[0].node
+        var width = res[0].width || 130
+        var height = res[0].height || 120
+        var dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2
+        canvas.width = Math.round(width * dpr)
+        canvas.height = Math.round(height * dpr)
+        var ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.scale(dpr, dpr)
+        ctx.clearRect(0, 0, width, height)
+
+        var n = 6
+        var cx = width / 2
+        var cy = height / 2 + 6
+        var r = Math.min(width, height) * 0.34
+        function pt(idx, ratio) {
+          var angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n
+          return { x: cx + Math.cos(angle) * r * ratio, y: cy + Math.sin(angle) * r * ratio }
+        }
+        function trace(fn) {
+          ctx.beginPath()
+          for (var i = 0; i < n; i++) {
+            var p = pt(i, fn(i))
+            if (i === 0) ctx.moveTo(p.x, p.y)
+            else ctx.lineTo(p.x, p.y)
+          }
+          ctx.closePath()
+        }
+
+        ;[0.33, 0.66, 1].forEach(function(lv) {
+          trace(function() { return lv })
+          ctx.strokeStyle = lv === 1 ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.08)'
+          ctx.lineWidth = 1
+          ctx.stroke()
+        })
+        for (var a = 0; a < n; a++) {
+          var end = pt(a, 1)
+          ctx.beginPath()
+          ctx.moveTo(cx, cy)
+          ctx.lineTo(end.x, end.y)
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'
+          ctx.lineWidth = 1
+          ctx.stroke()
+        }
+        ctx.font = 'bold 10px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        for (var l = 0; l < n; l++) {
+          var lp = pt(l, 1.26)
+          ctx.fillStyle = (list[l].hasMetric && !coldStart) ? '#B2FF33' : 'rgba(255, 255, 255, 0.5)'
+          ctx.fillText(list[l].name, lp.x, lp.y)
+        }
+
+        if (coldStart) {
+          // 0 数据冷启动：仅绘制虚线基准轮廓，不填充高亮实心面
+          trace(function() { return 1 })
+          ctx.setLineDash([4, 3])
+          ctx.strokeStyle = 'rgba(178, 255, 51, 0.6)'
+          ctx.lineWidth = 1.5
+          ctx.stroke()
+          ctx.setLineDash([])
+          return
+        }
+
+        var hasAny = list.some(function(c) { return c.hasMetric })
+        if (hasAny) {
+          // 仅对真实已观测的同协议命中率绘制实心高亮面；未观测项保持基底，不造假
+          trace(function(i) { return list[i].hasMetric ? Math.max(0.14, list[i].pct / 100) : 0.08 })
+          ctx.fillStyle = 'rgba(178, 255, 51, 0.24)'
+          ctx.fill()
+          ctx.strokeStyle = '#B2FF33'
+          ctx.lineWidth = 2
+          ctx.stroke()
+          for (var m = 0; m < n; m++) {
+            if (!list[m].hasMetric) continue
+            var dot = pt(m, Math.max(0.14, list[m].pct / 100))
+            ctx.beginPath()
+            ctx.arc(dot.x, dot.y, 3, 0, Math.PI * 2)
+            ctx.fillStyle = list[m].freshness === 'stale' ? '#F7B731' : '#B2FF33'
+            ctx.fill()
+          }
+        } else {
+          // 有比赛/训练但尚无校准值：实线轮廓，不填充
+          trace(function() { return 1 })
+          ctx.strokeStyle = 'rgba(178, 255, 51, 0.45)'
+          ctx.lineWidth = 1.5
+          ctx.stroke()
         }
       })
     } catch (e) {}
@@ -1571,6 +1742,7 @@ Page({
           _id: p._id,
           location: p.location || '球场',
           timeLabel: (p.date ? p.date.slice(5) : '') + ' ' + (p.time || ''),
+          time: p.time || '',
           joined: p.joined || (p.joiners ? p.joiners.length : 1),
           isLive: isLive,
           statusLabel: statusLabel,
@@ -1582,8 +1754,18 @@ Page({
         return a.ts - b.ts
       }).slice(0, 3)
 
+      // 首页改版：进行中比赛横幅 + 最近打球记录列表
+      var liveSession = activeSessions.filter(function(s) { return s.isLive })[0] || null
+      var ongoingMatch = liveSession ? { _id: liveSession._id, time: liveSession.time, location: liveSession.location } : null
+      var recentRecordItems = recentGames.slice(0, 5).map(function(g) {
+        var timeText = ((g.date || '').slice(5) + ' ' + (g.time || '')).trim()
+        var desc = g.cancelled ? '已取消' : ((g.location || '球场') + ' · ' + (g.joined || 1) + '人')
+        return { _id: g._id, timeText: timeText, desc: desc }
+      })
       this.setData({
         activeSessions: activeSessions,
+        ongoingMatch: ongoingMatch,
+        recentRecordItems: recentRecordItems,
         totalGames: totalGames, monthlyGames: monthlyGames, streak: streak,
         totalHoursNum: totalHoursNum, totalHoursUnit: totalHoursUnit,
         totalHoursDisplay: totalHoursDisplay,

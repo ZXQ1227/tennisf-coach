@@ -2,114 +2,153 @@
 
   <view class="pi-shell">
 
-    <!-- ══ 顶部玩家身份头栏 ══ -->
-    <view class="pi-topbar" style="padding-top:{{statusBarHeight + 10}}px">
-      <view class="pi-brand-row">
-        <view class="brand-logo pi-logo">
-          <text class="brand-tennis">Tennis</text><text class="brand-f">F</text>
-        </view>
-        <view class="pi-top-actions" wx:if="{{!hasProfile}}">
-          <view class="pi-pill-btn pi-pill-accent" bindtap="goLogin">登录创建角色</view>
-        </view>
+    <!-- ══ 1. CustomNavBar（固定顶部 · 与微信胶囊同高对齐 · 右侧完全留白） ══ -->
+    <view class="pn-nav" style="top:{{navBarTop}}px;height:{{navBarHeight}}px;padding-right:{{navBarRightPad}}px;">
+      <view class="pn-brand">
+        <text class="pn-brand-tennis">Tennis</text><text class="pn-brand-f">F</text>
       </view>
+      <!-- 右侧不放置任何元素，完全避让微信胶囊 -->
+    </view>
 
-      <!-- 玩家昵称 & NTRP 自评标签行 -->
-      <view class="pi-player-strip">
-        <view class="pi-player-main" bindtap="goEdit">
-          <text class="pi-player-name">{{hasProfile ? nickname : '网球新玩家'}}</text>
-          <view class="pi-ntrp-badge">
-            <text>{{hasProfile ? ('NTRP ' + (player.ntrpLevel || '未自评') + ' · 自评') : '登录后解锁个人身份'}}</text>
+    <!-- ══ 2. HeroStage（我的球员展示区） ══ -->
+    <view class="hs-stage">
+      <image class="hs-bg" src="/images/login-bg.jpg" mode="aspectFill" />
+      <view class="hs-bg-mask"></view>
+
+      <view class="hs-inner" style="margin-top:{{navBarTotal}}px;">
+        <!-- 3D 角色立绘：复用现有角色资源，点击进入形象定制 -->
+        <image class="hs-figure" src="{{stageImage}}" mode="aspectFit" bindtap="goAvatarEditor" />
+
+        <!-- 左侧悬浮信息 -->
+        <view class="hs-info">
+          <view class="hs-name-row" hover-class="tap-active" bindtap="goEdit">
+            <text class="hs-name">{{hasProfile ? nickname : '网球新玩家'}}</text>
+            <text class="hs-name-arrow">›</text>
           </view>
-          <view class="pi-style-badge" wx:if="{{hasProfile && styleLabel}}">{{styleLabel}}</view>
+          <view class="hs-level-pill">
+            <view class="hs-level-dot"></view>
+            <text>{{hasProfile ? ('NTRP ' + (player.ntrpLevel || '未自评') + ' · 自评') : '登录后解锁球员身份'}}</text>
+          </view>
+          <view class="hs-attr-pill" wx:if="{{hasProfile && attrLabel}}">{{attrLabel}}</view>
+          <text class="hs-slogan">Play Tennis Live Better</text>
         </view>
-        <view class="pi-edit-btn" wx:if="{{hasProfile}}" bindtap="goEdit">
-          <image class="pi-edit-icon" src="/images/icons/edit.svg" />
-        </view>
-      </view>
 
-      <!-- 进行中球局 / 约球邀请顶部轻量强提醒（零延迟） -->
-      <view class="pi-live-bar" wx:if="{{hasProfile && activeSessions.length > 0}}"
-            bindtap="goDetailFromTimeline" data-id="{{activeSessions[0]._id}}">
-        <view class="plb-dot {{activeSessions[0].isLive ? 'plb-dot-live' : ''}}"></view>
-        <text class="plb-txt">{{activeSessions[0].statusLabel}} · {{activeSessions[0].location}} {{activeSessions[0].timeLabel}}</text>
-        <text class="plb-cta">{{activeSessions[0].isLive ? '进计分 →' : '查看 ›'}}</text>
-      </view>
-      <view class="pi-invite-bar" wx:elif="{{hasProfile && inviteCount > 0}}" bindtap="openInviteSheet">
-        <text class="pib-txt">🎾 你有 {{inviteCount}} 条待处理约球邀请</text>
-        <text class="pib-cta">查看 ›</text>
+        <!-- 右侧悬浮装备栏：球拍 / 球鞋（点击进入装备库） -->
+        <view class="hs-gear-col">
+          <view class="hs-gear-card" wx:for="{{heroGearCards}}" wx:key="slot"
+                hover-class="tap-active" bindtap="goGear">
+            <image class="hs-gear-img" src="{{item.image}}" mode="aspectFill" />
+            <text class="hs-gear-lbl">{{item.label}}</text>
+            <text class="hs-gear-txt">{{item.title}} ›</text>
+          </view>
+        </view>
+
+        <!-- 未登录游客引导卡 -->
+        <view wx:if="{{!hasProfile}}" class="hs-guest-card" hover-class="tap-active" bindtap="goLogin">
+          <text class="hs-guest-title">登录创建你的网球球员身份</text>
+          <text class="hs-guest-desc">换上真实球拍球鞋 · 追踪 6 项网球技能成长</text>
+          <view class="hs-guest-btn">立即登录 →</view>
+        </view>
       </view>
     </view>
 
-    <!-- ══ 第一屏：Player Hero（大型 3D 卡通角色 + 首屏底部双主入口） ══ -->
-    <view class="pi-hero-stage">
-      <player-avatar-stage
-        avatarProfile="{{avatarProfile}}"
-        equipped="{{equipped}}"
-        compact="{{false}}"
-        interactive="{{true}}"
-        showGearCallouts="{{hasProfile}}"
-        badgeText="{{hasProfile ? 'MY PLAYER' : 'PLAYER PREVIEW'}}"
-        bind:tapslot="onStageTapSlot" />
+    <!-- ══ 主内容区（深绿底，与 Hero 底部渐变无缝衔接） ══ -->
+    <view class="hn-content">
 
-      <view class="pi-hero-quick-ops" wx:if="{{hasProfile}}">
-        <view class="pi-hero-op" hover-class="tap-active" bindtap="goAvatarEditor">
-          <text class="pi-hero-op-ico">✦</text>
-          <text class="pi-hero-op-txt">定制角色形象</text>
-        </view>
-        <view class="pi-hero-op" hover-class="tap-active" bindtap="goGear">
-          <text class="pi-hero-op-ico">🎾</text>
-          <text class="pi-hero-op-txt">管理真实装备</text>
-        </view>
+      <!-- 3. OngoingMatchBanner（仅进行中比赛渲染，位于主按钮正上方） -->
+      <view class="om-banner" wx:if="{{hasProfile && ongoingMatch}}" hover-class="tap-active"
+            bindtap="goDetailFromTimeline" data-id="{{ongoingMatch._id}}">
+        <view class="om-dot"></view>
+        <text class="om-txt">进行中 · 快速比赛 {{ongoingMatch.time}}</text>
+        <text class="om-cta">进计分 →</text>
+      </view>
+      <!-- 待处理约球邀请轻提醒（保留原有业务） -->
+      <view class="om-banner om-banner-invite" wx:if="{{hasProfile && inviteCount > 0}}" hover-class="tap-active" bindtap="openInviteSheet">
+        <view class="om-dot om-dot-static"></view>
+        <text class="om-txt">你有 {{inviteCount}} 条待处理约球邀请</text>
+        <text class="om-cta">查看 ›</text>
       </view>
 
-      <!-- 未登录游客引导卡 -->
-      <view wx:if="{{!hasProfile}}" class="home-card guest-card pi-guest-card" bindtap="goLogin">
-        <view class="guest-card-inner">
-          <view class="guest-card-title">登录创建你的网球玩家身份</view>
-          <view class="guest-card-desc">换上你的真实球拍、球鞋与服装 · 追踪 6 项网球技能成长</view>
-          <view class="guest-login-btn">立即登录 →</view>
+      <!-- 4. PrimaryCTACard（点击拉起底部操作弹窗，不直接跳转） -->
+      <view class="pcta-card" hover-class="tap-active" bindtap="openPlaySheet">
+        <image class="pcta-icon" src="/images/tennis-ball.svg" mode="aspectFit" />
+        <view class="pcta-mid">
+          <text class="pcta-title">开始打球</text>
+          <text class="pcta-sub">训练 · 比赛 · 打球记录</text>
         </view>
+        <view class="pcta-arrow"><text>›</text></view>
       </view>
 
-      <!-- 首屏底部高频主行动区：开始训练 + 立即比赛 -->
-      <view wx:if="{{hasProfile}}" class="primary-cta-row pi-cta-row">
-        <view class="primary-cta-card primary-cta-train" hover-class="tap-active" bindtap="goEvidenceTraining">
-          <view class="pct-hd">
-            <text class="pct-badge">推荐训练</text>
-            <view class="pct-arrow">→</view>
+      <!-- 6. SecondaryGrid（次级双列入口） -->
+      <view class="sg-grid">
+        <view class="sg-card" hover-class="tap-active" bindtap="goCreateSession">
+          <image class="sg-icon" src="/images/icons/people-lime.svg" mode="aspectFit" />
+          <view class="sg-txt">
+            <text class="sg-title">约球</text>
+            <text class="sg-sub">球局 · 球友</text>
           </view>
-          <text class="pct-title">开始训练</text>
-          <text class="pct-focus">{{dynamicPlan ? dynamicPlan.title : '按档案生成建议'}}</text>
-          <text class="pct-sub">{{dynamicPlan ? dynamicPlan.reason : profileStatusText}}</text>
+          <text class="sg-arrow">›</text>
         </view>
-
-        <view class="primary-cta-card primary-cta-match" hover-class="tap-active" bindtap="goQuickMatch">
-          <view class="pct-hd">
-            <text class="pct-badge pct-badge-match">实况计分</text>
-            <view class="pct-arrow pct-arrow-match">→</view>
+        <view class="sg-card" hover-class="tap-active" bindtap="openAICoach">
+          <image class="sg-icon" src="/images/icons/coach-lime.svg" mode="aspectFit" />
+          <view class="sg-txt">
+            <text class="sg-title">教练助手</text>
+            <text class="sg-sub">AI 网球教练</text>
           </view>
-          <text class="pct-title">立即比赛</text>
-          <text class="pct-focus">2 秒开启计分板</text>
-          <text class="pct-sub">单双打规则 · 赛后自动出球报</text>
+          <text class="sg-arrow">›</text>
         </view>
       </view>
 
-      <!-- 快捷辅助入口条：补录比分 + 预约球局 + 教练助手 -->
-      <view wx:if="{{hasProfile}}" class="quick-tools-row pi-tools-row">
-        <view class="quick-tool-btn" hover-class="tap-active" bindtap="openQuickRecord">
-          <text class="quick-tool-icon">📝</text>
-          <text class="quick-tool-txt">补录比分</text>
+      <!-- 7. PerformanceCard（我的表现） -->
+      <view class="pc-card">
+        <view class="pc-hd">
+          <view class="pc-hd-left">
+            <image class="pc-hd-icon" src="/images/icons/radar-lime.svg" mode="aspectFit" />
+            <text class="pc-hd-title">我的表现</text>
+          </view>
+          <view class="pc-hd-more" hover-class="tap-active" bindtap="openArchiveInfo"><text>查看详情 ›</text></view>
         </view>
-        <view class="quick-tool-btn" hover-class="tap-active" bindtap="goCreateSession">
-          <text class="quick-tool-icon">📅</text>
-          <text class="quick-tool-txt">预约球局</text>
-        </view>
-        <view class="quick-tool-btn quick-tool-coach" hover-class="tap-active" bindtap="openAICoach">
-          <text class="quick-tool-icon">🧠</text>
-          <text class="quick-tool-txt">教练助手</text>
+        <view class="pc-body">
+          <view class="pc-radar-col">
+            <canvas id="perf-radar" type="2d" class="pc-radar-canvas"></canvas>
+            <text class="pc-radar-hint" wx:if="{{perfColdStart}}">完成首场记录解锁实战能力图</text>
+          </view>
+          <view class="pc-stats-col">
+            <text class="pc-ntrp-lbl">NTRP</text>
+            <text class="pc-ntrp-val">{{hasProfile && player.ntrpLevel ? player.ntrpLevel : '--'}}</text>
+            <view class="pc-stat-row">
+              <text class="pc-stat-val">{{recentMatchCount}}</text>
+              <text class="pc-stat-lbl">近期比赛 · 场</text>
+            </view>
+            <view class="pc-stat-row">
+              <text class="pc-stat-val">{{recentTrainCount}}</text>
+              <text class="pc-stat-lbl">近期训练 · 次</text>
+            </view>
+          </view>
         </view>
       </view>
-    </view>
+
+      <!-- 8. RecentRecordCard（最近打球记录） -->
+      <view class="pc-card">
+        <view class="pc-hd">
+          <view class="pc-hd-left">
+            <image class="pc-hd-icon" src="/images/icons/clock-lime.svg" mode="aspectFit" />
+            <text class="pc-hd-title">最近打球记录</text>
+          </view>
+          <view class="pc-hd-more" hover-class="tap-active" bindtap="goTrainingRecords"><text>全部记录 ›</text></view>
+        </view>
+        <view wx:if="{{recentRecordItems.length > 0}}" class="rc-list">
+          <view class="rc-item" wx:for="{{recentRecordItems}}" wx:key="_id"
+                hover-class="tap-active" bindtap="goDetailFromTimeline" data-id="{{item._id}}">
+            <image class="rc-item-icon" src="/images/tennis-ball.svg" mode="aspectFit" />
+            <text class="rc-item-txt">{{item.timeText}} | {{item.desc}}</text>
+            <text class="rc-item-arrow">›</text>
+          </view>
+        </view>
+        <view wx:else class="rc-empty">
+          <text class="rc-empty-txt">{{hasProfile ? '还没有打球记录，去打一场吧' : '登录后查看你的打球记录'}}</text>
+        </view>
+      </view>
 
     <!-- ══ 第二屏：My Gear（游戏装备栏 · 真实装备映射） ══ -->
     <view class="pi-section" wx:if="{{hasProfile}}">
@@ -249,33 +288,6 @@
     </view>
 
     <!-- ══ 第四屏：球局、训练记录与球搭子（完整保留原有业务） ══ -->
-    <!-- 未登录保留原入口 -->
-    <view wx:if="{{!hasProfile}}" class="cta-row">
-      <view class="cta-card-training" hover-class="cta-pressed" hover-stay-time="100" bindtap="goTraining">
-        <image class="cta-train-player" src="/images/tennis-player.png" mode="aspectFit" />
-        <view class="cta-train-glow"></view>
-        <view class="cta-train-content">
-          <view class="cta-train-title">开始训练</view>
-          <text class="cta-train-sub">针对性训练计划</text>
-          <text class="cta-train-sub">提升技术能力</text>
-        </view>
-        <view class="cta-train-arrow">→</view>
-      </view>
-      <view class="cta-card-coach" hover-class="cta-pressed" hover-stay-time="100" bindtap="openAICoach">
-        <view class="cta-coach-glow"></view>
-        <image class="cta-coach-brain" src="/images/ai-brain.svg" mode="aspectFit"></image>
-        <view class="cta-coach-content">
-          <view class="cta-coach-title-row">
-            <text class="cta-coach-title">教练</text>
-            <view class="cta-coach-beta">Beta</view>
-          </view>
-          <text class="cta-coach-sub">分析你的表现</text>
-          <text class="cta-coach-sub">给出专业建议</text>
-        </view>
-        <view class="cta-coach-arrow">→</view>
-      </view>
-    </view>
-
     <!-- 进行中 / 待开场球局 -->
     <view wx:if="{{hasProfile && activeSessions.length > 0}}" class="home-card active-match-card">
       <view class="active-match-hd">
@@ -370,10 +382,15 @@
       </scroll-view>
     </view>
 
+    </view>
+
     <view style="height:80rpx;"></view>
   </view>
 
 </scroll-view>
+
+<!-- ══ 5. PlayActionSheet（开始打球 · 底部操作弹窗，置于 scroll-view 外保证 fixed 定位） ══ -->
+<play-action-sheet show="{{playSheetOpen}}" bind:close="closePlaySheet" bind:select="onPlaySheetSelect" />
 
 <!-- ══ 快捷换装 Sheet（更换单件不影响其他装备） ══ -->
 <view class="sheet-overlay" wx:if="{{gearSheetOpen}}" bindtap="closeGearSlotSheet">

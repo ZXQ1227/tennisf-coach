@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "backgroundColor": "#0B1510",
   "usingComponents": {
-    "player-avatar-stage": "/components/player-avatar-stage/player-avatar-stage"
+    "player-avatar-stage": "/components/player-avatar-stage/player-avatar-stage",
+    "play-action-sheet": "/components/play-action-sheet/play-action-sheet"
   }
 }
