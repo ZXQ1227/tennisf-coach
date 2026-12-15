@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # 单元测试：Node 内置 test runner，仅依赖 Node 标准库，无需 npm install
+      - name: 单元测试（node --test）
+        run: node --test tests/*.test.js
+
+      # 动态档案 / 球员身份等脚本式回归测试汇总
+      - name: 档案回归测试（tools/verify-profile.js）
+        run: node tools/verify-profile.js
+
+      # 云函数无法在 CI 中 require（依赖 wx-server-sdk），退而做语法级检查
+      - name: 云函数语法检查（node --check）
+        run: find cloudfunctions -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      # 原生编译检查依赖微信开发者工具自带的 wcc / wcsc（tools/compile-miniprogram.py --compiler-root），
+      # Linux runner 上没有该二进制，请在本地发布前执行：python3 tools/compile-miniprogram.py
