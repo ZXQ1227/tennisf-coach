@@ -54,6 +54,7 @@
 | 1.2.1 | 2026-08-10 | **审核合规整改（先浏览后授权）+ 首页成长曲线漂移修复**。①训练页 `onLoad` 不再无条件调 `wx.getFuzzyLocation`（隐私 API）——改为 `wx.getPrivacySetting` 检查，仅用户已同意隐私指引时自动定位，未同意静默跳过（球局列表正常加载，仅无距离），消除"进入训练页即触发定位授权"；②登录页 onLoad 不再因历史页面悬挂的 `_privacyResolve` 自动弹隐私弹窗，`onDenyPrivacy` 清空悬挂 resolve（login/post 两页），杜绝"打开即要求授权头像昵称"路径；③训练页无档案/未登录用户计划徽标「当前重点」→「推荐」，游客可完整浏览推荐计划与技能训练，点击开始训练才按需登录；④首页成长曲线 canvas 滚动漂移修复：touchmove 仅横向主导手势（|dx|>|dy| 且 >8px 死区）才启用平移，纵向滚动手势不再触发重绘；touchstart 重新查询 canvas rect，修复滚动后里程碑轻点命中错位。 |
 
 | 1.3.0 | 2026-11-02 | **数据架构重构：以「每一分」为原子**。①计分引擎抽离为 `utils/scoring.js` 纯函数模块（tennis-mode.js 2245 → 1773 行），新增 37 项单元测试；②修复两个真实 bug：`teamOfPlayer` 硬编码「两人一队」导致单打 B 队球员归属错误、`serverGlobalIdx` 单打发球球员索引越界；③分事件升级为完整上下文（setNo/gameNo/pointNo/server/playerOpenid），新增 `pointEvents` 集合，球局结束时落库；④修复换场时 `perfRecords` 被丢弃导致上一场技术数据永久丢失；⑤删除训练页无数据源的心率/卡路里/GPS 假状态位，击球数改为点击计数；⑥球报页新增「失分归因」；⑦AI 教练改为读取真实分事件聚合，不再只依赖问卷字段 |
+| 1.4.0 | 2026-12-15 | **动态档案上线 + 发球视频分析 Phase 0–4 + P0 球局闭环 + 球员身份系统**（本版本尚未部署，发布步骤见下方「1.4.0 部署清单」）。①动态档案：`playerData` 服务（训练会话持久化、版本化档案、证据推荐与开赛前校验）、计分引擎抽离 `utils/scoring.js`、首页/训练四页/球报接入、同协议复盘对比、好友战绩认领、接发截击协议；②UI：Night Court UI 规范 v1 落地、四批次全站交互优化、H5 教练页精简与「推荐」个性化；③发球分析 Phase 0–4：视频资产与受控上传、FFmpeg 服务端抽帧（`services/frame-extractor`）与证据帧落库、独立分析能力与 Schema 校验降级、异步任务状态机/报告页/删除级联、COS 临时凭据签名；④P0 球局闭环：球局契约（意图/水平/人数/免费退坑时限）与 AA 账单、`cancelJoin` 临阵退坑记录（原子追加）与 90 天守约率（仅统计未取消球局）、`cancelPost` 天气取消免责、`utils/gear-health` 球线掉磅/球鞋磨损/网球肘复合预警、训练总结与赛报身体轻打卡（`saveGear.saveBodyCheckin`）、`h5AskCoach` 注入主力拍与近 14 天打卡标签、公开主页证据型名片 `getPublicProfile/evidence.js`；⑤球员身份系统：`utils/equipment-catalog`/`utils/player-identity`、2.5D 角色舞台组件 `player-avatar-stage` + `pages/avatar-editor` 定制页、`saveGear` 重构为 `identity.js`（saveAvatar/saveLoadout 事务 + 乐观锁、upsert/archive/restore/delete、旧参数深度合并防覆盖）、装备库 6 分类换装与实物照片（`gear-photos/{openid}/`）、首页 Hero 角色舞台与证据驱动技能面板、公开主页形象 + 实绩展示；⑥工程：新增 `tests/p0-features.test.js`、`tests/player-identity.test.js`，GitHub Actions CI（单元测试 + 档案校验 + 云函数语法检查） |
 
 ---
 
@@ -1133,6 +1134,7 @@ if (this._returnUrl) {
 - [x] 成长页"训练记录"改为"挥拍记录"，含正反手统计 + 比例条（0.2.7）
 - [x] 自由训练结束后弹挥拍数据上报 sheet + saveSwingStats 云函数（0.2.7）
 - [ ] `moments`/`avatars` 云存储安全规则：需控制台配置允许已登录用户上传（见下方说明）
+- [ ] 1.4.0 发布：上传 7 个云函数、为 `gear-photos/` 配置存储规则、上传体验版真机联调（见下方「1.4.0 部署清单」）
 - [ ] 球搭子"约球"按钮目前仅跳转发帖页 + 预填备注，未来可做好友内消息通知闭环
 - [ ] H5 AI 教练：独立域名 + server，调用现有 askCoach / generatePortrait 云函数
 - [ ] 运动设备数据同步：Phase 2 通过 Apple Health / Garmin Connect 导出数据，对接 AI 教练分析
@@ -1181,6 +1183,18 @@ tcb db nosql execute -e cloud1-d0g1q4d5p6fc28083 \
 
 > 如果希望更严格（仅文件所有者可删除），可分路径配置，但上述规则已满足当前需求。
 
+**`gear-photos/` 路径（1.4.0 新增，装备实物照片，仅本人可见）**：在同一「自定义安全规则」页为 `gear-photos/` 前缀单独添加一条规则，模板选择「仅创建者可读写」；全局规则保持不变。该配置需在上传体验版之前完成，否则装备照片上传会失败。
+
+## 1.4.0 部署清单（⚠️ 需手动操作，2026-12-15）
+
+本版本改动对旧客户端全部向后兼容（新字段为增量、`saveGear` 旧参数走深度合并、`getPublicProfile` 多返回字段旧页面会忽略），按「先云函数 → 再存储规则 → 后小程序」的顺序发布：
+
+1. 上传 7 个云函数（微信开发者工具 → `cloudfunctions` 对应目录右键「上传并部署：云端安装依赖」）：`saveGear`、`playerData`、`getPlayer`、`getPublicProfile`、`cancelJoin`、`cancelPost`、`h5AskCoach`
+2. 云存储：为 `gear-photos/` 前缀配置「仅创建者可读写」规则（见上方「云存储安全规则配置」）
+3. 上传体验版并真机联调，重点验证：换装保存后首页 Hero 即时更新；双设备同时改穿戴触发「数据已更新，请重试」；另一账号无法读取装备照片 fileID；公开主页不泄露照片/备注/身体打卡；开赛前 1 小时退坑累计 3 次后出现「临阵退坑」标记；球线超 3 个月出现掉磅预警且教练建议提到检查张力；旧版客户端保存装备不覆盖新字段
+4. 通过后合并 `main`、提交审核；发球分析的 `services/frame-extractor` 与 COS 凭据按 `docs/ai-serve-analyzer/DEPLOYMENT.md` 单独部署
+
+---
 
 ## 动态档案闭环实施（2026-11-04，本地待联调）
 
