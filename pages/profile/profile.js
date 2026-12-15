@@ -1,7 +1,6 @@
 var app = getApp()
 var playerData = require('../../utils/player-data')
 var identity = require('../../utils/player-identity')
-var gearHealth = require('../../utils/gear-health')
 var db = wx.cloud.database()
 
 var SKILL_ORDER = [
@@ -176,17 +175,9 @@ Page({
     avatarProfile: null,
     equipped: null,
     playerLoadout: { revision: 0, accessoryIds: [] },
-    gearSlots: [],
-    gearQuickAlert: null,
     skillCards: [],
     observedSkillCount: 0,
     skillRadarImg: '',
-    // 快捷换装 Sheet
-    gearSheetOpen: false,
-    gearSheetSlot: 'racket',
-    gearSheetTitle: '',
-    gearSheetOptions: [],
-    gearSheetSwitching: false,
     // 技能观测详情 Sheet
     skillDetailOpen: false,
     activeSkillDetail: null,
@@ -288,110 +279,31 @@ Page({
   _syncPlayerIdentity: function(player) {
     var resolved = identity.resolvePlayerIdentity(player)
     var eq = resolved.equipped
-    var healthReport = gearHealth.computeGearHealthReport(
-      resolved.gear,
-      [],
-      (player && Array.isArray(player.bodyCheckins)) ? player.bodyCheckins : [],
-      Date.now(),
-      resolved.loadout
-    )
-    var primaryRacketHealth = healthReport.primaryRacket ? healthReport.primaryRacket.health : null
-    var gearQuickAlert = healthReport.injuryAlert || (healthReport.alerts && healthReport.alerts[0]) || null
-
-    var accSummary = eq.accessories && eq.accessories.length
-      ? eq.accessories.map(function(a) { return a.displayTitle }).join(' · ')
-      : ''
-    var firstAcc = eq.accessories && eq.accessories[0] ? eq.accessories[0] : null
-
-    var slots = [
+    // Hero 右侧悬浮装备卡：球拍 / 球鞋（未装备时使用默认占位图）
+    var heroGearCards = [
       {
         slot: 'racket',
         label: '球拍',
-        icon: '🎾',
-        large: true,
         equipped: !!eq.racket,
         title: eq.racket ? eq.racket.displayTitle : '未装备球拍',
-        sub: eq.racket ? (eq.racket.displaySubtitle || eq.racket.assetMapping.seriesLabel) : '点击添加你的真实球拍',
-        primaryColor: eq.racket ? eq.racket.assetMapping.primaryColor : '#1E6B4B',
-        accentColor: eq.racket ? eq.racket.assetMapping.accentColor : '#252B28',
-        image: eq.racket ? eq.racket.assetMapping.displayImage : '/images/identity/gear-racket-blade.jpg',
-        matchLabel: eq.racket ? eq.racket.assetMapping.shortMatchLabel : '',
-        matchTone: eq.racket ? eq.racket.assetMapping.matchTone : 'dim',
-        statusHint: primaryRacketHealth && primaryRacketHealth.status !== 'unset'
-          ? (primaryRacketHealth.status === 'overdue' ? '建议换线' : (primaryRacketHealth.status === 'warn' ? '临近掉磅' : '球线良好'))
-          : '',
-        statusTone: primaryRacketHealth ? primaryRacketHealth.status : ''
+        image: eq.racket ? eq.racket.assetMapping.displayImage : '/images/identity/gear-racket-blade.jpg'
       },
       {
         slot: 'shoe',
         label: '球鞋',
-        icon: '👟',
-        large: true,
         equipped: !!eq.shoes,
         title: eq.shoes ? eq.shoes.displayTitle : '未装备球鞋',
-        sub: eq.shoes ? (eq.shoes.displaySubtitle || eq.shoes.assetMapping.seriesLabel) : '点击添加你的球场战靴',
-        primaryColor: eq.shoes ? eq.shoes.assetMapping.primaryColor : '#F5F7F5',
-        accentColor: eq.shoes ? eq.shoes.assetMapping.accentColor : '#1E3A5F',
-        image: eq.shoes ? eq.shoes.assetMapping.displayImage : '/images/identity/gear-outfit-shoes.jpg',
-        matchLabel: eq.shoes ? eq.shoes.assetMapping.shortMatchLabel : '',
-        matchTone: eq.shoes ? eq.shoes.assetMapping.matchTone : 'dim',
-        statusHint: '',
-        statusTone: ''
-      },
-      {
-        slot: 'top',
-        label: '上装',
-        icon: '👕',
-        large: false,
-        equipped: !!eq.top,
-        title: eq.top ? eq.top.displayTitle : '默认上装',
-        sub: eq.top ? (eq.top.colorway || '已穿戴') : '快速选款式配色',
-        primaryColor: eq.top ? eq.top.assetMapping.primaryColor : '#F5F7F5',
-        accentColor: eq.top ? eq.top.assetMapping.accentColor : '#B2FF33',
-        matchLabel: eq.top ? eq.top.assetMapping.shortMatchLabel : '',
-        matchTone: eq.top ? eq.top.assetMapping.matchTone : 'dim'
-      },
-      {
-        slot: 'bottom',
-        label: '下装',
-        icon: '🩳',
-        large: false,
-        equipped: !!eq.bottom,
-        title: eq.bottom ? eq.bottom.displayTitle : '默认下装',
-        sub: eq.bottom ? (eq.bottom.colorway || '已穿戴') : '快速选款式配色',
-        primaryColor: eq.bottom ? eq.bottom.assetMapping.primaryColor : '#252B28',
-        accentColor: eq.bottom ? eq.bottom.assetMapping.accentColor : '#B2FF33',
-        matchLabel: eq.bottom ? eq.bottom.assetMapping.shortMatchLabel : '',
-        matchTone: eq.bottom ? eq.bottom.assetMapping.matchTone : 'dim'
-      },
-      {
-        slot: 'accessory',
-        label: '配件',
-        icon: '🧢',
-        large: false,
-        equipped: !!firstAcc,
-        title: accSummary || '未佩戴配件',
-        sub: firstAcc ? ('已佩戴 ' + eq.accessories.length + ' 件') : '球帽/发带/护腕/球袜',
-        primaryColor: firstAcc ? firstAcc.assetMapping.primaryColor : '#F5F7F5',
-        accentColor: firstAcc ? firstAcc.assetMapping.accentColor : '#B2FF33',
-        matchLabel: firstAcc ? firstAcc.assetMapping.shortMatchLabel : '',
-        matchTone: firstAcc ? firstAcc.assetMapping.matchTone : 'dim'
+        image: eq.shoes ? eq.shoes.assetMapping.displayImage : '/images/identity/gear-outfit-shoes.jpg'
       }
     ]
 
-    var heroGearCards = slots.filter(function(s) { return s.large }).map(function(s) {
-      return { slot: s.slot, label: s.label, title: s.equipped ? s.title : ('未装备' + s.label), image: s.image }
-    })
     var genderLabel = resolved.avatarProfile.genderPresentation === 'female' ? '女子球员' : '男子球员'
     var playStyleLabel = player && STYLE_LABEL[player.playStyle] ? STYLE_LABEL[player.playStyle] : ''
     var attrLabel = playStyleLabel ? (genderLabel + ' · ' + playStyleLabel) : genderLabel
-    this._resolvedGear = resolved.gear
     this.setData({
       avatarProfile: resolved.avatarProfile,
       equipped: eq,
       playerLoadout: resolved.loadout,
-      gearSlots: slots,
-      gearQuickAlert: gearQuickAlert,
       stageImage: resolved.stageImage,
       attrLabel: attrLabel,
       heroGearCards: heroGearCards
@@ -554,105 +466,6 @@ Page({
 
   goAvatarEditor: function() {
     wx.navigateTo({ url: '/pages/avatar-editor/avatar-editor' })
-  },
-
-  onStageTapSlot: function(e) {
-    var slot = (e && e.detail && e.detail.slot) || 'racket'
-    this.openGearSlotSheet({ currentTarget: { dataset: { slot: slot } } })
-  },
-
-  openGearSlotSheet: function(e) {
-    if (!app.requireAuth('/pages/gear/gear')) return
-    var slot = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.slot) || 'racket'
-    var gear = this._resolvedGear || identity.normalizeGear(null)
-    var loadout = this.data.playerLoadout || { revision: 0, accessoryIds: [] }
-    var titleMap = { racket: '更换当前球拍', shoe: '更换当前球鞋', top: '更换当前上装', bottom: '更换当前下装', accessory: '佩戴 / 卸下配件' }
-    var rawList = slot === 'racket' ? gear.rackets
-      : slot === 'shoe' ? gear.shoes
-      : slot === 'top' ? gear.apparel.tops
-      : slot === 'bottom' ? gear.apparel.bottoms
-      : gear.accessories
-
-    var accSet = {}
-    ;(loadout.accessoryIds || []).forEach(function(id) { accSet[id] = true })
-
-    var options = (rawList || [])
-      .filter(function(item) { return item && item.status !== 'archived' })
-      .map(function(item) {
-        var equipped = slot === 'racket' ? loadout.racketId === item.id
-          : slot === 'shoe' ? loadout.shoesId === item.id
-          : slot === 'top' ? loadout.topId === item.id
-          : slot === 'bottom' ? loadout.bottomId === item.id
-          : !!accSet[item.id]
-        return {
-          id: item.id,
-          title: identity.formatGearTitle(slot, item),
-          sub: identity.formatGearSubtitle(slot, item) || (item.assetMapping && item.assetMapping.seriesLabel) || '',
-          primaryColor: (item.assetMapping && item.assetMapping.primaryColor) || '#1E6B4B',
-          accentColor: (item.assetMapping && item.assetMapping.accentColor) || '#252B28',
-          matchLabel: (item.assetMapping && item.assetMapping.shortMatchLabel) || '通用配色',
-          matchTone: (item.assetMapping && item.assetMapping.matchTone) || 'muted',
-          equipped: equipped
-        }
-      })
-
-    this.setData({
-      gearSheetOpen: true,
-      gearSheetSlot: slot,
-      gearSheetTitle: titleMap[slot] || '更换装备',
-      gearSheetOptions: options
-    })
-  },
-
-  closeGearSlotSheet: function() {
-    this.setData({ gearSheetOpen: false })
-  },
-
-  selectQuickEquip: async function(e) {
-    if (this.data.gearSheetSwitching) return
-    var itemId = e.currentTarget.dataset.id
-    var slot = this.data.gearSheetSlot
-    var cur = this.data.playerLoadout || { revision: 0, accessoryIds: [] }
-    var patch = {}
-    if (slot === 'racket') patch.racketId = itemId
-    else if (slot === 'shoe') patch.shoesId = itemId
-    else if (slot === 'top') patch.topId = itemId
-    else if (slot === 'bottom') patch.bottomId = itemId
-    else if (slot === 'accessory') {
-      var nextIds = (cur.accessoryIds || []).slice()
-      var pos = nextIds.indexOf(itemId)
-      if (pos >= 0) nextIds.splice(pos, 1)
-      else nextIds.push(itemId)
-      patch.accessoryIds = nextIds
-    }
-
-    this.setData({ gearSheetSwitching: true })
-    try {
-      var res = await wx.cloud.callFunction({
-        name: 'saveGear',
-        data: { action: 'saveLoadout', loadout: patch, expectedRevision: cur.revision }
-      })
-      var result = (res && res.result) || {}
-      if (!result.success) throw new Error(result.error || '更新失败')
-      var updatedPlayer = Object.assign({}, this.data.player || app.globalData.player || {}, {
-        gear: result.gear,
-        playerLoadout: result.playerLoadout
-      })
-      app.globalData.player = updatedPlayer
-      try { wx.setStorageSync('playerProfile', updatedPlayer) } catch (err) {}
-      this.setData({ player: updatedPlayer, gearSheetSwitching: false, gearSheetOpen: false })
-      this._syncPlayerIdentity(updatedPlayer)
-      wx.showToast({ title: '角色穿戴已更新', icon: 'success' })
-    } catch (err) {
-      this.setData({ gearSheetSwitching: false })
-      wx.showToast({ title: (err && err.message) || '切换失败，请重试', icon: 'none' })
-    }
-  },
-
-  goAddSlotGear: function() {
-    var slot = this.data.gearSheetSlot || 'racket'
-    this.setData({ gearSheetOpen: false })
-    wx.navigateTo({ url: '/pages/gear/gear?add=' + slot })
   },
 
   openSkillDetail: function(e) {

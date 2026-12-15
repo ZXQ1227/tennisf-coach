@@ -99,69 +99,6 @@
         </view>
       </view>
 
-    <!-- ══ 第二屏：My Gear（游戏装备栏 · 真实装备映射） ══ -->
-    <view class="pi-section" wx:if="{{hasProfile}}">
-      <view class="pi-sec-hd">
-        <view class="pi-sec-title-wrap">
-          <text class="pi-sec-eyebrow">MY GEAR</text>
-          <text class="pi-sec-title">当前穿戴装备</text>
-        </view>
-        <view class="pi-sec-action" bindtap="goGear">全部装备 ›</view>
-      </view>
-
-      <!-- 球线 / 球鞋 / 手臂健康提醒条 -->
-      <view class="pi-gear-alert" wx:if="{{gearQuickAlert}}" bindtap="goGear">
-        <text class="pga-icon">⚠️</text>
-        <text class="pga-txt">{{gearQuickAlert.title}}</text>
-        <text class="pga-more">查看 ›</text>
-      </view>
-
-      <!-- 球拍 + 球鞋 大槽位（2列） -->
-      <view class="gear-grid-major">
-        <view wx:for="{{gearSlots}}" wx:key="slot" wx:if="{{item.large}}"
-              class="gear-slot-major {{item.equipped ? 'slot-active' : 'slot-empty'}}"
-              hover-class="tap-active"
-              bindtap="openGearSlotSheet" data-slot="{{item.slot}}">
-          <view class="gsm-top">
-            <text class="gsm-slot-lbl">{{item.label}}</text>
-            <text wx:if="{{item.matchLabel}}" class="gsm-match match-{{item.matchTone}}">{{item.matchLabel}}</text>
-            <text wx:else class="gsm-add-tag">+ 添加</text>
-          </view>
-          <view class="gsm-body">
-            <view class="gsm-thumb-wrap">
-              <image class="gsm-thumb" src="{{item.image}}" mode="aspectFill" />
-              <view class="gsm-color-bar">
-                <view class="gcb-a" style="background: {{item.primaryColor}};"></view>
-                <view class="gcb-b" style="background: {{item.accentColor}};"></view>
-              </view>
-            </view>
-            <view class="gsm-meta">
-              <text class="gsm-title">{{item.title}}</text>
-              <text class="gsm-sub">{{item.sub}}</text>
-              <text class="gsm-health health-{{item.statusTone}}" wx:if="{{item.statusHint}}">{{item.statusHint}}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-
-      <!-- 上装 + 下装 + 配件 紧凑槽位（3列） -->
-      <view class="gear-grid-minor">
-        <view wx:for="{{gearSlots}}" wx:key="slot" wx:if="{{!item.large}}"
-              class="gear-slot-minor {{item.equipped ? 'slot-active' : 'slot-empty'}}"
-              hover-class="tap-active"
-              bindtap="openGearSlotSheet" data-slot="{{item.slot}}">
-          <view class="gsmi-hd">
-            <view class="gsmi-swatch" style="background: {{item.primaryColor}};">
-              <view class="gsmi-swatch-dot" style="background: {{item.accentColor}};"></view>
-            </view>
-            <text class="gsmi-lbl">{{item.label}}</text>
-          </view>
-          <text class="gsmi-title">{{item.title}}</text>
-          <text class="gsmi-sub">{{item.sub}}</text>
-        </view>
-      </view>
-    </view>
-
     <!-- ══ 第三屏：My Skills（6 项网球技能 · 证据驱动属性面板） ══ -->
     <view class="pi-section" wx:if="{{hasProfile}}">
       <view class="pi-sec-hd">
@@ -340,37 +277,6 @@
 
 <!-- ══ 5. PlayActionSheet（开始打球 · 底部操作弹窗，置于 scroll-view 外保证 fixed 定位） ══ -->
 <play-action-sheet show="{{playSheetOpen}}" bind:close="closePlaySheet" bind:select="onPlaySheetSelect" />
-
-<!-- ══ 快捷换装 Sheet（更换单件不影响其他装备） ══ -->
-<view class="sheet-overlay" wx:if="{{gearSheetOpen}}" bindtap="closeGearSlotSheet">
-  <view class="bottom-sheet" catchtap="noop">
-    <view class="sheet-handle"></view>
-    <view class="sheet-title">{{gearSheetTitle}}</view>
-
-    <view wx:if="{{gearSheetOptions.length === 0}}" class="quick-gear-empty">
-      <text class="qge-txt">该品类还没有录入真实装备</text>
-      <view class="qge-btn" bindtap="goAddSlotGear">+ 立即添加并穿戴</view>
-    </view>
-
-    <view wx:else class="quick-gear-list">
-      <view wx:for="{{gearSheetOptions}}" wx:key="id"
-            class="quick-gear-item {{item.equipped ? 'qgi-equipped' : ''}}"
-            bindtap="selectQuickEquip" data-id="{{item.id}}">
-        <view class="qgi-swatch" style="background: {{item.primaryColor}};">
-          <view class="qgi-swatch-dot" style="background: {{item.accentColor}};"></view>
-        </view>
-        <view class="qgi-info">
-          <text class="qgi-title">{{item.title}}</text>
-          <text class="qgi-sub">{{item.sub}}</text>
-        </view>
-        <view class="qgi-state {{item.equipped ? 'qgi-state-on' : ''}}">
-          <text>{{item.equipped ? (gearSheetSlot === 'accessory' ? '已佩戴' : '当前穿戴') : '穿戴'}}</text>
-        </view>
-      </view>
-      <view class="qge-add-more" bindtap="goAddSlotGear">+ 添加新装备到装备库</view>
-    </view>
-  </view>
-</view>
 
 <!-- ══ 技能观测详情 Sheet ══ -->
 <view class="sheet-overlay" wx:if="{{skillDetailOpen && activeSkillDetail}}" bindtap="closeSkillDetail">
