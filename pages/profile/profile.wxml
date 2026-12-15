@@ -99,57 +99,6 @@
         </view>
       </view>
 
-      <!-- 7. PerformanceCard（我的表现） -->
-      <view class="pc-card">
-        <view class="pc-hd">
-          <view class="pc-hd-left">
-            <image class="pc-hd-icon" src="/images/icons/radar-lime.svg" mode="aspectFit" />
-            <text class="pc-hd-title">我的表现</text>
-          </view>
-          <view class="pc-hd-more" hover-class="tap-active" bindtap="openArchiveInfo"><text>查看详情 ›</text></view>
-        </view>
-        <view class="pc-body">
-          <view class="pc-radar-col">
-            <canvas id="perf-radar" type="2d" class="pc-radar-canvas"></canvas>
-            <text class="pc-radar-hint" wx:if="{{perfColdStart}}">完成首场记录解锁实战能力图</text>
-          </view>
-          <view class="pc-stats-col">
-            <text class="pc-ntrp-lbl">NTRP</text>
-            <text class="pc-ntrp-val">{{hasProfile && player.ntrpLevel ? player.ntrpLevel : '--'}}</text>
-            <view class="pc-stat-row">
-              <text class="pc-stat-val">{{recentMatchCount}}</text>
-              <text class="pc-stat-lbl">近期比赛 · 场</text>
-            </view>
-            <view class="pc-stat-row">
-              <text class="pc-stat-val">{{recentTrainCount}}</text>
-              <text class="pc-stat-lbl">近期训练 · 次</text>
-            </view>
-          </view>
-        </view>
-      </view>
-
-      <!-- 8. RecentRecordCard（最近打球记录） -->
-      <view class="pc-card">
-        <view class="pc-hd">
-          <view class="pc-hd-left">
-            <image class="pc-hd-icon" src="/images/icons/clock-lime.svg" mode="aspectFit" />
-            <text class="pc-hd-title">最近打球记录</text>
-          </view>
-          <view class="pc-hd-more" hover-class="tap-active" bindtap="goTrainingRecords"><text>全部记录 ›</text></view>
-        </view>
-        <view wx:if="{{recentRecordItems.length > 0}}" class="rc-list">
-          <view class="rc-item" wx:for="{{recentRecordItems}}" wx:key="_id"
-                hover-class="tap-active" bindtap="goDetailFromTimeline" data-id="{{item._id}}">
-            <image class="rc-item-icon" src="/images/tennis-ball.svg" mode="aspectFit" />
-            <text class="rc-item-txt">{{item.timeText}} | {{item.desc}}</text>
-            <text class="rc-item-arrow">›</text>
-          </view>
-        </view>
-        <view wx:else class="rc-empty">
-          <text class="rc-empty-txt">{{hasProfile ? '还没有打球记录，去打一场吧' : '登录后查看你的打球记录'}}</text>
-        </view>
-      </view>
-
     <!-- ══ 第二屏：My Gear（游戏装备栏 · 真实装备映射） ══ -->
     <view class="pi-section" wx:if="{{hasProfile}}">
       <view class="pi-sec-hd">
