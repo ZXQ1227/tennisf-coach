@@ -58,8 +58,7 @@ exports.main = async (event) => {
     const now = Date.now()
     const cancelEval = evaluateCancellation(post, now, Boolean(event && event.weatherExempt))
 
-    const existingLogs = Array.isArray(post.cancelLogs) ? post.cancelLogs.slice(-(MAX_HISTORY_ITEMS - 1)) : []
-    existingLogs.push({
+    const cancelLog = {
       openid: OPENID,
       nickname: myNickname,
       cancelledAt: now,
@@ -67,14 +66,15 @@ exports.main = async (event) => {
       freeCancelHours: cancelEval.freeCancelHours,
       isLate: cancelEval.isLate,
       weatherExempt: cancelEval.weatherExempt
-    })
+    }
 
     // 释放该用户的坑位（CONFIRMED → OPEN）
     var updateData = {
       joined: _.inc(-1),
       joiners: _.pull(myNickname),
       joinerOpenids: _.pull(OPENID),
-      cancelLogs: existingLogs
+      // 原子追加并只保留最近 30 条，避免并发退坑时整段覆盖导致日志丢失
+      cancelLogs: _.push({ $each: [cancelLog], $slice: -MAX_HISTORY_ITEMS })
     }
 
     var slots = post.slots
@@ -93,22 +93,23 @@ exports.main = async (event) => {
     })
 
     // 非阻断写入个人滑动退坑记录（供 90 天守约率汇总，不向他人暴露明细）
+    // 原子追加 + 截断；档案不存在时 update 为空操作，不阻断退局主流程
     try {
-      const playerDoc = await db.collection('players').doc(OPENID).field({ cancelHistory: true }).get()
-      const prev = (playerDoc && playerDoc.data && Array.isArray(playerDoc.data.cancelHistory))
-        ? playerDoc.data.cancelHistory.slice(-(MAX_HISTORY_ITEMS - 1))
-        : []
-      prev.push({
-        postId: event.postId,
-        gameTimestamp: Number(post.gameTimestamp) || now,
-        cancelledAt: now,
-        hoursBefore: cancelEval.hoursBefore,
-        freeCancelHours: cancelEval.freeCancelHours,
-        isLate: cancelEval.isLate,
-        weatherExempt: cancelEval.weatherExempt
-      })
       await db.collection('players').doc(OPENID).update({
-        data: { cancelHistory: prev }
+        data: {
+          cancelHistory: _.push({
+            $each: [{
+              postId: event.postId,
+              gameTimestamp: Number(post.gameTimestamp) || now,
+              cancelledAt: now,
+              hoursBefore: cancelEval.hoursBefore,
+              freeCancelHours: cancelEval.freeCancelHours,
+              isLate: cancelEval.isLate,
+              weatherExempt: cancelEval.weatherExempt
+            }],
+            $slice: -MAX_HISTORY_ITEMS
+          })
+        }
       })
     } catch (e) {
       // 玩家档案未创建或更新失败不阻断退局主流程

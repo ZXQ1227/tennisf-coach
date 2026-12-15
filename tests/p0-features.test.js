@@ -157,6 +157,14 @@ test('P0-2: cancelJoin 退坑时间窗口判定准确且天气取消免责', () 
   assert.strictEqual(staleCancel.isLate, false)
 })
 
+test('P0-2: 退坑日志使用原子追加并截断保留最近 30 条，不再整段覆盖', () => {
+  const src = read('cloudfunctions/cancelJoin/index.js')
+  assert.match(src, /cancelLogs:\s*_\.push\(\{\s*\$each:\s*\[cancelLog\],\s*\$slice:\s*-MAX_HISTORY_ITEMS\s*\}\)/)
+  assert.match(src, /cancelHistory:\s*_\.push\(\{[\s\S]*?\$slice:\s*-MAX_HISTORY_ITEMS/)
+  assert.doesNotMatch(src, /cancelLogs:\s*(existingLogs|prev)/)
+  assert.doesNotMatch(src, /cancelHistory:\s*prev/)
+})
+
 test('P0-2: AA 账单计算人均精确并生成微信群可复制文案', () => {
   const bill = matchContract.buildAaBill({
     venue: '奥森网球中心',
